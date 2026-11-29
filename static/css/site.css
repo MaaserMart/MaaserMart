@@ -888,7 +888,9 @@ body {
 
 /* Maaser tools (D-074) */
 .tools-page {
+  margin: 0 auto;
   max-width: 44rem;
+  padding: 1.5rem;
 }
 
 .tools-nav {
