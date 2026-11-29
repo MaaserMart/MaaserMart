@@ -26,11 +26,11 @@ class NavDestination:
 
 
 # §7.2's nav, in the order the bar shows it (D-026, D-027). The account links
-# are separate because they change with the session (D-033).
+# are separate because they change with the session (D-033). Requesting and
+# reporting a charity are buttons on the charity pages, not nav links
+# (D-YOSEF-charity-buttons).
 NAV_DESTINATIONS: tuple[tuple[str, str], ...] = (
     ("charities:listing", "Charities"),
-    ("charities:add", "Request a charity"),
-    ("support:report", "Report a charity"),
     ("tools:index", "Maaser tools"),
     ("dashboards:dashboard", "Dashboard"),
     ("support:help", "Help"),

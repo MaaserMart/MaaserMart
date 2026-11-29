@@ -415,3 +415,22 @@ def test_an_old_multi_line_name_still_gets_its_email(django_capture_on_commit_ca
     with django_capture_on_commit_callbacks(execute=True):
         approvals.decide_request(request_for(charity).pk, True, admin())
     assert [m.subject for m in mail.outbox] == ["Two Lines is now on MaaserMart"]
+
+
+# --- Request and report are page buttons, not nav links (D-YOSEF-charity-buttons) ---
+
+
+def test_the_listing_has_the_request_button_and_the_nav_does_not(client):
+    page = client.get("/charity/").content.decode()
+    assert (
+        f'<a class="filters__apply listing__request" href="{ADD}">Request a charity +</a>' in page
+    )
+    assert page.count(f'href="{ADD}"') == 1
+    assert 'href="/support/report/"' not in page
+
+
+def test_a_charity_page_has_a_report_this_charity_button(client):
+    charity = CharityFactory()
+    page = client.get(f"/charity/{charity.pk}/").content.decode()
+    assert f'href="/support/report/?charity={charity.pk}">Report this charity</a>' in page
+    assert f'href="{ADD}"' not in page

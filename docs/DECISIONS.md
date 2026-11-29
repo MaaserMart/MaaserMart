@@ -1161,3 +1161,12 @@ Rules for this file:
 - Why: Yosef answered §6.2.15's open points: owners and admins only, warn on a waiting edit, one queue row per field ("sure"), same fields as adding.
 - Could add later: approve a whole batch at once; image and location edits; an owner dashboard list of their pending edits.
 - Where in code: `apps/charities/views.py` (`edit`, `edit_sent`), `apps/charities/services.py` (`can_edit`, `edit_values`, `apply_charity_edit`), `apps/approvals/services.py` (`submit_edit`, `pending_edits`, `decide_request`), `apps/charities/templates/charities/edit.html`, `apps/charities/templates/charities/detail.html`, `templates/dashboards/owner.html`, `tests/integration/test_charity_edit.py`
+
+## D-YOSEF-charity-buttons: Requesting and reporting a charity are page buttons, not nav links
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active. Changes the CEO nav decision of 2026-11-14, which kept "Request a charity" in the nav.
+- Design doc ref: §7.2
+- Decision: The shared nav no longer lists "Request a charity" or "Report a charity". The Charities listing has a small blue "Request a charity +" button at the top right, beside the heading. Each charity's page has a "Report this charity" button under the name, beside "Edit this charity" for those who may edit; it opens the report form with that charity already chosen (D-072). The old "Report this charity" link at the foot of the charity page is gone.
+- Why: Yosef, on the tour: "request a charity shouldnt be on the universal nav bar maybe like a small blue square on the top right of the charity page" and "report charity should also not be universal … a button that says report this charity". He chose the listing page for the request button, and chose to change the nav in this PR although the nav is Shaul's.
+- Where in code: `apps/support/context_processors.py` (`NAV_DESTINATIONS`), `apps/charities/templates/charities/listing.html`, `apps/charities/templates/charities/detail.html`, `static/css/site.css`, `tests/integration/test_charity_addition.py`, `tests/unit/test_support_tickets.py`

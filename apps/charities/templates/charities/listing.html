@@ -15,7 +15,11 @@
 
     <div class="listing__results">
       <div class="listing__header">
-        <h1>Charities</h1>
+        <div class="listing__title-row">
+          <h1>Charities</h1>
+          {# Not finding a charity? Ask for it (D-YOSEF-charity-buttons). #}
+          <a class="filters__apply listing__request" href="{% url 'charities:add' %}">Request a charity +</a>
+        </div>
 
         <div class="listing__controls">
           {% include "charities/sort.html" %}
