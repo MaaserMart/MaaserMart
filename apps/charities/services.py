@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from apps.accounts import services as accounts
@@ -23,10 +24,15 @@ from .contracts import (
     RabbiOption,
 )
 from .filters import CharityFilters, FilterForm, sidebar_groups
-from .models import Charity, Haskama
-from .repositories import CharityRepository, DjangoCharityRepository, FilterOptionsRepository
+from .models import Charity, Haskama, Link, Review
+from .repositories import (
+    CharityRepository,
+    DjangoCharityRepository,
+    DjangoFilterOptionsRepository,
+    FilterOptionsRepository,
+)
 from .search import MAX_TERM_LENGTH, Search
-from .sorting import CharitySort
+from .sorting import MECHANISMS, RATING, CharitySort
 from .state import MAX_PAGE_SIZE, PageState, page_count
 
 logger = logging.getLogger(__name__)
@@ -291,6 +297,78 @@ def get_link_url(repository: CharityRepository, charity_id: int, link_id: int) -
     return repository.link_url(charity_id, link_id)
 
 
+def get_user_review(user, charity_id: int) -> Review | None:
+    """Return the member's existing review, if any, for editing."""
+    if not user.is_authenticated:
+        raise PermissionDenied
+    return Review.objects.filter(author=user, charity_id=charity_id).first()
+
+
+def save_review(user, charity_id: int, rating: int, body: str = "") -> None:
+    """Create or replace the member's review; the database enforces uniqueness.
+
+    Every account is a member (D-074). Validate here as well as on the form,
+    since callers of this service do not necessarily use the web form.
+    """
+    if not user.is_authenticated:
+        raise PermissionDenied
+    if isinstance(rating, bool) or not isinstance(rating, int) or not 1 <= rating <= 5:
+        raise ValidationError("Choose a rating from 1 to 5.")
+    Review.objects.update_or_create(
+        author=user, charity_id=charity_id, defaults={"rating": rating, "body": body or ""}
+    )
+
+
+# --- Lookups for other apps ---------------------------------------------------
+# Small reads other apps need without a whole listing page: support's report form
+# picks a charity by name (D-072). They return `CharityChoice`, never a model row.
+
+
+@dataclass(frozen=True)
+class CharityChoice:
+    """A charity as a pick list shows it: its id and its name."""
+
+    id: int
+    name: str
+
+
+CHARITY_LOOKUP_LIMIT = 10
+
+
+def find_charities_by_name(
+    term: str, limit: int = CHARITY_LOOKUP_LIMIT
+) -> tuple[CharityChoice, ...]:
+    """Charities whose name contains `term`, case-insensitively, A to Z.
+
+    An empty or blank term matches nothing, so a pick list never dumps the table.
+    """
+    term = (term or "").strip()
+    if not term:
+        return ()
+    limit = max(1, min(limit, CHARITY_LOOKUP_LIMIT))
+    rows = Charity.objects.filter(name__icontains=term).only("id", "name").order_by("name", "id")
+    return tuple(CharityChoice(id=row.id, name=row.name) for row in rows[:limit])
+
+
+def get_charity_choice(charity_id) -> CharityChoice | None:
+    """One charity's id and name, or None when no row has that id."""
+    try:
+        charity_id = int(charity_id)
+    except (TypeError, ValueError):
+        return None
+    row = Charity.objects.filter(pk=charity_id).only("id", "name").first()
+    return None if row is None else CharityChoice(id=row.id, name=row.name)
+
+
+def get_charity_choices(charity_ids) -> dict[int, CharityChoice]:
+    """Id and name for each existing charity among `charity_ids`, keyed by id."""
+    ids = {int(i) for i in charity_ids if i is not None}
+    if not ids:
+        return {}
+    rows = Charity.objects.filter(pk__in=ids).only("id", "name")
+    return {row.id: CharityChoice(id=row.id, name=row.name) for row in rows}
+
+
 # --- Filter sidebar ----------------------------------------------------------
 # The sidebar is data: a `FilterForm` holds the groups with their options, so the
 # template can render checkboxes and number inputs without knowing which group
@@ -320,6 +398,146 @@ def filter_form(
 ) -> FilterForm:
     """Assemble the sidebar from the chosen filters and the option lists."""
     return FilterForm(filters=filters, groups=sidebar_groups(filters, options, requested or {}))
+
+
+# --- Lookups for the chatbot ---------------------------------------------------
+# The chatbot's model asks for charities through these read-only calls (D-076).
+# They read the same repository as the listing and the charity page, so the
+# chatbot sees exactly what a visitor can see, and they return the same
+# contracts, never model rows.
+
+CHAT_RESULT_LIMIT = 5
+MAX_SEARCH_RESULTS = 10
+
+
+def _matching_ids(options, wanted: str) -> tuple[int, ...] | None:
+    """Ids of the options whose label contains `wanted`; None when nothing is asked."""
+    wanted = (wanted or "").strip().lower()
+    if not wanted:
+        return None
+    return tuple(o.id for o in options if wanted in getattr(o, "label", o.name).lower())
+
+
+def search_charities(
+    term: str = "",
+    *,
+    domain: str = "",
+    location: str = "",
+    sort: str = RATING.value,
+    limit: int | None = None,
+) -> tuple[CharityCard, ...]:
+    """Up to `limit` charities matching a name, a domain and a location, best first.
+
+    `domain` and `location` are matched by name, case-insensitively, against the
+    filter options; one that matches no option yields no charities rather than
+    being ignored. `sort` is a §6.2.5 mechanism value; an unknown one means
+    highest rated. Nothing asked for at all returns nothing, so a caller with an
+    empty box never dumps the table (§6.2.9.6).
+    """
+    term = " ".join((term or "").split())
+    if len(term) > MAX_TERM_LENGTH:
+        return ()
+    options = DjangoFilterOptionsRepository()
+    domains = _matching_ids(options.domains(), domain)
+    locations = _matching_ids(options.locations(), location)
+    if domains == () or locations == ():
+        return ()
+    if not term and not domains and not locations:
+        return ()
+    mechanism = next((m for m in MECHANISMS if m.value == sort), RATING)
+    wanted = MAX_SEARCH_RESULTS if limit is None else max(1, min(limit, MAX_SEARCH_RESULTS))
+    # published_only follows the listing's view until D-042 flips it.
+    return DjangoCharityRepository(published_only=False).page(
+        offset=0,
+        limit=wanted,
+        filters=CharityFilters(domains=domains or (), locations=locations or ()),
+        sort=CharitySort(mechanism, mechanism.descending_by_default),
+        search=Search(term=term),
+    )
+
+
+def get_charity(charity_id) -> CharityPage | None:
+    """One charity in full, as its page shows it, or None."""
+    try:
+        charity_id = int(charity_id)
+    except (TypeError, ValueError):
+        return None
+    return DjangoCharityRepository(published_only=False).detail(charity_id)
+
+
+def domain_names() -> tuple[str, ...]:
+    """Every domain's name, as the Domain filter offers them."""
+    return tuple(o.name for o in DjangoFilterOptionsRepository().domains())
+
+
+@dataclass(frozen=True)
+class RecommendationCharity:
+    """The public fields and classification needed by recommendations."""
+
+    id: int
+    name: str
+    tagline: str | None
+    is_visible: bool
+    domain_ids: frozenset[int]
+    location_ids: frozenset[int]
+
+
+def recommendation_charities(history_ids) -> tuple[RecommendationCharity, ...]:
+    """Published candidates plus historical charities needed to calculate signals.
+
+    An unpublished charity may still contribute to a member's past preferences,
+    but is never itself a recommendation.
+    """
+    from django.db.models import Q
+
+    rows = Charity.objects.filter(Q(is_visible=True) | Q(pk__in=history_ids)).prefetch_related(
+        "domains", "locations"
+    )
+    return tuple(
+        RecommendationCharity(
+            id=row.pk,
+            name=row.name,
+            tagline=row.tagline,
+            is_visible=row.is_visible,
+            domain_ids=frozenset(domain.pk for domain in row.domains.all()),
+            location_ids=frozenset(location.pk for location in row.locations.all()),
+        )
+        for row in rows
+    )
+
+
+def charity_names(charity_ids) -> dict[int, str]:
+    """Resolve charity IDs for history without exposing another app's models."""
+    return dict(Charity.objects.filter(pk__in=charity_ids).values_list("pk", "name"))
+
+
+@dataclass(frozen=True)
+class HistoryLink:
+    """Current details of an outbound link for a member's activity history."""
+
+    label: str
+    url: str
+
+
+def history_links(link_ids) -> dict[tuple[int, int], HistoryLink]:
+    """Resolve links in bulk; unsafe or deleted links are treated as unavailable.
+
+    The key includes the charity id, so an inconsistent event cannot present
+    a link belonging to another charity. EVENT stores an id, not a URL snapshot;
+    returned details are the link's current values.
+    """
+    links = {}
+    for link in Link.objects.filter(pk__in=link_ids).only("id", "charity_id", "kind", "url"):
+        try:
+            parsed = urlsplit(link.url)
+            safe = parsed.scheme.lower() in ("http", "https") and bool(parsed.netloc)
+        except ValueError:
+            safe = False
+        if safe:
+            links[link.charity_id, link.id] = HistoryLink(
+                label=link.get_kind_display(), url=link.url
+            )
+    return links
 
 
 # --- Haskamos ----------------------------------------------------------------
@@ -375,25 +593,6 @@ def list_own_haskamas(user_id) -> tuple[OwnHaskama, ...]:
 def get_charity_name(charity_id) -> str | None:
     """A charity's name, or None when no row has that id. For a page about one charity."""
     return Charity.objects.filter(pk=charity_id).values_list("name", flat=True).first()
-
-
-def search_charities(term: str, limit: int = 10) -> tuple[CharityCard, ...]:
-    """The first few charities matching a typed term, for a type-ahead (§6.2.9.6).
-
-    The same search the listing runs (§6.2.6, through `list_charities`), so a
-    rabbi finds a charity by the words a visitor would use. A blank or too-long
-    term finds nothing, rather than every charity.
-    """
-    term = " ".join((term or "").split())
-    if not term or len(term) > MAX_TERM_LENGTH:
-        return ()
-    page = list_charities(
-        # published_only stays False until the approval queue publishes
-        # charities, the same as the listing (D-042).
-        DjangoCharityRepository(published_only=False),
-        PageState(search=Search(term=term), page_size=limit),
-    )
-    return page.items
 
 
 def _check_haskama_values(verdict, importance) -> None:

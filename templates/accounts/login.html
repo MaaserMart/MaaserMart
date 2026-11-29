@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
 {% block title %}Log in · MaaserMart{% endblock %}
 {% block content %}
 <section class="auth">

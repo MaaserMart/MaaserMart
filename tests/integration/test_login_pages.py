@@ -22,7 +22,7 @@ def test_logged_in_user_opening_login_is_sent_on(client, member):
     client.force_login(member)
     response = client.get("/accounts/login/")
     assert response.status_code == 302
-    assert response.url == "/"
+    assert response.url == "/dashboard/member/"
 
 
 def test_logged_in_user_opening_login_follows_a_safe_next(client, member):
@@ -61,7 +61,7 @@ def post_login(client, username="member1", password=DEFAULT_PASSWORD, **extra):
 def test_right_password_redirects_and_logs_in(client, member):
     response = post_login(client)
     assert response.status_code == 302
-    assert response.url == "/"
+    assert response.url == "/dashboard/member/"
     assert int(client.session[SESSION_KEY]) == member.pk
 
 
@@ -72,7 +72,7 @@ def test_right_password_follows_next(client, member):
 
 @pytest.mark.parametrize("next_url", ["//evil.com/", "https://evil.com/", "/\\evil.com"])
 def test_an_unsafe_next_goes_home_instead(client, member, next_url):
-    assert post_login(client, next=next_url).url == "/"
+    assert post_login(client, next=next_url).url == "/dashboard/member/"
 
 
 def test_wrong_password_shows_the_message_and_does_not_log_in(client, member):

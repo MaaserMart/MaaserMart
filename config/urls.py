@@ -12,7 +12,11 @@ urlpatterns = [
     path("", RedirectView.as_view(url="/charity/", permanent=False), name="home"),
     path("charity/", include("apps.charities.urls")),
     path("accounts/", include("apps.accounts.urls")),
+    path("support/", include("apps.support.urls")),
+    path("tools/", include("apps.tools.urls")),
     path("dashboard/", include("apps.dashboards.urls")),
+    path("chatbot/", include("apps.chatbot.urls")),
+    path("admin/tickets/", include("apps.support.admin_urls")),
     path("admin/approvals/", include("apps.approvals.urls")),
     path("django-admin/", admin.site.urls),
 ]

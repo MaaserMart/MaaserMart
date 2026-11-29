@@ -48,7 +48,7 @@ def applicant():
         (owner, OWNER),
         (admin, ADMIN),
         (applicant, "/accounts/pending/"),
-        (member, "/"),  # No member dashboard yet: home, as after login.
+        (member, "/dashboard/member/"),  # The member dashboard, as after login.
     ],
     ids=["rabbi", "owner", "admin", "applicant", "member"],
 )
@@ -87,7 +87,7 @@ def test_a_role_removed_counts_on_the_next_click(client):
     assert client.get(DASHBOARD).url == RABBI
     RoleAssignment.objects.filter(user=user, role=Role.RABBI).delete()
     RoleAssignmentFactory(user=user, role=Role.MEMBER)
-    assert client.get(DASHBOARD).url == "/"
+    assert client.get(DASHBOARD).url == "/dashboard/member/"
     assert client.get(RABBI).status_code == 404
 
 

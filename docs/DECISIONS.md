@@ -504,6 +504,19 @@ Rules for this file:
 - Why: D-038 makes `is_visible` the visibility switch and gives every charity `False` by default. Nothing calls `publish_charity` yet, because the admin approval queue is not built. Reading `is_visible` literally would render an empty listing and make the tracer bullet unverifiable. This is a deliberate, temporary departure from D-038 and it is undone by one argument when the queue exists.
 - Where in code: `apps/charities/repositories.py` (`published_only`), `apps/charities/views.py` (`listing`)
 
+## D-044: AWS environment: RDS, SQS and SES in us-east-2
+- Date: 2026-11-13
+- Decided by: Benjamin (AWS environment owner); open to CEO override by a later entry
+- Status: Active
+- Design doc ref: §4.9, §4.12, §4.14, §4.16
+- Decision: All AWS resources live in us-east-2 (Ohio), the region AWS assigned to the account at sign-up, which it does not let us change. The code's us-east-1 defaults are overridden through `.env`.
+  - RDS: instance `maasermart-db`, PostgreSQL 16 (matching dev and CI, D-005), db.t4g.micro, 20 GB gp3, encrypted, 1-day automated backups, deletion protection on. Database `maasermart`, master user `maasermart_admin`. It is publicly accessible, but security group `maasermart-db-sg` admits port 5432 only from listed IPs, one /32 per person. RDS requires SSL (`rds.force_ssl`), which psycopg uses by default. `migrate` was applied at the migrations on `main` as of f07f9e0. Never run `seed` against it.
+  - SQS: standard queue `maasermart-tasks` (visibility timeout 300 s, 20 s long polling, SSE on). After 5 receives a message moves to the dead-letter queue `maasermart-tasks-dlq` (kept 14 days). This is §4.16's limit on how many times a task is tried.
+  - SES: domain `maasermart.com` verified with Easy DKIM (3 CNAMEs) and a `_dmarc` TXT record (`p=none`) in Namecheap DNS. Production access granted (out of the sandbox). Django sends through SES SMTP as IAM user `maasermart-ses-smtp`, whose only permission is `ses:SendRawEmail` from `*@maasermart.com`. Sender: `MaaserMart <no-reply@maasermart.com>`.
+  - Secrets (the RDS password and the SMTP login) live only in `.env` and are shared privately by the AWS owner (D-004).
+- Why: The design doc names RDS, SQS with Celery, and SES but leaves out region, sizing and limits. These choices keep cost low (§4.9), give email a bounded retry (§4.16), keep mail out of spam folders, and limit what a leaked SMTP password could do.
+- Where in code: `.env.example`, `config/settings/prod.py` (pending: the Celery queue settings, see the PR)
+
 ---
 
 ## D-043: Seeded charity images use the artwork already in the repo
@@ -650,6 +663,51 @@ Rules for this file:
 - Known gap: a change to a charity's domains or locations through the admin form's multi-selects still saves without an event, because those rows are written by the through tables after `save_model`. The edit-request flow (§5.2.8) is field-based, so no product path does this today; it is filed as a task for the edit-flow work, together with whether `update_charity` should accept membership changes.
 - Where in code: `apps/charities/services.py` (`EDITABLE_FIELDS`, `update_charity`, `_set_visible`), `apps/charities/admin.py` (`CharityAdmin.save_model`), `tests/unit/test_charity_services.py`, `tests/integration/test_charity_admin.py`
 
+## D-YOSEF-accounts-login: Accounts: one signup, roles requested after, and how login is protected
+- Date: 2026-11-14
+- Decided by: CEO (Yosef)
+- Status: Active, except the admin point: superseded by D-YOSEF-admin-superuser on 2026-11-15
+- Design doc ref: §6.2.1, §6.2.2, §7.1.1, §8.3, §8.4
+- Decision:
+  - Sign-in is username and password through Django's built-in auth. Google sign-in may be added later alongside it.
+  - There is one signup for everyone, at `/accounts/signup/`. It creates the user and the `member` role, so every account is a member. There is no "pick a role" page and no guest version of the rabbi or owner forms.
+  - A logged-in user asks for an extra role at `/accounts/rabbi-signup/` or `/accounts/owner-signup/`. Both require login, take no user id in the URL (the user comes from the session), and end pending until an admin approves.
+  - The other accounts URLs are `/accounts/login/`, `/accounts/logout/`, `/accounts/pending/` and `/accounts/choose-dashboard/`. These are flat, hyphenated names under the D-009 prefix.
+  - "Admin" means `User.is_staff`, read through a `User.is_admin` property. It is not a role row and not a new column.
+  - Login looks usernames up with `LOWER(username)`, which uses the `user_username_ci_uniq` index (D-032). Django's `iexact` compiles to `UPPER(...)` on PostgreSQL and scans the whole table.
+  - Five failed logins for a username lock that username for one hour. Until then the message is only "wrong username or password". During the lock even the right password is refused.
+  - Login is rate limited per client IP with a token bucket: 20 tokens, one added every 3 seconds. Over the limit the request gets 429 before any password check. The client IP comes from `X-Forwarded-For` only when the request arrives through Caddy.
+  - Every page or service that takes an object id checks that the current user may access that object, with a test showing another user is refused. Access is checked in code, not with PostgreSQL row-level security.
+- Why: One signup keeps the email check in a single place and drops the guest/logged-in duplicates of each form. Roles added later go through the same pending approval as the doc describes. Password hashing is deliberately slow (about 0.07 s per try in local testing), so refusing over-limit requests before the check protects the server. The lockout protects each account from guessing.
+- Where in code: `docs/DECISIONS.md` (this entry); later `apps/accounts/` (backend, services, views, urls), `config/settings/base.py`, `config/urls.py`
+
+## D-YOSEF-sql-params: Queries take user input only as parameters
+- Date: 2026-11-14
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: not in design doc
+- Decision: Database queries go through the Django ORM, which sends user input to PostgreSQL as separate parameters, never pasted into the SQL text. If raw SQL is ever needed, it uses `cursor.execute(sql, params)` or `QuerySet.raw(sql, params)` with placeholders (`%s`), never f-strings, `+` or `%` formatting. `QuerySet.extra()` and `RawSQL` are not used. Ruff enforces this with rules S608, S610 and S611; as of 2026-11-14 no app code uses raw SQL.
+- Why: A query built from text the user typed can be turned into a different query (SQL injection), e.g. a username of `' OR 1=1 --`. Parameters make the input data, never code.
+- Where in code: `pyproject.toml` (`[tool.ruff.lint] select`), `tests/unit/test_auth_backend.py` (injection-shaped usernames are refused)
+
+## D-YOSEF-shared-cache: Django's cache lives in PostgreSQL
+- Date: 2026-11-15
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.1.8 (lockout); not otherwise in design doc
+- Decision: The caches are `DatabaseCache`: `default` in the table `django_cache` (rate-limit buckets), and `login` in `login_cache` (login failures and locks). A DatabaseCache over its MAX_ENTRIES deletes its alphabetically lowest keys whether or not they have expired, so locks get their own table, where a flood of other keys can't delete them. Both tables are made by one `manage.py createcachetable`, not by a migration, so every database (local, CI, production) needs that command run once after `migrate`. Django's test runner runs it on the test database automatically.
+- Why: The login lockout and rate limit (D-YOSEF-accounts-login) keep counters in the cache. Django's default per-process memory cache would give each Gunicorn worker its own counters and lose them on restart, multiplying the allowed tries. PostgreSQL is already in the stack; Redis would add a service. Switching later is one settings change.
+- Where in code: `config/settings/base.py` (`CACHES`), `README.md` (setup steps), `tests/unit/test_cache.py`
+
+## D-YOSEF-admin-superuser: A MaaserMart admin is a superuser
+- Date: 2026-11-15
+- Decided by: CEO (Yosef)
+- Status: Active. Replaces the "Admin means `User.is_staff`" point of D-YOSEF-accounts-login.
+- Design doc ref: §5.2.2, §6.2.1
+- Decision: `User.is_admin` is `is_superuser`, Django's highest level: every permission, everywhere. The founders (Yosef, Shaul, Benjamin) are superusers. `is_staff` alone only lets someone into `/django-admin/`, limited to the permissions they are given, and does not make them a MaaserMart admin. So a helper, such as a technical supporter, can be given `is_staff` to fix data without seeing the approval queue or the admin dashboard.
+- Why: Asked during review of PR #12. With `is_staff`, giving anyone access to `/django-admin/` would also have made them a full admin in the app.
+- Where in code: `apps/accounts/models.py` (`User.is_admin`), `tests/unit/test_find_role.py`
+
 ---
 
 ## D-053: A changed sort dropdown applies at once, and Enter takes the same path
@@ -762,7 +820,7 @@ Rules for this file:
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (P1, P2, P3, P5, B3)
 - Status: Active
 - Design doc ref: §6.2.x (listing), D-026
-- Decision: (P1) The domain and location option lists are cached for 60 seconds per process (LocMem); a new option appears to an admin within a minute, and a busy directory stops reading two full tables per request. (P2) HTMX is `defer`red. (P3) Production uses `ManifestStaticFilesStorage`, so assets get versioned names and deploys bust caches; deploys must run `collectstatic` (Caddy serves `STATIC_ROOT`, already the prod story). (P5) Pagination gained first/last jump links when far from an edge, a charities count above the list, and the count is skipped for pages beyond the obvious bound (B3's one-snapshot page+count). No page size, TTL or query strategy beyond this until a load test says otherwise (D-025).
+- Decision: (P1) The domain and location option lists are cached for 60 seconds per process (LocMem, in the `options` cache alias so `default` stays the shared PostgreSQL cache of D-YOSEF-shared-cache); a new option appears to an admin within a minute, and a busy directory stops reading two full tables per request. (P2) HTMX is `defer`red. (P3) Production uses `ManifestStaticFilesStorage`, so assets get versioned names and deploys bust caches; deploys must run `collectstatic` (Caddy serves `STATIC_ROOT`, already the prod story). (P5) Pagination gained first/last jump links when far from an edge, a charities count above the list, and the count is skipped for pages beyond the obvious bound (B3's one-snapshot page+count). No page size, TTL or query strategy beyond this until a load test says otherwise (D-025).
 - Why: The audit measured six queries on every listing request and a render-blocking 50 KB script. Each fix is a one-line decision point (TTL, defer, storage backend, jump threshold of 3) that is cheap to revisit.
 - Where in code: `config/settings/base.py` (CACHES), `config/settings/prod.py` (STORAGES), `apps/charities/repositories.py` (option cache), `apps/charities/services.py` (`Page` jump properties), `apps/charities/templates/charities/listing.html`, `templates/base.html`
 
@@ -858,6 +916,8 @@ Rules for this file:
   - `manage.py wake_db [--wait]` is the CLI half: `migrate`, `seed` and deploys are not requests, so this is the one place the gate blocks, and a person is watching it. It is the one caller that asks **strictly** (`RdsInstance.refresh(strict=True)`): a request has the query behind it as the real judge, but a command that printed `available` because its `DescribeDBInstances` was denied would hand the operator a connection timeout as the next thing they see, so an unreadable status is a `CommandError` naming the setting to check.
   - `DATABASES["default"]` gains `connect_timeout=5` and `CONN_HEALTH_CHECKS=True`: a stopped instance ignores a connection rather than refusing it, so an untimed connect hangs a worker, and a `CONN_MAX_AGE` socket that died when the instance stopped would otherwise fail the first request after a wake-up.
 - Why: The budget is about $200 a year and an RDS instance billed by the hour is most of it, so the database cannot run when nobody is looking; §4.9 already puts the host on a developer's laptop, which leaves the application as the only component present to start it. The design constraint fixes that the check and the start use the AWS API. What this entry settles is the part the constraint leaves open: the waiting belongs in a command and a self-reloading page, not in a request, and "the database is down" has to be decided by the AWS status rather than by any error that happens to be an `OperationalError`. It lives in support because §6.1's nine apps are fixed (a tenth is a stack change), support depends on nothing, and the CSP middleware is already there (D-062).
+- Region: `AWS_REGION` defaults to `us-east-2`, where the instance, SQS and SES live (D-044), so a missing env var points at the real resources instead of an empty region.
+- Cache: the gate keeps its last answer in the per-process `rds` cache alias, not `default`, because `default` lives in PostgreSQL (D-YOSEF-shared-cache) and the gate must work while the database is stopped.
 - Where in code: `apps/support/rds.py` (`RdsInstance`), `apps/support/middleware.py` (`DatabaseWakeMiddleware`), `apps/support/management/commands/wake_db.py`, `templates/503.html`, `templates/base.html` (`extra_head`), `config/settings/base.py` (`RDS_INSTANCE_ID`, `AWS_REGION`, `DATABASE_WAKE_*`, the `DATABASES` options and the `MIDDLEWARE` insert), `tests/unit/test_rds_wake.py`, `tests/unit/test_database_wake.py`, `tests/unit/test_wake_db_command.py`, `tests/unit/test_database_settings.py`
 
 ## D-071: The dev seed uses real charities and never fabricates reviews or haskamas
@@ -869,6 +929,89 @@ Rules for this file:
 - Decision: `manage.py seed` draws its charities from a curated `REAL_CHARITIES` list rather than generated name pairs. Names, taglines, causes, locations and about/donate links are taken from each organization's own site or a charity registry; users and view/click events are still generated, but reviews and haskamas are not. A fabricated review or rabbinic endorsement of a named real organization is a false statement about that organization, not harmless demo data. The list is dev seed data, not a vetted guide for donors.
 - Why: The original seed produced plausible-looking but invented charities and endorsement links. Once the directory shows real organizations, the same generated endorsements attach a donor's name or a rabbi's approval to a real party who never gave it. Keeping the rest of the generated activity preserves the listing, filter, trending and admin-queue demos without asserting anything untrue about a named charity.
 - Where in code: `apps/dashboards/management/commands/seed.py` (`REAL_CHARITIES`, `SeedCharity`, `seed()`), `tests/integration/test_seed.py`
+
+## D-072: Help and report tickets: a guest verifies their email in support, and the report form looks charities up through charities' services
+
+- Date: 2026-11-23
+- Decided by: Platform Lead (Shaul)
+- Status: Active
+- Design doc ref: §6.3 (Tickets), §6.1 (support depends on nothing), SRS FR 18 and FR 19
+- Decision: `/support/help/` and `/support/report/` are each one form posted back to itself; the pressed button names the step. Specifics:
+  - **A signed-in user** just writes and sends; the ticket's `submitted_by` is the account and the reply goes to the account's address.
+  - **A guest** types an address and presses Verify; a 6-digit code is emailed through Celery and SES. The pending code lives in the session as an HMAC (keyed by `SECRET_KEY`), lasts 15 minutes and allows 5 tries. Once it matches, the session holds the address as verified and the Send button is enabled. Codes per address are capped at 5 an hour across all sessions, so the form cannot flood someone's inbox.
+  - The check is support's own (`apps/support/verification.py`), not accounts' signup code: §6.1 lets support depend on nothing, and no account is created here.
+  - `TICKET` gains `email` (the guest's verified address; empty for a signed-in user), `response` and `responded` (the admin's emailed answer and when it was sent; used by the ticket queue). Exactly one of `submitted_by` or `email` is set, enforced in `services.py`.
+  - **The report form picks a charity** by name through `charities.services.find_charities_by_name` and `get_charity_choice`, which return `CharityChoice(id, name)`, never a model row. This adds **support → charities** to §6.1's dependencies. The charity page's "Report this charity" link arrives with the charity chosen (`?charity=<id>`).
+- Why: §6.3 says a guest's email "must be verified", and the wireframes put a Verify button beside the field, so the code has to work before the ticket exists. Reusing accounts' signup verification would make support depend on accounts and would tie the two flows together for no gain. A report is about one charity, so the form has to find one; the only owner of charity rows is charities, and asking its services is the D-006 way to do that.
+- Where in code: `apps/support/verification.py`, `apps/support/tasks.py`, `apps/support/services.py`, `apps/support/views.py`, `apps/support/urls.py`, `apps/support/templates/support/`, `apps/support/migrations/0002_ticket_email_response.py`, `apps/charities/services.py` (`CharityChoice`, `find_charities_by_name`, `get_charity_choice`), `apps/charities/templates/charities/detail.html`, `config/urls.py`, `tests/unit/test_support_tickets.py`, `tests/unit/test_prod_settings.py` (Celery now discovers a task)
+
+## D-073: The admin ticket queue, and a ticket always keeps the address its reply goes to
+
+- Date: 2026-11-23
+- Decided by: Platform Lead (Shaul)
+- Status: Active (amends D-072's `TICKET.email`)
+- Design doc ref: §7.3.10 (Admin ticket queue: `get_tickets`, `resolve_ticket`), §6.3 (Tickets failure paths), §5.3 (TICKET index on status and created)
+- Decision: `/admin/tickets/` lists every ticket that is not closed: unanswered first, then oldest first. The (status, created) index serves that order. Only admins (`is_admin`) may open it; a visitor is sent to log in and anyone else gets a 403. Each card has a reply box and two buttons:
+  - **Send reply** saves the answer (`response`, `responded`, `responded_by`, status `responded`) and emails it. The ticket stays in the queue until it is closed.
+  - **Close** sets status `closed` and `closed`. Text typed in the box is sent as a final reply first.
+  - The email is queued in `transaction.on_commit`, so an answer that rolls back is never sent. If it still fails after 3 retries, the ticket stays answered and the task logs an ERROR with the ticket id (§6.3).
+  - **`TICKET.email` is now always set.** For a guest it is the verified address, as before. For a signed-in user it is the account's address when they filed. D-072 had left it empty for them.
+  - The Django admin's front page links to the queue (`templates/admin/index.html`).
+- Why:
+  - With `TICKET.email` empty for signed-in users, the reply could only be addressed by reading USER through the `submitted_by` foreign key. D-034 makes cross-app foreign keys schema-only, and §6.1 lets support depend on nothing. Copying the address when the ticket is filed keeps support self-contained.
+  - It also means the answer goes where the person was when they asked. The cost is that a later change to the account's email is not followed.
+  - "Open tickets" (§7.3.10) is read as not closed. A replied ticket can still need a second answer, so only Close removes it.
+- Where in code: `apps/support/services.py` (`get_tickets`, `resolve_ticket`, `TicketCard`), `apps/support/tasks.py` (`send_ticket_reply`), `apps/support/views.py` (`ticket_queue`, `resolve`), `apps/support/admin_urls.py`, `apps/support/templates/support/ticket_queue.html`, `templates/admin/index.html`, `apps/charities/services.py` (`get_charity_choices`), `config/urls.py`, `tests/unit/test_ticket_queue.py`
+
+## D-074: Maaser tools: signing in is the member check, entries are added and removed, and an overpayment is shown but never carried forward
+
+- Date: 2026-11-23
+- Decided by: Platform Lead (Shaul)
+- Status: Active
+- Design doc ref: §6.3.1 (Maaser Tools), §6.4 (Maaser Calculator), §6.3 (failure path "Negative maaser balance"), §6.1 (tools depends on nothing), §5.2.18 (TRANSACTION), SRS FR 20–22; paths from D-027
+- Decision: The tools pages are `/tools/` (what is owed, with links), `/tools/maaser/` (the calculator), `/tools/income/` and `/tools/donations/` (each a history list with an add form and a Remove button per row). Specifics:
+  - **Members only means signed in.** Every account gets the `member` role at signup (D-YOSEF-accounts-login), so `login_required` is the check. Tools does not call `accounts.services.find_role`, because §6.1 lets tools depend on nothing.
+  - **The calculator** is `round(income / 10, 2) − donations`, using all of the member's rows, clamped at zero (§6.3). When donations exceed what is due, the page says by how much, but the excess is never counted against future income.
+  - **Entries:** the amount must be above zero, to the cent, and fit Decimal(12, 2). The date defaults to today and may not be in the future: a future donation would lower what is owed today. An optional note is kept. Remove deletes only the member's own row; another member's id gets a 404.
+  - **Not built yet** (cheap to add later, D-025): editing an entry in place, linking a donation to a charity (`TRANSACTION.charity`, which would add a tools → charities dependency), per-period totals, and paging the history.
+  - `tools.services` exposes `add_transaction`, `list_transactions`, `delete_transaction`, `maaser_summary` and `maaser_owed`. Each takes the member's user id and returns dataclasses, never model rows, so the member dashboard can show the owed figure.
+- Why: §6.3.1 asks for service functions that add transactions and calculate maaser owed. §6.4 gives the formula, and §6.3 names the clamp. Removing an entry is the smallest fix for a typo. Tying a donation to a charity is the one choice that changes §6.1's dependencies, so it waits until someone asks for it.
+- Where in code: `apps/tools/services.py`, `apps/tools/views.py`, `apps/tools/urls.py`, `apps/tools/templates/tools/`, `config/urls.py`, `static/css/site.css`, `tests/factories/tools.py`, `tests/unit/test_maaser_tools.py`, `tests/integration/test_base_template.py` (its "unbuilt route" example is now `/dashboard/`)
+
+## D-075: The chatbot reaches its model through a swappable provider, and looks things up through read-only tool calls
+
+- Date: 2026-11-23
+- Decided by: Platform Lead (Shaul)
+- Status: Active
+- Design doc ref: §6.3.2 (Chatbot), §6.1 (chatbot owns no models), §6.3 (chatbot failure paths)
+- Decision: The model behind the chatbot is a setting, not code. Specifics:
+  - **Providers.** `apps/chatbot/providers/` defines provider-neutral `Message`, `Tool`, `ToolCall` and `Reply`, and an abstract `ChatProvider.complete(messages, tools) -> Reply`. Built in: `openai` (default model `gpt-4o-mini`), `deepseek` (`deepseek-chat`) and `fake` (no network; echoes the question, or plays back a script in tests). Both real ones share one OpenAI-compatible class, since DeepSeek uses the same wire format.
+  - **Switching** is `CHATBOT_PROVIDER` (a built-in name, or the dotted path of any `ChatProvider` subclass, so a new vendor plugs in without editing the chatbot), `CHATBOT_MODEL` (empty means the provider's default), `CHATBOT_TIMEOUT_SECONDS` (30), and the key in `<NAME>_API_KEY` (`OPENAI_API_KEY`, `DEEPSEEK_API_KEY`). The default is `fake` everywhere except production, where it is `openai`; tests always use `fake`.
+  - **No SDK.** Requests go through the standard library, so no vendor package is added and each provider is one small class.
+  - **Errors.** Every failure is a `ProviderError` saying whether a retry may help (timeouts, 429, 5xx) or not (a bad key, a malformed reply). An unknown provider or missing key is a `ProviderConfigError`. The caller turns either into §6.3's "couldn't get an answer" state; the message is for the logs only.
+  - **Retrieval (RAG) is tool calling.** `apps/chatbot/loop.py` offers the model read-only tools, each a thin wrapper over another app's `services.py`, and runs what it asks for: never SQL, never model rows. Unknown tools, unknown or missing arguments and failing lookups go back to the model as an error result, not a crash. Each result is cut at 6,000 characters. After 4 rounds the model is asked once more with no tools, so it must answer. The loop totals rounds, tools called and tokens for the usage log (§3.4.2).
+  - **Not built here:** the tools themselves, the system prompt, the Celery task, the panel and the usage cap. They come with the chatbot panel.
+- Why: The Platform Lead asked for a model-agnostic chatbot with OpenAI and DeepSeek implementations, where the model decides what to fetch from the database. Tool calling lets the model fetch only what a question needs, instead of every charity being packed into each prompt, and keeps the app boundaries of D-006, since each lookup is a service call.
+
+## D-076: The chatbot panel: a corner panel that polls, jobs kept in the cache, and read-only lookups into charities and tools
+
+- Date: 2026-11-23
+- Decided by: Platform Lead (Shaul)
+- Status: Active
+- Design doc ref: §6.3.2 (Chatbot), §6.1 (chatbot exposes `enqueue_question` and `poll_status`; owns no models; depends on nothing structural), §6.3 (chatbot failure paths), §7 (a corner icon opens a panel on each page), §3.4.2 (usage logging), D-035 (network retry), D-062 (CSP)
+- Decision: The chatbot is usable by every signed-in member. Specifics:
+  - **Panel.** `base.html` puts a native `<details>` in the corner for signed-in users; htmx loads `/chatbot/` into it the first time it opens. No Alpine and no inline script, because production's CSP (D-062) allows neither eval nor inline JS; the small behaviour left (empty the box after sending, Enter to send, scroll to the newest message) is in `static/js/chat.js`. Guests see no panel.
+  - **Endpoints** (§7's inventory has none, so they are fixed here): `/chatbot/` (the panel), `POST /chatbot/ask/`, `GET /chatbot/status/<task_id>/` (the polling endpoint) and `POST /chatbot/clear/`. All require login. The pending bubble re-polls every second until it is answered or failed.
+  - **Jobs live in the default cache** (`apps/chatbot/jobs.py`). The SQS transport has no result backend, and the default cache is database-backed and shared by the web processes and the worker, so the chatbot still owns no models and needs no migration. A job expires after an hour. The task id is a random UUID, and `poll_status` answers only the member who asked; anyone else gets a 404 (§6.3).
+  - **Failure paths, as §6.3 lists them.** A queue failure says "Could not submit, try again". A timeout, rate limit or vendor 5xx is retried twice (2 s, then 4 s) before the bubble says "couldn't get an answer". A bad key, a missing configuration or an empty reply fails at once. A job still pending after `CHATBOT_ANSWER_SECONDS` (120) is failed when polled, so a stopped worker never leaves the bubble polling forever.
+  - **Usage cap.** `CHATBOT_DAILY_LIMIT` (30) questions per member per UTC day, counted in the cache once a question is queued. Past it the panel says "You've reached the chatbot limit".
+  - **Conversation.** The session keeps the last 6 exchanges and sends them with each question, so follow-ups work. "Clear conversation" forgets them. Questions are cut to 1,000 characters.
+  - **Lookups** (`apps/chatbot/lookups.py`): `search_charities` (name, domain, location, sort; at most 5), `get_charity` (description cut to 1,200 characters, 3 recent reviews, haskamos), `list_domains`, and `my_maaser`, which is bound to the asking member's id on the server so the model cannot ask for anyone else's figures. This adds two dependencies §6.1 does not list: chatbot → charities (`search_charities`, `get_charity`, `domain_names` in charities' services) and chatbot → tools (`maaser_summary`). Both are read-only service calls. The charity lookups use `published_only=False`, like the listing, until D-042 flips it.
+  - **System prompt** (`apps/chatbot/prompt.py`): scope (charities on the site, the member's maaser, the laws of tzedakah), never invent charity data, link a charity by its `/charity/<id>/` page and a source on Sefaria, suggest asking one's rav on practical questions, brief and plain text.
+  - **Rendering.** Answers are escaped, and only `/charity/<id>/` paths and `https://www.sefaria.org/` URLs become links (`chat_text` filter). Any other URL the model writes stays text.
+  - **Logging.** Each answer logs who asked, the provider, rounds, tools called and tokens at INFO (§3.4.2), and never the question or answer text.
+  - **Network retry (D-035)** is `static/js/retry.js` on every page: when an htmx request gets no response at all, a "Connecting…" notice shows and the request is retried every second for up to 5 seconds, then "Couldn't reach MaaserMart". Server errors are not retried.
+- Why: §6.1 and §6.3 fix the shape (enqueue, then poll) and the failure messages but not where the job state lives, the endpoints or the limits. The cache keeps the chatbot model-free as §6.1 requires. Binding `my_maaser` to the session user keeps a model, or a prompt injected into it, from reading another member's figures.
 
 ## D-YOSEF-rabbi-haskama: A rabbi writes haskamos from his dashboard; the charity page links to the same box
 
@@ -916,8 +1059,29 @@ Rules for this file:
 - **2026-11-12: How the charities listing learns visibility without depending on approvals.** D-023 makes visibility depend on approvals' tables, but §6.1 has approvals depending on charities, not the reverse, and D-006 limits calls to listed dependencies. To be decided before the Phase 1 listing. Resolved as D-038 on 2026-11-12.
 - **2026-11-11: Email verification method.** §6.2.2 has the user type a code from an email; UC-02 (§8.4) uses a link. Resolved as D-YOSEF-member-signup on 2026-11-15 (typed code).
 - **2026-11-12: One LINK per kind per charity?** §5.2.14 does not say, but EDIT_REQUEST.field (§5.2.8) has one `website_donate`/`website_about`/`website_contact` value with a single new_value, which implies one link per kind. `Link` has no (charity, kind) uniqueness. Adding it after data exists needs a cleanup migration, so decide before Phase 1 writes links. Resolved as D-036 on 2026-11-12.
+- **2026-11-13: How does the deployed server get AWS credentials for SQS?** Celery needs to read and write `maasermart-tasks`. The SES SMTP user cannot (it can only send email). Options: an EC2 instance role, if the site runs on EC2, or a dedicated IAM user limited to the two queues. This depends on where the site is deployed.
 - **2026-11-12: Is the nav sticky?** §7.2 says the nav tab is "always visible": on every page (done, through `base.html`), or also fixed while scrolling (not done). Cheap either way. Resolved as D-037 on 2026-11-12.
 - **2026-11-13: Where is "one review per member per charity" enforced?** §8.6 and UC-05 say a member has one review per charity, but REVIEW has no unique (charity, author) constraint and `save_review` does not exist yet. Options: enforce it only in the upsert service, or add a unique constraint too (a schema change, so decide before the review form lands). See `docs/NOTES.md` N1. **Half answered on 2026-11-17 as D-055:** the database now enforces it (`review_charity_author_uniq`), so the "only in the service" option is gone. What is still open is the second half — when a member submits a review for a charity they already reviewed, does `save_review` **overwrite** their review (the reading of UC-05's "edit your review") or **refuse** with a message? To be decided when the review form is built; filed as comtai#12.
 - **2026-11-13: Default statuses for APPROVAL_REQUEST and TICKET?** The doc (§5.2.5, §5.2.19) gives no default; the models default `ApprovalRequest.status` to `pending` and `Ticket.status` to `not_responded`. Those defaults are the only choices nobody has confirmed.
 - **2026-11-13: Can users pick a rabbi in the listing filter yet?** §6.2.4 makes `haskama_rabbi` repeatable by rabbi and names `accounts.services.search_rabbis`, which does not exist. The filter is wired end to end but its option list is empty, so it matches nothing. Resolved as D-045 (sub-decision) on 2026-11-13; it becomes usable when `search_rabbis` lands. Resolved as D-058 on 2026-11-17: `search_rabbis` exists.
 - **2026-11-14: Should an approved edit record a `charity_updated` EVENT?** D-048 orders "most recently updated" by the latest `charity_updated` EVENT, because §6.1 does not let charities read EDIT_REQUEST. Nothing applies edits yet. When the edit/approval flow lands it must record that event through charities' service, or this order will ignore edits. Asked because it is a rule the later flow has to keep. Resolved as D-052 on 2026-11-15: every save records it, not only approved edits.
+
+## D-077: Member dashboard, history, recommendations and reviews
+
+- Date: 2026-11-24
+- Decided by: builder, applying the requested member features; threshold values pending product tuning
+- Status: Active
+- Design doc ref: §6.2.7–6.2.11, UC-05
+- Decision: `/dashboard/` displays the current member's view/click history and recommendations. History is soft-hidden per event or in bulk. Recommendation denominators include hidden view/click events, but only visible events contribute weights; published charities are ordered by the three design tiers and rejected charities are permanently excluded. Defaults are minimum 3 events, x=0.2, y=0.1 and z=0.2, configurable through environment variables; no limit is imposed while the design leaves it open. An existing review is replaced when the member submits it again. The existing-user login UI is wired to the authentication and rate-limit services already on main.
+- Why: The requested work needs the design's privacy and scoring rules, and a working way for existing users to reach the member pages. The design leaves tuning values open, so the defaults can be changed without a schema change.
+- Where in code: `apps/events/services.py`, `apps/recommendations/services.py`, `apps/dashboards/`, `apps/charities/`, `apps/accounts/`, `config/settings/`, `docs/member-dashboard-plan.md`.
+
+## D-078: `/dashboard/` is the router; the member dashboard is `/dashboard/member/`
+
+- Date: 2026-11-29
+- Decided by: Platform Lead (Shaul), applying the customer's documents and D-YOSEF-dashboard-router
+- Status: Active. Amends D-077, which put the member's history and recommendations at `/dashboard/`.
+- Design doc ref: §6.2.1 (Login: one system, four role dashboards), §6.2.7–6.2.11, §7.1.4, SRS FR 14–16
+- Decision: `/dashboard/` (`dashboards:dashboard`) is the router: it sends each signed-in user to their own page, and shows the chooser when they hold several roles. The member's page moves to `/dashboard/member/` (`dashboards:member`), beside the owner's, the rabbi's and the admin's. `accounts.login.dashboard_for` maps `member` to that name, and the member's own actions (`history/<id>/hide/`, `history/clear/`, `recommendations/<id>/reject/`) redirect back to it rather than through the router.
+- Why: The design doc gives one `/dashboard/` that resolves by role — "the view holds a mapping of user classes and their dashboards" — and lists four role dashboards. D-077 and D-YOSEF-dashboard-router both claimed `/dashboard/`; the later, CEO-made, design-doc-backed one wins, and D-077's page needs an address of its own under the same prefix (D-009). Keeping the member page at `/dashboard/` would have left no URL for the router to send members to.
+- Where in code: `apps/dashboards/urls.py`, `apps/dashboards/views.py`, `apps/accounts/login.py` (`DASHBOARD_URL_NAMES`), `templates/dashboards/`, `tests/unit/test_login_redirect.py`, `tests/integration/test_dashboard_router.py`, `tests/integration/test_member_dashboard.py`

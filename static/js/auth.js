@@ -34,10 +34,38 @@
     const length = Number(group.dataset.length);
     const boxes = [];
 
+    // A full code submits once. A second submit would reach the server after
+    // the first one signed the person in, and fail (issue #51).
+    let submitted = false;
+
     function sync() {
+      if (submitted) return;
       code.value = boxes.map((box) => box.value).join("");
-      if (code.value.length === length) form.requestSubmit();
+      if (code.value.length === length) {
+        submitted = true;
+        boxes.forEach((box) => {
+          box.readOnly = true;
+        });
+        form.requestSubmit();
+      }
     }
+
+    // The page can come back from the browser's back button with the form as it was.
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) {
+        submitted = false;
+        delete form.dataset.sent;
+        boxes.forEach((box) => {
+          box.readOnly = false;
+        });
+      }
+    });
+
+    // Enter in the plain box, or a click on the button, submits through the form too.
+    form.addEventListener("submit", function (event) {
+      if (form.dataset.sent) event.preventDefault();
+      form.dataset.sent = "1";
+    });
 
     function fill(start, text) {
       const digits = text.replace(/\D/g, "").slice(0, length - start).split("");

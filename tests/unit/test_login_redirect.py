@@ -74,13 +74,13 @@ def test_a_full_address_on_this_site_is_followed():
     ],
 )
 def test_a_next_that_leaves_the_site_is_ignored(next_url):
-    assert go(user_with(Role.MEMBER), next_url) == reverse("home")
+    assert go(user_with(Role.MEMBER), next_url) == reverse("dashboards:member")
 
 
 def test_an_http_next_is_ignored_on_an_https_request():
     """Following it would drop the user from HTTPS to plain HTTP."""
     user = user_with(Role.MEMBER)
-    assert go(user, "http://testserver/charity/12/", secure=True) == reverse("home")
+    assert go(user, "http://testserver/charity/12/", secure=True) == reverse("dashboards:member")
 
 
 # --- by role, with the dashboards in place -----------------------------------
@@ -125,11 +125,12 @@ def test_a_user_with_no_roles_goes_to_their_application_status():
     assert go(user_with()) == reverse("accounts:pending")
 
 
-# --- by role, before the dashboards exist (the real URLconf today) -----------
+# --- against the real URLconf -------------------------------------------------
 
 
-def test_without_dashboard_pages_one_role_goes_home():
-    assert go(user_with(Role.MEMBER)) == reverse("home")
+def test_a_member_goes_to_the_member_dashboard():
+    """The member dashboard exists now, so a member lands on it rather than home."""
+    assert go(user_with(Role.MEMBER)) == reverse("dashboards:member")
 
 
 def test_several_roles_go_to_the_real_chooser_page():

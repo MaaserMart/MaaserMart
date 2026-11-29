@@ -84,10 +84,26 @@ DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 # A DatabaseCache over MAX_ENTRIES deletes its alphabetically lowest keys, live or
 # not. Login failures and locks get their own table, so a flood of other keys
 # (e.g. one rate-limit bucket per IP) can never delete a lock.
-# Addresses whose X-Forwarded-For header is believed: Caddy on the same machine.
-# Gunicorn must listen on TCP (e.g. 127.0.0.1:8000), not a unix socket: over a
-# socket REMOTE_ADDR is empty, every visitor would share one rate-limit bucket,
-# and 20 logins a minute would be the limit for the whole site.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+        "OPTIONS": {"MAX_ENTRIES": 100_000},
+    },
+    # The same table as `default`, under the name the rate limiter asks for
+    # (D-YOSEF-shared-cache makes `default` the rate-limit table).
+    "ratelimit": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+        "OPTIONS": {"MAX_ENTRIES": 100_000},
+    },
+    "login": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "login_cache",
+        "OPTIONS": {"MAX_ENTRIES": 1_000_000},
+    },
+}
+
 TRUSTED_PROXY_IPS = env.list("DJANGO_TRUSTED_PROXY_IPS", default=["127.0.0.1", "::1"])
 
 AUTH_USER_MODEL = "accounts.User"
@@ -110,27 +126,21 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Filter option lists are cached briefly so the sidebar does not read the whole
-# domain and location tables on every listing request (audit P1). LocMem is per
-# process, which is exactly the point: a multi-megabyte directory is read once
-# a minute per worker instead of once per page. The cache never stores users.
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "maasermart",
-    },
-    # Rate limits and login locks must be seen by every worker, so they live in
-    # PostgreSQL, in separate tables so a flood of rate-limit buckets can't cull
-    # a lock (D-YOSEF-shared-cache).
-    "ratelimit": {
-        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-        "LOCATION": "django_cache",
-        "OPTIONS": {"MAX_ENTRIES": 100_000},
-    },
-    "login": {
-        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-        "LOCATION": "login_cache",
-        "OPTIONS": {"MAX_ENTRIES": 1_000_000},
-    },
+# domain and location tables on every listing request (audit P1, D-061). LocMem is
+# per process, which is exactly the point: a multi-megabyte directory is read once
+# a minute per worker instead of once per page. The cache never stores users. It is
+# its own alias so the shared caches above stay shared (D-YOSEF-shared-cache).
+CACHES["options"] = {
+    "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+    "LOCATION": "maasermart-options",
+}
+
+# The RDS wake gate's last answer about the instance (D-070). Per process, never
+# the database: the gate runs before anything may touch a database that may be
+# stopped, so a cache kept in that database would fail exactly when it is needed.
+CACHES["rds"] = {
+    "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+    "LOCATION": "maasermart-rds",
 }
 
 # --- RDS wake-up (D-070) -----------------------------------------------------
@@ -140,7 +150,7 @@ CACHES = {
 # it is not. Unset means the app never calls AWS, which is what local Postgres
 # and the test suite want.
 RDS_INSTANCE_ID = env("RDS_INSTANCE_ID", default="")
-AWS_REGION = env("AWS_REGION", default="us-east-1")
+AWS_REGION = env("AWS_REGION", default="us-east-2")
 # Cached status: a minute while the database is up (it stays up), seconds while
 # it is not, so a page polling during a start sees the change.
 DATABASE_WAKE_AVAILABLE_TTL = env.int("DATABASE_WAKE_AVAILABLE_TTL", default=60)
@@ -164,5 +174,42 @@ CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="memory://")
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@maasermart.com")
+
+# The chatbot's model (D-075). A built-in name ("openai", "deepseek", "fake") or
+# the dotted path of a ChatProvider subclass. "fake" needs no key and no network;
+# production defaults to "openai" in prod.py. An empty model means the
+# provider's own default. Each provider reads its key from <NAME>_API_KEY.
+CHATBOT_PROVIDER = env("CHATBOT_PROVIDER", default="fake")
+CHATBOT_MODEL = env("CHATBOT_MODEL", default="")
+CHATBOT_TIMEOUT_SECONDS = env.int("CHATBOT_TIMEOUT_SECONDS", default=30)
+OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
+DEEPSEEK_API_KEY = env("DEEPSEEK_API_KEY", default="")
+# Questions per member per UTC day (§6.3 "chatbot limit"), and how long a
+# question may wait before the panel says "couldn't get an answer" (D-076).
+CHATBOT_DAILY_LIMIT = env.int("CHATBOT_DAILY_LIMIT", default=30)
+CHATBOT_ANSWER_SECONDS = env.int("CHATBOT_ANSWER_SECONDS", default=120)
+
+# Recommendation thresholds are provisional (§6.2.11 leaves tuning open).
+# They are fractions of all qualifying history, including entries a member hid.
+RECOMMENDATIONS_MIN_HISTORY = env.int("RECOMMENDATIONS_MIN_HISTORY", default=3)
+RECOMMENDATIONS_THRESHOLD = env.float("RECOMMENDATIONS_THRESHOLD", default=0.2)
+RECOMMENDATIONS_SINGLE_OFFSET = env.float("RECOMMENDATIONS_SINGLE_OFFSET", default=0.1)
+RECOMMENDATIONS_PAIR_OFFSET = env.float("RECOMMENDATIONS_PAIR_OFFSET", default=0.2)
+
+# Recommendation audit data is private. Production supplies a restricted file
+# handler; development/test discard it unless explicitly configured.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"recommendation_null": {"class": "logging.NullHandler"}},
+    "loggers": {
+        "maasermart.recommendations.audit": {
+            "handlers": ["recommendation_null"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
+
 # Where users write when they disagree with a decision (D-YOSEF-rabbi-signup).
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="support@maasermart.com")

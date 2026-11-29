@@ -52,10 +52,14 @@ EMAIL_USE_TLS = True
 
 # Celery over SQS; credentials come from the instance role or AWS_* env vars.
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="sqs://")
-CELERY_BROKER_TRANSPORT_OPTIONS = {"region": env("AWS_REGION", default="us-east-1")}
-# A host with no worker (one Railway container) sets this true, so tasks such
-# as the signup email run inside the request (D-YOSEF-railway).
+CELERY_BROKER_TRANSPORT_OPTIONS = {"region": env("AWS_REGION", default="us-east-2")}
+# A host with no worker sets this true, so tasks such as the signup email run
+# inside the request (D-YOSEF-railway). The default is a real broker and worker.
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
+
+# A real model in production; without its key the chatbot answers "couldn't get
+# an answer" rather than echoing like the fake (D-075).
+CHATBOT_PROVIDER = env("CHATBOT_PROVIDER", default="openai")
 
 LOG_DIR = Path(env("DJANGO_LOG_DIR", default=str(BASE_DIR / "logs")))
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -75,6 +79,25 @@ LOGGING = {
             "maxBytes": 10 * 1024 * 1024,
             "backupCount": 10,
             "formatter": "standard",
+        },
+        # Recommendation inputs contain personal browsing signals. Keep them
+        # out of the general application log and restrict both the log and its
+        # rotation/lock files to the service account.
+        "recommendation_audit": {
+            "class": "concurrent_log_handler.ConcurrentRotatingFileHandler",
+            "filename": str(LOG_DIR / "recommendations-audit.log"),
+            "maxBytes": 10 * 1024 * 1024,
+            "backupCount": 10,
+            "formatter": "standard",
+            "chmod": 0o600,
+            "umask": 0o077,
+        },
+    },
+    "loggers": {
+        "maasermart.recommendations.audit": {
+            "handlers": ["recommendation_audit"],
+            "level": "INFO",
+            "propagate": False,
         },
     },
     "root": {"handlers": ["file"], "level": env("DJANGO_LOG_LEVEL", default="INFO")},

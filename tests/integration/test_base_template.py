@@ -36,9 +36,8 @@ def test_home_page_shows_nav_and_local_scripts(client):
     html = client.get("/charity/").content.decode()
 
     assert 'href="/charity/"' in html
-    # A route with no pattern yet is not advertised at all (B1).
-    assert 'href="/tools/"' not in html
-    # Login and signup have pages, so a visitor is offered them.
+    # Each of these has a page now, so the nav advertises it (B1: nothing unbuilt).
+    assert 'href="/dashboard/"' in html
     assert 'href="/accounts/login/"' in html
     assert 'href="/accounts/signup/"' in html
     assert "/static/vendor/htmx-2.0.4.min.js" in html

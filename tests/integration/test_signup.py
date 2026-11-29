@@ -94,7 +94,7 @@ def test_right_code_creates_a_member_and_logs_them_in(client, started):
 
 
 def test_after_signup_the_member_goes_where_login_would(client, started):
-    assert client.post(VERIFY, {"code": started}).url == "/"
+    assert client.post(VERIFY, {"code": started}).url == "/dashboard/member/"
 
 
 def test_a_safe_next_is_followed_after_signup(client):
@@ -106,7 +106,7 @@ def test_a_safe_next_is_followed_after_signup(client):
 def test_an_unsafe_next_is_ignored_after_signup(client):
     client.post(SIGNUP, form(next="https://evil.com/"))
     response = client.post(VERIFY, {"code": sent_code(), "next": "https://evil.com/"})
-    assert response.url == "/"
+    assert response.url == "/dashboard/member/"
 
 
 @pytest.mark.parametrize("typed", ["{c}", "{a} {b}", "{a}-{b}", " {c} "])
