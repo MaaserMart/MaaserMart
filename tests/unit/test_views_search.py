@@ -43,8 +43,8 @@ class ListingSearchPageTest(TestCase):
         self.assertIn("Search the tagline too", body)
 
     def test_a_typed_term_narrows_the_page(self) -> None:
-        Charity.objects.create(name="Lev Chessed")
-        Charity.objects.create(name="Zohar Fund")
+        Charity.objects.create(is_visible=True, name="Lev Chessed")
+        Charity.objects.create(is_visible=True, name="Zohar Fund")
 
         response = self.client.get(self.url, {"q": "chessed"})
 
@@ -59,7 +59,7 @@ class ListingSearchPageTest(TestCase):
     def test_the_search_form_sends_no_page_so_a_search_starts_at_page_one(self) -> None:
         """§6.2.6: page 1 of the search is shown."""
         for index in range(1, 26):
-            Charity.objects.create(name=f"Chessed {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Chessed {index:02d}")
 
         response = self.client.get(self.url, {"page": 3, "page_size": 5, "q": "chessed"})
 
@@ -67,7 +67,7 @@ class ListingSearchPageTest(TestCase):
 
     def test_a_shared_url_keeps_its_page_and_search(self) -> None:
         for index in range(1, 26):
-            Charity.objects.create(name=f"Chessed {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Chessed {index:02d}")
 
         response = self.client.get(self.url, {"page": 2, "page_size": 5, "q": "chessed"})
 
@@ -75,14 +75,14 @@ class ListingSearchPageTest(TestCase):
 
     def test_pagination_links_keep_the_search(self) -> None:
         for index in range(1, 4):
-            Charity.objects.create(name=f"Chessed {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Chessed {index:02d}")
 
         response = self.client.get(self.url, {"q": "chessed", "page_size": 2})
 
         self.assertContains(response, "q=chessed")
 
     def test_the_page_size_form_keeps_the_search(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url, {"q": "chessed"})
 
@@ -100,7 +100,7 @@ class ListingSearchPageTest(TestCase):
 
     def test_the_jump_form_keeps_the_search(self) -> None:
         for index in range(1, 4):
-            Charity.objects.create(name=f"Chessed {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Chessed {index:02d}")
 
         response = self.client.get(self.url, {"q": "chessed", "page_size": 2})
 
@@ -109,8 +109,8 @@ class ListingSearchPageTest(TestCase):
     def test_the_search_and_a_filter_narrow_together(self) -> None:
         """§6.2.6 keeps the filters on, so a search does not clear them."""
         clothing = Domain.objects.create(name="Clothing")
-        fed = Charity.objects.create(name="Chessed Kitchen")
-        clad = Charity.objects.create(name="Chessed Closet")
+        fed = Charity.objects.create(is_visible=True, name="Chessed Kitchen")
+        clad = Charity.objects.create(is_visible=True, name="Chessed Closet")
         fed.domains.add(self.food)
         clad.domains.add(clothing)
 
@@ -121,7 +121,7 @@ class ListingSearchPageTest(TestCase):
         )
 
     def test_clearing_filters_keeps_the_search(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url, {"q": "chessed", "domain": self.food.id})
 
@@ -129,14 +129,14 @@ class ListingSearchPageTest(TestCase):
         self.assertIn("q=chessed", response.context["page"].clear_filters_query)
 
     def test_an_empty_result_says_the_search_found_nothing(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url, {"q": "zohar"})
 
         self.assertContains(response, "No charities match that search.")
 
     def test_an_empty_result_names_both_the_search_and_the_filters(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url, {"q": "zohar", "domain": self.food.id})
 
@@ -148,8 +148,8 @@ class ListingSearchPageTest(TestCase):
         self.assertContains(response, "No charities found.")
 
     def test_a_whole_word_search_is_applied(self) -> None:
-        Charity.objects.create(name="Chessed Gemach")
-        Charity.objects.create(name="Chess Club")
+        Charity.objects.create(is_visible=True, name="Chessed Gemach")
+        Charity.objects.create(is_visible=True, name="Chess Club")
 
         response = self.client.get(self.url, {"q": "chess", "whole_words": "1"})
 
@@ -159,7 +159,7 @@ class ListingSearchPageTest(TestCase):
         self.assertContains(response, '<details class="search__advanced" open>')
 
     def test_a_tagline_search_is_applied(self) -> None:
-        Charity.objects.create(name="Adas Chessed", tagline="Interest-free loans")
+        Charity.objects.create(is_visible=True, name="Adas Chessed", tagline="Interest-free loans")
 
         without = self.client.get(self.url, {"q": "interest"})
         with_tagline = self.client.get(self.url, {"q": "interest", "tagline": "1"})
@@ -168,8 +168,8 @@ class ListingSearchPageTest(TestCase):
         self.assertEqual(with_tagline.context["page"].total, 1)
 
     def test_a_blank_term_searches_for_nothing(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
-        Charity.objects.create(name="Zohar Fund")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Zohar Fund")
 
         response = self.client.get(self.url, {"q": "  "})
 

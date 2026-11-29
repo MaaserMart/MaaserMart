@@ -22,8 +22,8 @@ class ListingFilterPageTest(TestCase):
         self.url = reverse("charities:listing")
         self.food = Domain.objects.create(name="Food Security")
         self.education = Domain.objects.create(name="Education")
-        self.pantry = Charity.objects.create(name="Pantry")
-        self.school = Charity.objects.create(name="School")
+        self.pantry = Charity.objects.create(is_visible=True, name="Pantry")
+        self.school = Charity.objects.create(is_visible=True, name="School")
         self.pantry.domains.add(self.food)
         self.school.domains.add(self.education)
 
@@ -88,7 +88,7 @@ class ListingFilterPageTest(TestCase):
         `page`, so a fresh Apply always lands on page 1; a URL with an explicit
         page keeps it, because UC-03 stores the whole view state in the URL."""
         for index in range(1, 26):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         response = self.client.get(self.url, {"page": 3, "page_size": 5})
 
@@ -98,7 +98,7 @@ class ListingFilterPageTest(TestCase):
 
     def test_a_shared_url_keeps_its_page_and_filters(self) -> None:
         for index in range(1, 26):
-            charity = Charity.objects.create(name=f"Charity {index:02d}")
+            charity = Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
             charity.domains.add(self.food)
 
         response = self.client.get(self.url, {"page": 2, "page_size": 5, "domain": self.food.id})
@@ -107,7 +107,7 @@ class ListingFilterPageTest(TestCase):
 
     def test_page_links_keep_the_filters(self) -> None:
         for index in range(1, 26):
-            charity = Charity.objects.create(name=f"Charity {index:02d}")
+            charity = Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
             charity.domains.add(self.food)
 
         response = self.client.get(self.url, {"domain": [self.food.id], "page_size": 5})
@@ -156,7 +156,7 @@ class ListingFilterPageTest(TestCase):
 
     def test_page_links_keep_the_filters_and_the_sort(self) -> None:
         for index in range(1, 26):
-            charity = Charity.objects.create(name=f"Charity {index:02d}")
+            charity = Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
             charity.domains.add(self.food)
 
         response = self.client.get(
@@ -176,7 +176,7 @@ class ListingFilterPageTest(TestCase):
 
     def test_the_jump_form_keeps_the_filters_and_the_sort(self) -> None:
         for index in range(1, 26):
-            charity = Charity.objects.create(name=f"Charity {index:02d}")
+            charity = Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
             charity.domains.add(self.food)
 
         response = self.client.get(

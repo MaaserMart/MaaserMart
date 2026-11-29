@@ -327,6 +327,8 @@ class Command(BaseCommand):
                 name=seed_charity.name,
                 tagline=seed_charity.tagline,
                 image=IMAGE_PATHS[i % len(IMAGE_PATHS)],
+                # Hidden until approved, as a requested charity starts (D-038).
+                is_visible=False,
             )
             for domain_name in seed_charity.domains:
                 f.CharityDomainFactory(charity=charity, domain=domains_by_name[domain_name])

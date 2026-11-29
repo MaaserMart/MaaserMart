@@ -1111,3 +1111,12 @@ Rules for this file:
 - Decision: `/dashboard/` (`dashboards:dashboard`) is the router: it sends each signed-in user to their own page, and shows the chooser when they hold several roles. The member's page moves to `/dashboard/member/` (`dashboards:member`), beside the owner's, the rabbi's and the admin's. `accounts.login.dashboard_for` maps `member` to that name, and the member's own actions (`history/<id>/hide/`, `history/clear/`, `recommendations/<id>/reject/`) redirect back to it rather than through the router.
 - Why: The design doc gives one `/dashboard/` that resolves by role — "the view holds a mapping of user classes and their dashboards" — and lists four role dashboards. D-077 and D-YOSEF-dashboard-router both claimed `/dashboard/`; the later, CEO-made, design-doc-backed one wins, and D-077's page needs an address of its own under the same prefix (D-009). Keeping the member page at `/dashboard/` would have left no URL for the router to send members to.
 - Where in code: `apps/dashboards/urls.py`, `apps/dashboards/views.py`, `apps/accounts/login.py` (`DASHBOARD_URL_NAMES`), `templates/dashboards/`, `tests/unit/test_login_redirect.py`, `tests/integration/test_dashboard_router.py`, `tests/integration/test_member_dashboard.py`
+
+## D-YOSEF-published-only: The listing, search and charity page show only approved charities
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active. Carries out D-042's planned flip.
+- Design doc ref: §6.2.3, §6.2.14, D-038, D-042, D-059
+- Decision: Every `DjangoCharityRepository` call site passes `published_only=True`: the listing, the charity page, a link's redirect, `search_charities` (the owner claim search, the rabbi's haskama search and the chatbot) and `get_charity`. `find_charities_by_name` (the report form's lookup) also returns published charities only. A hidden charity's page is a 404 for everyone. The test factory makes published charities by default, and the seed saves its pending charities hidden explicitly.
+- Why: D-042 kept every charity on show only until something could publish one. Once anyone can request a charity (D-YOSEF-charity-addition), a request would otherwise appear in the listing before an admin approves it. Yosef: "Yes, switch it."
+- Where in code: `apps/charities/views.py`, `apps/charities/services.py`, `tests/factories/charities.py`, `apps/dashboards/management/commands/seed.py`

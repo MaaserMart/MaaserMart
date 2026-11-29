@@ -338,7 +338,7 @@ CHARITY_LOOKUP_LIMIT = 10
 def find_charities_by_name(
     term: str, limit: int = CHARITY_LOOKUP_LIMIT
 ) -> tuple[CharityChoice, ...]:
-    """Charities whose name contains `term`, case-insensitively, A to Z.
+    """Published charities whose name contains `term`, case-insensitively, A to Z.
 
     An empty or blank term matches nothing, so a pick list never dumps the table.
     """
@@ -346,7 +346,11 @@ def find_charities_by_name(
     if not term:
         return ()
     limit = max(1, min(limit, CHARITY_LOOKUP_LIMIT))
-    rows = Charity.objects.filter(name__icontains=term).only("id", "name").order_by("name", "id")
+    rows = (
+        Charity.objects.filter(is_visible=True, name__icontains=term)
+        .only("id", "name")
+        .order_by("name", "id")
+    )
     return tuple(CharityChoice(id=row.id, name=row.name) for row in rows[:limit])
 
 
@@ -446,8 +450,8 @@ def search_charities(
         return ()
     mechanism = next((m for m in MECHANISMS if m.value == sort), RATING)
     wanted = MAX_SEARCH_RESULTS if limit is None else max(1, min(limit, MAX_SEARCH_RESULTS))
-    # published_only follows the listing's view until D-042 flips it.
-    return DjangoCharityRepository(published_only=False).page(
+    # Only approved charities, like the listing (D-YOSEF-published-only).
+    return DjangoCharityRepository(published_only=True).page(
         offset=0,
         limit=wanted,
         filters=CharityFilters(domains=domains or (), locations=locations or ()),
@@ -462,7 +466,7 @@ def get_charity(charity_id) -> CharityPage | None:
         charity_id = int(charity_id)
     except (TypeError, ValueError):
         return None
-    return DjangoCharityRepository(published_only=False).detail(charity_id)
+    return DjangoCharityRepository(published_only=True).detail(charity_id)
 
 
 def domain_names() -> tuple[str, ...]:
