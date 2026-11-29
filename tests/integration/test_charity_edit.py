@@ -166,6 +166,16 @@ def test_the_newest_edit_to_a_field_replaces_the_waiting_one():
     assert Charity.objects.get(pk=charity.pk).tagline == "Old tagline"
 
 
+def test_an_admins_edit_closes_a_waiting_owner_edit_so_it_cannot_overwrite_later():
+    charity = aish()
+    approvals.submit_edit(owner_of(charity), charity.pk, {"tagline": ("Old tagline", "Owner's")})
+    stale = edits(charity).get().approval_request
+    approvals.submit_edit(admin(), charity.pk, {"tagline": ("Old tagline", "Admin's")})
+    outcome = approvals.decide_request(stale.pk, True, admin())
+    assert outcome is approvals.DecideOutcome.ALREADY_DECIDED
+    assert Charity.objects.get(pk=charity.pk).tagline == "Admin's"
+
+
 def test_an_edit_to_another_field_or_charity_is_not_replaced():
     charity, other = aish(), aish()
     owner = owner_of(charity)
