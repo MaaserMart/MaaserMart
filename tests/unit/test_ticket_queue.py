@@ -35,7 +35,9 @@ def _ticket(**fields):
 
 @pytest.fixture
 def admin_user():
-    return UserFactory(is_staff=True)
+    # An admin is a superuser since D-YOSEF-admin-superuser; is_staff alone opens
+    # /django-admin/ but does not make someone a MaaserMart admin.
+    return UserFactory(is_staff=True, is_superuser=True)
 
 
 @pytest.fixture
