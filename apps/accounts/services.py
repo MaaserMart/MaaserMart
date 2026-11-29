@@ -227,6 +227,16 @@ def dashboard_for(user):
     return _dashboard_for(user)
 
 
+def is_member(user_id) -> bool:
+    """Whether this user holds the member role, whatever other roles they hold too.
+
+    None (a visitor) is never a member and costs no query.
+    """
+    if user_id is None:
+        return False
+    return RoleAssignment.objects.filter(user_id=user_id, role=RoleAssignment.Role.MEMBER).exists()
+
+
 def is_charity_owner(user_id) -> bool:
     """Whether this user holds the charity owner role, i.e. an admin approved a claim.
 
