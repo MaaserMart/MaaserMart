@@ -182,7 +182,7 @@ def test_a_missing_request_is_not_found():
 
 
 def test_a_kind_the_queue_cannot_decide_yet_stays_pending():
-    request = ApprovalRequestFactory(kind="new_charity")
+    request = ApprovalRequestFactory(kind="edit")
     outcome = approvals.decide_request(request.pk, True, admin())
     assert outcome is approvals.DecideOutcome.NOT_DECIDABLE
     request.refresh_from_db()

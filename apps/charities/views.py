@@ -10,18 +10,20 @@ from django.db import DatabaseError
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect, render, resolve_url
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.accounts import services as accounts
+from apps.approvals import services as approvals
 from apps.events.services import record_event
 
 from .filters import keep_known_ids, requested_numbers
-from .forms import ReviewForm
+from .forms import CharityRequestForm, ReviewForm
 from .repositories import DjangoCharityRepository, DjangoFilterOptionsRepository
 from .search import search_form
 from .services import (
     Page,
     filter_form,
+    find_similar_charities,
     get_charity_page,
     get_haskama,
     get_link_url,
@@ -175,3 +177,62 @@ def link_redirect(request: HttpRequest, charity_id: int, link_id: int) -> HttpRe
         raise Http404("No such link")
     _count_visit(charity_id, "link_click", link_id=link_id, user_id=_actor_id(request))
     return HttpResponseRedirect(url)
+
+
+CLAIM_REFUSED = {
+    approvals.SubmitOutcome.ALREADY_GRANTED: "You are already a charity owner.",
+    approvals.SubmitOutcome.ALREADY_APPLIED: (
+        "You have already sent an application, so you can't ask to own this one too. "
+        "Untick the box to send the request without it."
+    ),
+}
+
+
+@require_http_methods(["GET", "POST"])
+def add(request: HttpRequest) -> HttpResponse:
+    """§6.2.14: anyone asks for a new charity; an admin approves it (D-YOSEF-charity-addition).
+
+    A look-alike (same name or same website) is a warning, not a block: the page
+    shows it and the person may click "Add it anyway". A logged-in user who may
+    still apply can also ask to own the charity (the owner signup's "Add a
+    charity" button ticks that box with `?owner=1`).
+    """
+    offer_claim = approvals.can_apply(request.user)
+    initial = {"claim": offer_claim and request.GET.get("owner") == "1"}
+    form = CharityRequestForm(request.POST or None, initial=initial)
+    context = {"form": form, "offer_claim": offer_claim}
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        claim = offer_claim and data["claim"]
+        similar = find_similar_charities(data["name"], form.links().values())
+        if similar and not request.POST.get("add_anyway"):
+            return render(request, "charities/add.html", {**context, "similar": similar})
+        result = approvals.submit_new_charity(
+            request.user,
+            data["name"],
+            data["tagline"],
+            data["description"],
+            form.links(),
+            claim=claim,
+        )
+        if result.outcome is not approvals.SubmitOutcome.SUBMITTED:
+            context["error"] = CLAIM_REFUSED[result.outcome]
+            return render(request, "charities/add.html", context, status=400)
+        if result.published:
+            return redirect("charities:detail", charity_id=result.charity_id)
+        if claim:
+            return redirect("accounts:pending")
+        request.session["charity_requested"] = data["name"]
+        return redirect("charities:add_sent")
+    status = 400 if request.method == "POST" else 200
+    return render(request, "charities/add.html", context, status=status)
+
+
+@require_GET
+def add_sent(request: HttpRequest) -> HttpResponse:
+    """The thank-you page after a request. Only the session that sent one sees it."""
+    name = request.session.pop("charity_requested", None)
+    if name is None:
+        return redirect("charities:add")
+    context = {"name": name, "emailed": request.user.is_authenticated}
+    return render(request, "charities/add_done.html", context)

@@ -16,3 +16,32 @@ class ReviewForm(forms.Form):
     body = forms.CharField(
         label="Your review (optional)", required=False, widget=forms.Textarea(attrs={"rows": 4})
     )
+
+
+class CharityRequestForm(forms.Form):
+    """§6.2.14's request to add a charity: a name, and optional details and links."""
+
+    name = forms.CharField(label="Charity name", max_length=200)
+    tagline = forms.CharField(label="Tagline (optional)", max_length=300, required=False)
+    description = forms.CharField(
+        label="Description (optional)",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 5}),
+    )
+    website_donate = forms.URLField(
+        label="Donate page (optional)", max_length=500, required=False, assume_scheme="https"
+    )
+    website_about = forms.URLField(
+        label="About page (optional)", max_length=500, required=False, assume_scheme="https"
+    )
+    website_contact = forms.URLField(
+        label="Contact page (optional)", max_length=500, required=False, assume_scheme="https"
+    )
+    claim = forms.BooleanField(
+        label="I run this charity, and I'm asking to be its owner on MaaserMart", required=False
+    )
+
+    LINK_FIELDS = ("website_donate", "website_about", "website_contact")
+
+    def links(self):
+        return {kind: self.cleaned_data[kind] for kind in self.LINK_FIELDS}

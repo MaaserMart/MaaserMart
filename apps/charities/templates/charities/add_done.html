@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Request sent · MaaserMart{% endblock %}
+{% block content %}
+<section class="auth">
+  <h1 class="auth__title">Thank you</h1>
+  <p class="empty">Your request to add {{ name }} is with an admin. Once it's approved, the charity appears in the listing{% if emailed %}, and we'll email you the decision{% endif %}.</p>
+  <p><a class="filters__apply auth__submit" href="{% url 'charities:listing' %}">Back to the charities</a></p>
+</section>
+{% endblock %}

@@ -16,13 +16,17 @@ from django.utils import timezone
 from apps.accounts import services as accounts
 from apps.charities import services as charities
 
-from .models import ApprovalRequest, OwnerClaimRequest
+from .models import ApprovalRequest, NewCharityRequest, OwnerClaimRequest
 
 Kind = ApprovalRequest.Kind
 Status = ApprovalRequest.Status
 
 # The kinds an admin can approve or reject from the queue so far.
-DECIDABLE_KINDS = {Kind.RABBI, Kind.OWNER_CLAIM}
+DECIDABLE_KINDS = {Kind.RABBI, Kind.OWNER_CLAIM, Kind.NEW_CHARITY}
+
+# Requests for a role. An account sends one of these at most; asking for a new
+# charity is not one, so anyone may ask for many (D-YOSEF-charity-addition).
+ROLE_KINDS = {Kind.RABBI, Kind.OWNER_CLAIM}
 
 # The role each kind of application asks for, in the words the applicant sees.
 ROLE_WORDS = {Kind.RABBI: "rabbi", Kind.OWNER_CLAIM: "charity owner"}
@@ -32,8 +36,20 @@ def role_words(kind):
     return ROLE_WORDS.get(kind) or Kind(kind).label.lower()
 
 
-def decision_email(kind, approved):
+def decision_email(kind, approved, charity_name=None):
     """The subject and body of the email that tells the applicant the decision."""
+    if kind == Kind.NEW_CHARITY:
+        if approved:
+            return (
+                f"{charity_name} is now on MaaserMart",
+                f"Thank you. Your request to add {charity_name} was approved, "
+                "and it is now in the charity listing.",
+            )
+        return (
+            f"Your request to add {charity_name}",
+            f"Your request to add {charity_name} to MaaserMart wasn't approved. "
+            f"If you think this is a mistake, please email {settings.SUPPORT_EMAIL}.",
+        )
     role = role_words(kind)
     if approved:
         return (
@@ -124,8 +140,61 @@ def submit_owner_claim(user, charity_id):
 
 
 def _has_applied(user):
-    """One application per account, of any kind and whatever its outcome."""
-    return ApprovalRequest.objects.filter(submitted_by=user).exists()
+    """One role application per account, of either kind and whatever its outcome."""
+    return ApprovalRequest.objects.filter(submitted_by=user, kind__in=ROLE_KINDS).exists()
+
+
+def can_apply(user):
+    """Whether this account may still ask for the charity owner role."""
+    if not user.is_authenticated:
+        return False
+    return accounts.CHARITY_OWNER not in accounts.find_role(user) and not _has_applied(user)
+
+
+@dataclass(frozen=True)
+class NewCharityOutcome:
+    outcome: SubmitOutcome
+    charity_id: int | None = None
+    published: bool = False  # An admin's own request is approved at once (§6.2.14.1).
+
+
+def submit_new_charity(user, name, tagline=None, description=None, links=None, claim=False):
+    """Ask for a new charity to be added (§6.2.14). Anyone may ask, logged in or not.
+
+    The charity is saved hidden with a pending NEW_CHARITY request. An admin's
+    request is approved and published at once. With `claim`, the logged-in user
+    also asks to own it: an OWNER_CLAIM request in the same batch, so the admin
+    sees the two together (D-YOSEF-charity-addition).
+    """
+    submitted_by = user if user.is_authenticated else None
+    is_admin = submitted_by is not None and submitted_by.is_admin
+    with transaction.atomic():
+        if claim:
+            if submitted_by is None:
+                raise ValueError("Only a logged-in user can ask to own a charity")
+            _lock_requests_of(user.pk)
+            if accounts.CHARITY_OWNER in accounts.find_role(user):
+                return NewCharityOutcome(SubmitOutcome.ALREADY_GRANTED)
+            if _has_applied(user):
+                return NewCharityOutcome(SubmitOutcome.ALREADY_APPLIED)
+        charity_id = charities.create_charity(name, tagline, description, links)
+        batch_id = uuid.uuid4()
+        request = ApprovalRequest.objects.create(
+            submitted_by=submitted_by, kind=Kind.NEW_CHARITY, batch_id=batch_id
+        )
+        if is_admin:
+            request.status = Status.APPROVED
+            request.decided_by = user
+            request.decided_at = timezone.now()
+            request.save(update_fields=["status", "decided_by", "decided_at"])
+            charities.publish_charity(charity_id, by_user_id=user.pk)
+        NewCharityRequest.objects.create(approval_request=request, charity_id=charity_id)
+        if claim:
+            claim_request = ApprovalRequest.objects.create(
+                submitted_by=user, kind=Kind.OWNER_CLAIM, batch_id=batch_id
+            )
+            OwnerClaimRequest.objects.create(approval_request=claim_request, charity_id=charity_id)
+    return NewCharityOutcome(SubmitOutcome.SUBMITTED, charity_id, published=is_admin)
 
 
 def latest_application(user):
@@ -134,7 +203,7 @@ def latest_application(user):
     None if the user never applied.
     """
     row = (
-        ApprovalRequest.objects.filter(submitted_by=user)
+        ApprovalRequest.objects.filter(submitted_by=user, kind__in=ROLE_KINDS)
         .order_by("-submitted_at", "-id")
         .values_list("kind", "status")
         .first()
@@ -153,7 +222,7 @@ def get_requests():
     """Every pending request for the admin queue, oldest first (§6.2.13.5)."""
     requests = list(
         ApprovalRequest.objects.filter(status=Status.PENDING)
-        .select_related("owner_claim")
+        .select_related("owner_claim", "new_charity")
         .order_by("submitted_at", "id")
     )
     user_ids = [r.submitted_by_id for r in requests if r.submitted_by_id]
@@ -171,6 +240,9 @@ def get_requests():
             # One query per claim; the queue is short (a bulk lookup can come later).
             charity_id = r.owner_claim.charity_id
             detail = f"Claims {charities.get_charity_name(charity_id)} (#{charity_id})"
+        elif r.kind == Kind.NEW_CHARITY and hasattr(r, "new_charity"):
+            charity_id = r.new_charity.charity_id
+            detail = f"Add {charities.get_charity_name(charity_id)} (#{charity_id})"
         items.append(
             QueueItem(
                 id=r.pk,
@@ -206,9 +278,18 @@ def decide_request(request_id, approve, admin_user):
         request.decided_by = admin_user
         request.decided_at = timezone.now()
         request.save(update_fields=["status", "decided_by", "decided_at"])
-        user_id = request.submitted_by_id
-        if user_id is not None:
+        charity_name = None
+        if request.kind == Kind.NEW_CHARITY:
+            charity_id = NewCharityRequest.objects.get(approval_request=request).charity_id
+            charity_name = charities.get_charity_name(charity_id)
             if approve:
+                # In the same transaction as the approval, so an approved charity
+                # is never left hidden (D-038).
+                charities.publish_charity(charity_id, by_user_id=admin_user.pk)
+        user_id = request.submitted_by_id
+        # A visitor's request has no account, so nobody is emailed yet.
+        if user_id is not None:
+            if approve and request.kind in ROLE_KINDS:
                 # Roles stack on member (D-YOSEF-stacked-roles); an older account may lack it.
                 accounts.grant_role(user_id, accounts.MEMBER)
             if approve and request.kind == Kind.RABBI:
@@ -216,7 +297,7 @@ def decide_request(request_id, approve, admin_user):
             if approve and request.kind == Kind.OWNER_CLAIM:
                 claim = OwnerClaimRequest.objects.get(approval_request=request)
                 accounts.add_charity_owner(user_id, claim.charity_id)
-            subject, message = decision_email(request.kind, approve)
+            subject, message = decision_email(request.kind, approve, charity_name)
             # Only once the decision is saved, so a rolled-back decision sends nothing.
             transaction.on_commit(
                 lambda: emailed.append(accounts.notify_user(user_id, subject, message))
