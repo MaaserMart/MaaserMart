@@ -148,3 +148,11 @@ def test_an_owner_whose_charities_are_gone_sees_an_empty_list(client):
     RoleAssignmentFactory(user=user, role=Role.CHARITY_OWNER)
     client.force_login(user)
     assert "own a charity on MaaserMart yet" in client.get(OWNER).content.decode()
+
+
+def test_the_admin_dashboard_links_both_queues_and_django_admin(client):
+    """§6.2.13.1: approval queue, ticket queue and Django admin."""
+    client.force_login(admin())
+    page = client.get(ADMIN).content.decode()
+    for path in ("/admin/approvals/", "/admin/tickets/", "/django-admin/"):
+        assert f'href="{path}"' in page
