@@ -400,3 +400,18 @@ def test_a_rabbi_cannot_open_or_write_a_haskama_on_a_hidden_charity(client):
     client.force_login(rabbi)
     assert client.get(f"/dashboard/rabbi/haskama/{hidden.pk}/").status_code == 404
     assert save_haskama(rabbi.pk, hidden.pk, "approve") is HaskamaOutcome.NO_SUCH_CHARITY
+
+
+@pytest.mark.parametrize("name", ["Evil\nBcc: x@example.com", "Tab\there", "Bell\x07"])
+def test_a_name_must_be_one_line(client, name):
+    response = client.post(ADD, form(name=name))
+    assert response.status_code == 400
+    assert not Charity.objects.exists()
+
+
+def test_an_old_multi_line_name_still_gets_its_email(django_capture_on_commit_callbacks):
+    user = member()
+    charity, _ = submit(user, name="Two\nLines")
+    with django_capture_on_commit_callbacks(execute=True):
+        approvals.decide_request(request_for(charity).pk, True, admin())
+    assert [m.subject for m in mail.outbox] == ["Two Lines is now on MaaserMart"]

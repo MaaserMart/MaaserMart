@@ -1,6 +1,7 @@
 """Forms for the charity page."""
 
 from django import forms
+from django.core.exceptions import ValidationError
 
 
 class ReviewForm(forms.Form):
@@ -18,11 +19,19 @@ class ReviewForm(forms.Form):
     )
 
 
+def one_line(value):
+    """A name or tagline is one line: no line breaks, tabs or other control characters."""
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise ValidationError("Keep this on one line.")
+
+
 class CharityDetailsForm(forms.Form):
     """A charity's own details: a name, and optional tagline, description and links."""
 
-    name = forms.CharField(label="Charity name", max_length=200)
-    tagline = forms.CharField(label="Tagline (optional)", max_length=300, required=False)
+    name = forms.CharField(label="Charity name", max_length=200, validators=[one_line])
+    tagline = forms.CharField(
+        label="Tagline (optional)", max_length=300, required=False, validators=[one_line]
+    )
     description = forms.CharField(
         label="Description (optional)",
         required=False,

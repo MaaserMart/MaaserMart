@@ -42,6 +42,9 @@ def role_words(kind):
 
 def decision_email(kind, approved, charity_name=None, field_label=None):
     """The subject and body of the email that tells the applicant the decision."""
+    # A subject is one line; a name saved before names refused line breaks would
+    # otherwise make the mail library drop the whole email.
+    charity_name = " ".join((charity_name or "").split()) or charity_name
     if kind == Kind.EDIT:
         what = f"the {field_label.lower()} of {charity_name}"
         if approved:
