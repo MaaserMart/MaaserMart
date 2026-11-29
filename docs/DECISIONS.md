@@ -1158,9 +1158,9 @@ Rules for this file:
   - ~~If a changed field already has a pending edit, the page shows the waiting value and asks "Send anyway" before filing another (§6.2.15.1, §6.2.15.8).~~ Changed 2026-11-29 by Yosef after the tour: "the already waiting should be replaced with an overide, the newest takes president". A new edit to a field closes any edit to that field of that charity still waiting, as rejected with no admin and no email, and only the newest waits in the queue. This departs from §6.2.15.1/§6.2.15.8, which ask the user to confirm. Sending nothing changed is refused.
   - Profile edits (a rabbi's title) stay undecidable in the queue until a screen files them.
   - Yosef confirmed D-014 again: EDIT_REQUEST.charity may be empty, with the check that a charity edit names its charity.
-- Why: Yosef answered §6.2.15's open points: owners and admins only, warn on a waiting edit, one queue row per field ("sure"), same fields as adding.
+- Why: Yosef answered §6.2.15's open points: owners and admins only, warn on a waiting edit, one queue row per field ("sure"), same fields as adding. After the tour he replaced the warning with "the newest takes precedence" (above).
 - Could add later: approve a whole batch at once; image and location edits; an owner dashboard list of their pending edits.
-- Where in code: `apps/charities/views.py` (`edit`, `edit_sent`), `apps/charities/services.py` (`can_edit`, `edit_values`, `apply_charity_edit`), `apps/approvals/services.py` (`submit_edit`, `pending_edits`, `decide_request`), `apps/charities/templates/charities/edit.html`, `apps/charities/templates/charities/detail.html`, `templates/dashboards/owner.html`, `tests/integration/test_charity_edit.py`
+- Where in code: `apps/charities/views.py` (`edit`, `edit_sent`), `apps/charities/services.py` (`can_edit`, `edit_values`, `apply_charity_edit`), `apps/approvals/services.py` (`submit_edit`, `decide_request`), `apps/charities/templates/charities/edit.html`, `apps/charities/templates/charities/detail.html`, `templates/dashboards/owner.html`, `tests/integration/test_charity_edit.py`
 
 ## D-YOSEF-charity-buttons: Requesting and reporting a charity are page buttons, not nav links
 - Date: 2026-11-29
