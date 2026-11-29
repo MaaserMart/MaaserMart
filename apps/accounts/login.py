@@ -17,7 +17,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from .backends import find_user
 from .ratelimit import client_network, take_token
-from .services import find_role, is_applicant
+from .services import MEMBER, find_role
 
 # Per client IP: a burst of 20 tries, then one every 3 seconds (20 a minute).
 RATE_CAPACITY = 20
@@ -120,7 +120,6 @@ DASHBOARD_URL_NAMES = {
     "admin": "dashboards:admin",
 }
 CHOOSER_URL_NAME = "accounts:choose_dashboard"
-APPLICATION_STATUS_URL_NAME = "accounts:pending"
 
 
 def _url_or_home(name):
@@ -148,12 +147,8 @@ def safe_next_url(request):
 def redirect_after_login(request, user):
     """Where to send a user who just logged in or signed up (§6.2.1.6).
 
-    A safe ?next= first; otherwise the dashboard of their one role, or the
-    chooser if they hold several. A rabbi applicant (D-YOSEF-rabbi-signup) always
-    goes to its application's status page.
+    A safe ?next= first; otherwise their own dashboard (see dashboard_for).
     """
-    if is_applicant(user):
-        return reverse(APPLICATION_STATUS_URL_NAME)
     next_url = safe_next_url(request)
     if next_url:
         return next_url
@@ -161,15 +156,29 @@ def redirect_after_login(request, user):
 
 
 def dashboard_for(user):
-    """A logged-in user's own page: their dashboard, the chooser, or their application.
+    """Where login lands (D-YOSEF-stacked-roles).
 
-    Read from the database on every call, so a role granted or removed counts at once.
+    Roles stack on top of member, so the role beside member wins: a rabbi who is
+    also a member lands on the rabbi dashboard. Two such roles get the chooser.
+    Only a member lands on the member dashboard. Read from the database on every
+    call, so a role granted or removed counts at once.
     """
-    if is_applicant(user):
-        return reverse(APPLICATION_STATUS_URL_NAME)
     roles = find_role(user)
-    if not roles:
-        return reverse("home")  # Staff with no role: Django admin is linked from there.
-    if len(roles) > 1:
+    others = [role for role in roles if role != MEMBER]
+    if len(others) > 1:
         return _url_or_home(CHOOSER_URL_NAME)
-    return dashboard_url(roles[0])
+    if others:
+        return dashboard_url(others[0])
+    if roles:
+        return dashboard_url(MEMBER)
+    return reverse("home")  # No role at all, e.g. staff: Django admin is linked from there.
+
+
+def regular_dashboard_for(user):
+    """The nav's "Dashboard": the member dashboard for any member, else where login lands.
+
+    A rabbi's own dashboard has its own nav tab beside it (D-YOSEF-stacked-roles).
+    """
+    if MEMBER in find_role(user):
+        return dashboard_url(MEMBER)
+    return dashboard_for(user)

@@ -27,6 +27,9 @@
       {% endfor %}
 
       {% if user.is_authenticated %}
+        {% for tab in account_tabs %}
+          <li><a href="{{ tab.url }}">{{ tab.label }}</a></li>
+        {% endfor %}
         {% if nav.logout_url %}
           <li>
             <form method="post" action="{{ nav.logout_url }}">

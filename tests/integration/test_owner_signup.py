@@ -19,8 +19,8 @@ OWNER = RoleAssignment.Role.CHARITY_OWNER
 
 
 def applicant():
-    """An account with no role, as a confirmed owner signup leaves it."""
-    return UserFactory()
+    """A member, as every confirmed signup leaves it (D-YOSEF-stacked-roles)."""
+    return RoleAssignmentFactory(role=RoleAssignment.Role.MEMBER).user
 
 
 def admin():
@@ -167,12 +167,14 @@ def test_the_member_signup_page_links_the_owner_signup(client):
     assert SIGNUP in client.get("/accounts/signup/").content.decode()
 
 
-def test_the_code_creates_a_roleless_account_and_opens_the_claim_page(client):
+def test_the_code_creates_a_member_and_opens_the_claim_page(client):
     response = sign_up_as_owner(client)
     assert response.status_code == 302
     assert response.url == CLAIM
     user = User.objects.get(username="dlevi")
-    assert not RoleAssignment.objects.filter(user=user).exists()
+    assert list(RoleAssignment.objects.filter(user=user).values_list("role", flat=True)) == [
+        "member"
+    ]
     assert int(client.session[SESSION_KEY]) == user.pk
 
 
@@ -239,11 +241,11 @@ def test_after_claiming_the_claim_page_shows_the_status(client):
 
 @pytest.mark.parametrize(
     "who",
-    [member, lambda: RoleAssignmentFactory(role=OWNER).user, admin],
-    ids=["member", "owner", "admin"],
+    [lambda: RoleAssignmentFactory(role=OWNER).user, admin],
+    ids=["owner without member", "admin without member"],
 )
-def test_only_applicants_can_claim(client, who):
-    """A member, an owner or an admin has no claim page; the check is the role, not login."""
+def test_only_members_can_claim(client, who):
+    """The claim page needs the member role, not just login (D-YOSEF-stacked-roles)."""
     client.force_login(who())
     response = client.post(CLAIM, {"charity_id": CharityFactory().pk})
     assert response.status_code == 302
@@ -263,31 +265,35 @@ def test_add_a_charity_is_shown_but_disabled_until_that_page_exists(client):
     assert "disabled" in page
 
 
-def test_logging_in_after_claiming_shows_the_status(client):
+def test_after_claiming_the_owner_is_a_member_with_a_my_application_tab(client):
     sign_up_as_owner(client)
     client.post(CLAIM, {"charity_id": CharityFactory().pk})
     client.logout()
     response = client.post(
         "/accounts/login/", {"username": "dlevi", "password": ACCOUNT["password"]}
     )
-    assert response.url == STATUS
+    assert response.url == "/dashboard/member/"
+    assert ">My application<" in client.get(response.url).content.decode()
     assert "under review" in client.get(STATUS).content.decode()
 
 
-def test_logging_in_before_claiming_offers_the_claim_page(client):
+def test_logging_in_before_claiming_can_still_reach_the_claim_page(client):
     sign_up_as_owner(client)
     client.logout()
     client.post("/accounts/login/", {"username": "dlevi", "password": ACCOUNT["password"]})
-    assert CLAIM in client.get(STATUS).content.decode()
+    assert client.get(STATUS).url == "/accounts/apply/"
+    assert CLAIM in client.get("/accounts/apply/").content.decode()
 
 
-def test_an_approved_owner_leaves_the_status_page(client):
+def test_an_approved_owner_gets_an_owner_tab_and_cannot_claim_again(client):
     user = applicant()
     request = claimed(user, CharityFactory())
     approvals.decide_request(request.pk, True, admin())
     client.force_login(user)
-    assert client.get(STATUS).status_code == 302
-    assert client.get(CLAIM).status_code == 302
+    page = client.get("/dashboard/member/").content.decode()
+    assert 'href="/dashboard/owner/">Charity owner dashboard<' in page
+    assert "My application" not in page
+    assert client.get(CLAIM).url == STATUS
 
 
 def test_the_admin_queue_can_approve_a_claim(client):

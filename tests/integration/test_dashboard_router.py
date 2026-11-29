@@ -47,16 +47,26 @@ def applicant():
         (rabbi, RABBI),
         (owner, OWNER),
         (admin, ADMIN),
-        (applicant, "/accounts/pending/"),
+        (applicant, "/"),  # No role at all, e.g. staff: home, as after login.
         (member, "/dashboard/member/"),  # The member dashboard, as after login.
     ],
-    ids=["rabbi", "owner", "admin", "applicant", "member"],
+    ids=["rabbi", "owner", "admin", "no role", "member"],
 )
 def test_dashboard_sends_each_user_to_their_own_page(client, who, where):
     client.force_login(who())
     response = client.get(DASHBOARD)
     assert response.status_code == 302
     assert response.url == where
+
+
+def test_a_rabbi_who_is_also_a_member_gets_the_member_dashboard_from_the_nav(client):
+    """Dashboard is the member's; the rabbi dashboard has its own tab (D-YOSEF-stacked-roles)."""
+    user = rabbi()
+    RoleAssignmentFactory(user=user, role=Role.MEMBER)
+    client.force_login(user)
+    assert client.get(DASHBOARD).url == "/dashboard/member/"
+    page = client.get("/dashboard/member/").content.decode()
+    assert f'href="{RABBI}">Rabbi dashboard<' in page
 
 
 def test_someone_with_two_roles_gets_the_chooser(client):

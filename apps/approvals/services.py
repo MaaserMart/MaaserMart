@@ -208,6 +208,9 @@ def decide_request(request_id, approve, admin_user):
         request.save(update_fields=["status", "decided_by", "decided_at"])
         user_id = request.submitted_by_id
         if user_id is not None:
+            if approve:
+                # Roles stack on member (D-YOSEF-stacked-roles); an older account may lack it.
+                accounts.grant_role(user_id, accounts.MEMBER)
             if approve and request.kind == Kind.RABBI:
                 accounts.grant_role(user_id, accounts.RABBI)
             if approve and request.kind == Kind.OWNER_CLAIM:
