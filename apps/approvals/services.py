@@ -5,6 +5,7 @@ Other apps call only the functions defined here, never this app's models.
 
 import enum
 import hashlib
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -17,6 +18,9 @@ from apps.accounts import services as accounts
 from apps.charities import services as charities
 
 from .models import ApprovalRequest, NewCharityRequest, OwnerClaimRequest
+from .tasks import send_to_address
+
+logger = logging.getLogger(__name__)
 
 Kind = ApprovalRequest.Kind
 Status = ApprovalRequest.Status
@@ -158,15 +162,25 @@ class NewCharityOutcome:
     published: bool = False  # An admin's own request is approved at once (§6.2.14.1).
 
 
-def submit_new_charity(user, name, tagline=None, description=None, links=None, claim=False):
+def submit_new_charity(
+    user, name, tagline=None, description=None, links=None, claim=False, contact_email=None
+):
     """Ask for a new charity to be added (§6.2.14). Anyone may ask, logged in or not.
 
     The charity is saved hidden with a pending NEW_CHARITY request. An admin's
     request is approved and published at once. With `claim`, the logged-in user
     also asks to own it: an OWNER_CLAIM request in the same batch, so the admin
     sees the two together (D-YOSEF-charity-addition).
+
+    A visitor must give `contact_email` for the decision; a logged-in user's is
+    ignored, because their account's address is used (D-YOSEF-new-charity-email).
     """
     submitted_by = user if user.is_authenticated else None
+    contact_email = (contact_email or "").strip() or None
+    if submitted_by is None and contact_email is None:
+        raise ValueError("A visitor must give an email address")
+    if submitted_by is not None:
+        contact_email = None
     is_admin = submitted_by is not None and submitted_by.is_admin
     with transaction.atomic():
         if claim:
@@ -188,7 +202,9 @@ def submit_new_charity(user, name, tagline=None, description=None, links=None, c
             request.decided_at = timezone.now()
             request.save(update_fields=["status", "decided_by", "decided_at"])
             charities.publish_charity(charity_id, by_user_id=user.pk)
-        NewCharityRequest.objects.create(approval_request=request, charity_id=charity_id)
+        NewCharityRequest.objects.create(
+            approval_request=request, charity_id=charity_id, contact_email=contact_email
+        )
         if claim:
             claim_request = ApprovalRequest.objects.create(
                 submitted_by=user, kind=Kind.OWNER_CLAIM, batch_id=batch_id
@@ -251,12 +267,28 @@ def get_requests():
                 submitted_at=r.submitted_at,
                 batch_id=r.batch_id,
                 username=names.get(r.submitted_by_id),
-                email=addresses.get(r.submitted_by_id),
+                email=addresses.get(r.submitted_by_id) or _visitor_email(r),
                 detail=detail,
                 decidable=r.kind in DECIDABLE_KINDS,
             )
         )
     return items
+
+
+def _visitor_email(request):
+    if request.kind == Kind.NEW_CHARITY and hasattr(request, "new_charity"):
+        return request.new_charity.contact_email
+    return None
+
+
+def _email_address(email, subject, message):
+    """Queue an email to an address. False if the queue can't take it."""
+    try:
+        send_to_address.delay(email, subject, message)
+    except Exception:
+        logger.exception("Could not queue an email to a visitor")
+        return False
+    return True
 
 
 def decide_request(request_id, approve, admin_user):
@@ -279,15 +311,21 @@ def decide_request(request_id, approve, admin_user):
         request.decided_at = timezone.now()
         request.save(update_fields=["status", "decided_by", "decided_at"])
         charity_name = None
+        visitor_email = None
         if request.kind == Kind.NEW_CHARITY:
-            charity_id = NewCharityRequest.objects.get(approval_request=request).charity_id
+            new_charity = NewCharityRequest.objects.get(approval_request=request)
+            charity_id, visitor_email = new_charity.charity_id, new_charity.contact_email
             charity_name = charities.get_charity_name(charity_id)
             if approve:
                 # In the same transaction as the approval, so an approved charity
                 # is never left hidden (D-038).
                 charities.publish_charity(charity_id, by_user_id=admin_user.pk)
         user_id = request.submitted_by_id
-        # A visitor's request has no account, so nobody is emailed yet.
+        if user_id is None and visitor_email:
+            subject, message = decision_email(request.kind, approve, charity_name)
+            transaction.on_commit(
+                lambda: emailed.append(_email_address(visitor_email, subject, message))
+            )
         if user_id is not None:
             if approve and request.kind in ROLE_KINDS:
                 # Roles stack on member (D-YOSEF-stacked-roles); an older account may lack it.

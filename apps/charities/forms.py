@@ -37,11 +37,22 @@ class CharityRequestForm(forms.Form):
     website_contact = forms.URLField(
         label="Contact page (optional)", max_length=500, required=False, assume_scheme="https"
     )
+    # Only a visitor is asked; the decision is emailed here (D-YOSEF-new-charity-email).
+    contact_email = forms.EmailField(
+        label="Your email, for the decision", max_length=254, required=False
+    )
     claim = forms.BooleanField(
         label="I run this charity, and I'm asking to be its owner on MaaserMart", required=False
     )
 
     LINK_FIELDS = ("website_donate", "website_about", "website_contact")
+
+    def __init__(self, *args, visitor=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if visitor:
+            self.fields["contact_email"].required = True
+        else:
+            del self.fields["contact_email"]
 
     def links(self):
         return {kind: self.cleaned_data[kind] for kind in self.LINK_FIELDS}

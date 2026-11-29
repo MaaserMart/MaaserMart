@@ -199,7 +199,8 @@ def add(request: HttpRequest) -> HttpResponse:
     """
     offer_claim = approvals.can_apply(request.user)
     initial = {"claim": offer_claim and request.GET.get("owner") == "1"}
-    form = CharityRequestForm(request.POST or None, initial=initial)
+    visitor = not request.user.is_authenticated
+    form = CharityRequestForm(request.POST or None, initial=initial, visitor=visitor)
     context = {"form": form, "offer_claim": offer_claim}
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
@@ -214,6 +215,7 @@ def add(request: HttpRequest) -> HttpResponse:
             data["description"],
             form.links(),
             claim=claim,
+            contact_email=data.get("contact_email"),
         )
         if result.outcome is not approvals.SubmitOutcome.SUBMITTED:
             context["error"] = CLAIM_REFUSED[result.outcome]
@@ -234,5 +236,5 @@ def add_sent(request: HttpRequest) -> HttpResponse:
     name = request.session.pop("charity_requested", None)
     if name is None:
         return redirect("charities:add")
-    context = {"name": name, "emailed": request.user.is_authenticated}
+    context = {"name": name}
     return render(request, "charities/add_done.html", context)

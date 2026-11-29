@@ -27,6 +27,10 @@ def admin():
     return UserFactory(is_superuser=True, is_staff=True)
 
 
+def charity_request(charity):
+    return NewCharityRequest.objects.get(charity=charity)
+
+
 def request_for(charity):
     return NewCharityRequest.objects.get(charity=charity).approval_request
 
@@ -110,8 +114,22 @@ def test_a_members_request_waits_hidden_for_an_admin():
 def test_a_visitors_request_has_no_account():
     from django.contrib.auth.models import AnonymousUser
 
-    charity, _ = submit(AnonymousUser())
+    charity, _ = submit(AnonymousUser(), contact_email=" visitor@example.com ")
     assert request_for(charity).submitted_by is None
+    assert charity_request(charity).contact_email == "visitor@example.com"
+
+
+def test_a_visitor_without_an_email_is_refused():
+    from django.contrib.auth.models import AnonymousUser
+
+    with pytest.raises(ValueError):
+        approvals.submit_new_charity(AnonymousUser(), "Tomchei Shabbos", contact_email="  ")
+    assert not Charity.objects.exists()
+
+
+def test_a_logged_in_request_stores_no_contact_email():
+    charity, _ = submit(member(), contact_email="someone@example.com")
+    assert charity_request(charity).contact_email is None
 
 
 def test_an_admins_request_is_approved_and_published_at_once():
@@ -180,14 +198,15 @@ def test_rejecting_keeps_it_hidden_and_says_so(django_capture_on_commit_callback
     assert "wasn't approved" in mail.outbox[0].body
 
 
-def test_a_visitors_request_is_decided_without_email(django_capture_on_commit_callbacks):
+def test_a_visitor_is_emailed_at_the_address_they_gave(django_capture_on_commit_callbacks):
     from django.contrib.auth.models import AnonymousUser
 
-    charity, _ = submit(AnonymousUser())
+    charity, _ = submit(AnonymousUser(), contact_email="visitor@example.com")
     with django_capture_on_commit_callbacks(execute=True):
-        outcome = approvals.decide_request(request_for(charity).pk, True, admin())
+        outcome = approvals.decide_request(request_for(charity).pk, False, admin())
     assert outcome is approvals.DecideOutcome.DONE
-    assert mail.outbox == []
+    assert [m.to for m in mail.outbox] == [["visitor@example.com"]]
+    assert "wasn't approved" in mail.outbox[0].body
 
 
 def test_approving_both_makes_the_owner_own_the_new_charity():
@@ -212,15 +231,33 @@ def test_the_queue_shows_which_charity_to_add():
 
 
 def form(**overrides):
-    data = {"name": "Tomchei Shabbos", "tagline": "", "description": "", "website_donate": DONATE}
+    data = {
+        "name": "Tomchei Shabbos",
+        "tagline": "",
+        "description": "",
+        "website_donate": DONATE,
+        "contact_email": "visitor@example.com",
+    }
     data.update(overrides)
     return data
 
 
-def test_a_visitor_can_open_the_page_without_the_owner_box(client):
+def test_a_visitor_is_asked_for_an_email_but_not_offered_the_owner_box(client):
     page = client.get(ADD)
     assert page.status_code == 200
     assert 'name="claim"' not in page.content.decode()
+    assert 'name="contact_email"' in page.content.decode()
+
+
+def test_a_member_is_not_asked_for_an_email(client):
+    client.force_login(member())
+    assert 'name="contact_email"' not in client.get(ADD).content.decode()
+
+
+def test_a_visitor_must_give_an_email(client):
+    response = client.post(ADD, form(contact_email=""))
+    assert response.status_code == 400
+    assert not Charity.objects.exists()
 
 
 def test_a_visitor_sends_a_request_and_sees_thanks(client):
@@ -316,7 +353,7 @@ def test_a_hidden_charitys_page_is_404_by_id(client):
 def test_the_queue_does_not_call_a_visitor_a_deleted_account(client):
     from django.contrib.auth.models import AnonymousUser
 
-    submit(AnonymousUser())
+    submit(AnonymousUser(), contact_email="visitor@example.com")
     client.force_login(admin())
     page = client.get("/admin/approvals/").content.decode()
-    assert "a visitor or a deleted account" in page
+    assert "a visitor<br>" in page and "mailto:visitor@example.com" in page
