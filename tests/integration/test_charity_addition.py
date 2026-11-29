@@ -402,6 +402,15 @@ def test_a_rabbi_cannot_open_or_write_a_haskama_on_a_hidden_charity(client):
     assert save_haskama(rabbi.pk, hidden.pk, "approve") is HaskamaOutcome.NO_SUCH_CHARITY
 
 
+def test_a_haskama_written_before_the_charity_was_hidden_cannot_be_opened(client):
+    from tests.factories.charities import HaskamaFactory
+
+    haskama = HaskamaFactory(rabbi_user=RoleAssignmentFactory(role=RoleAssignment.Role.RABBI).user)
+    Charity.objects.filter(pk=haskama.charity_id).update(is_visible=False)
+    client.force_login(haskama.rabbi_user)
+    assert client.get(f"/dashboard/rabbi/haskama/{haskama.charity_id}/").status_code == 404
+
+
 @pytest.mark.parametrize("name", ["Evil\nBcc: x@example.com", "Tab\there", "Bell\x07"])
 def test_a_name_must_be_one_line(client, name):
     response = client.post(ADD, form(name=name))
