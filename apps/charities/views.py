@@ -12,6 +12,7 @@ from django.shortcuts import redirect, render, resolve_url
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from apps.accounts import services as accounts
 from apps.events.services import record_event
 
 from .filters import keep_known_ids, requested_numbers
@@ -22,6 +23,7 @@ from .services import (
     Page,
     filter_form,
     get_charity_page,
+    get_haskama,
     get_link_url,
     get_user_review,
     list_charities,
@@ -119,6 +121,8 @@ def _review_context(request: HttpRequest, charity, form=None):
         "review_form": form,
         "own_review": review,
         "login_url": resolve_url(settings.LOGIN_URL),
+        # §6.2.9.1: the rabbi's "Add/Edit your haskama" button, or None for anyone else.
+        "haskama_action": _haskama_action(request, charity.id),
     }
 
 
@@ -148,6 +152,16 @@ def review(request: HttpRequest, charity_id: int) -> HttpResponse:
         )
     save_review(request.user, charity_id, **form.cleaned_data)
     return redirect(f"{detail_url}#reviews-heading")
+
+
+def _haskama_action(request: HttpRequest, charity_id: int) -> str | None:
+    """The rabbi's button label for this charity (§6.2.9.1), or None for anyone else.
+
+    A visitor costs no query; a signed-in user one, and a rabbi one more.
+    """
+    if not accounts.is_rabbi(_actor_id(request)):
+        return None
+    return "Edit your haskama" if get_haskama(request.user.id, charity_id) else "Add a haskama"
 
 
 def link_redirect(request: HttpRequest, charity_id: int, link_id: int) -> HttpResponse:

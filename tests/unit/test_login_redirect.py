@@ -74,13 +74,13 @@ def test_a_full_address_on_this_site_is_followed():
     ],
 )
 def test_a_next_that_leaves_the_site_is_ignored(next_url):
-    assert go(user_with(Role.MEMBER), next_url) == reverse("dashboards:dashboard")
+    assert go(user_with(Role.MEMBER), next_url) == reverse("dashboards:member")
 
 
 def test_an_http_next_is_ignored_on_an_https_request():
     """Following it would drop the user from HTTPS to plain HTTP."""
     user = user_with(Role.MEMBER)
-    assert go(user, "http://testserver/charity/12/", secure=True) == reverse("dashboards:dashboard")
+    assert go(user, "http://testserver/charity/12/", secure=True) == reverse("dashboards:member")
 
 
 # --- by role, with the dashboards in place -----------------------------------
@@ -106,7 +106,7 @@ def test_admin_only_goes_to_the_admin_dashboard():
 
 
 @pytest.mark.urls(STUB)
-def test_several_roles_go_to_the_real_chooser():
+def test_several_roles_go_to_the_chooser():
     assert go(user_with(Role.MEMBER, Role.RABBI)) == "/accounts/choose-dashboard/"
 
 
@@ -120,17 +120,18 @@ def test_one_role_never_goes_to_the_chooser():
     assert go(user_with(Role.RABBI)) != "/accounts/choose-dashboard/"
 
 
-@pytest.mark.urls(STUB)
-def test_a_user_with_no_roles_goes_home():
-    assert go(user_with()) == "/"
+def test_a_user_with_no_roles_goes_to_their_application_status():
+    """An account with no role is a rabbi applicant (D-YOSEF-rabbi-signup)."""
+    assert go(user_with()) == reverse("accounts:pending")
 
 
-# --- the real URLconf -------------------------------------------------------
+# --- against the real URLconf -------------------------------------------------
 
 
-def test_member_goes_to_the_member_dashboard():
-    assert go(user_with(Role.MEMBER)) == reverse("dashboards:dashboard")
+def test_a_member_goes_to_the_member_dashboard():
+    """The member dashboard exists now, so a member lands on it rather than home."""
+    assert go(user_with(Role.MEMBER)) == reverse("dashboards:member")
 
 
-def test_several_roles_go_to_the_chooser():
-    assert go(user_with(Role.MEMBER, Role.RABBI)) == reverse("accounts:choose_dashboard")
+def test_several_roles_go_to_the_real_chooser_page():
+    assert go(user_with(Role.MEMBER, Role.RABBI)) == "/accounts/choose-dashboard/"

@@ -36,17 +36,17 @@ def test_home_page_shows_nav_and_local_scripts(client):
     html = client.get("/charity/").content.decode()
 
     assert 'href="/charity/"' in html
-    # The dashboard and login are available; signup remains unbuilt.
+    # Each of these has a page now, so the nav advertises it (B1: nothing unbuilt).
     assert 'href="/dashboard/"' in html
     assert 'href="/accounts/login/"' in html
-    assert 'href="/accounts/signup/"' not in html
+    assert 'href="/accounts/signup/"' in html
     assert "/static/vendor/htmx-2.0.4.min.js" in html
     assert "/static/vendor/alpinejs-3.14.8.min.js" in html
     assert "unpkg.com" not in html
 
 
 def test_logged_in_nav_shows_no_login_or_signup(client):
-    """D-033: signed-in members see a logout form instead of auth links."""
+    """D-033: logged in, login and signup are gone and log out is offered."""
     client.force_login(UserFactory())
     html = client.get("/charity/").content.decode()
 

@@ -90,6 +90,13 @@ CACHES = {
         "LOCATION": "django_cache",
         "OPTIONS": {"MAX_ENTRIES": 100_000},
     },
+    # The same table as `default`, under the name the rate limiter asks for
+    # (D-YOSEF-shared-cache makes `default` the rate-limit table).
+    "ratelimit": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+        "OPTIONS": {"MAX_ENTRIES": 100_000},
+    },
     "login": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "login_cache",
@@ -97,10 +104,6 @@ CACHES = {
     },
 }
 
-# Addresses whose X-Forwarded-For header is believed: Caddy on the same machine.
-# Gunicorn must listen on TCP (e.g. 127.0.0.1:8000), not a unix socket: over a
-# socket REMOTE_ADDR is empty, every visitor would share one rate-limit bucket,
-# and 20 logins a minute would be the limit for the whole site.
 TRUSTED_PROXY_IPS = env.list("DJANGO_TRUSTED_PROXY_IPS", default=["127.0.0.1", "::1"])
 
 AUTH_USER_MODEL = "accounts.User"
@@ -207,3 +210,6 @@ LOGGING = {
         },
     },
 }
+
+# Where users write when they disagree with a decision (D-YOSEF-rabbi-signup).
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="support@maasermart.com")

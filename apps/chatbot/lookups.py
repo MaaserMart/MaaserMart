@@ -31,7 +31,9 @@ def _page_url(charity_id: int) -> str:
 
 
 def search_charities(query: str = "", domain: str = "", location: str = "", sort: str = "rating"):
-    cards = charities.search_charities(query, domain=domain, location=location, sort=sort)
+    cards = charities.search_charities(
+        query, domain=domain, location=location, sort=sort, limit=charities.CHAT_RESULT_LIMIT
+    )
     return [
         {
             "id": card.id,

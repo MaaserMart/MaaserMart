@@ -11,7 +11,7 @@ pytestmark = pytest.mark.django_db
 
 
 def test_dashboard_requires_login(client):
-    response = client.get(reverse("dashboards:dashboard"))
+    response = client.get(reverse("dashboards:member"))
     assert response.status_code == 302
     assert response.url.startswith("/accounts/login/")
 
@@ -22,7 +22,7 @@ def test_dashboard_displays_only_own_history_and_maaser(client):
     Event.objects.create(user=member, charity=own, action="view")
     Event.objects.create(user=other, charity=private, action="view")
     client.force_login(member)
-    response = client.get(reverse("dashboards:dashboard"))
+    response = client.get(reverse("dashboards:member"))
     assert response.status_code == 200
     assert "Own activity" in response.content.decode()
     assert "Other activity" not in response.content.decode()
@@ -76,7 +76,7 @@ def test_history_identifies_outgoing_links_and_handles_deleted_or_unsafe_links(c
     deleted.delete()
     client.force_login(member)
 
-    html = client.get(reverse("dashboards:dashboard")).content.decode()
+    html = client.get(reverse("dashboards:member")).content.decode()
 
     assert "Donate page" in html
     assert "https://example.org/donate" in html
@@ -97,7 +97,7 @@ def test_browsing_recommendation_rejection_and_history_through_real_routes(clien
     assert client.get(reverse("charities:link", args=[charity.id, link.id])).url == link.url
     visit = Event.objects.get(user=member, charity=charity, action="view")
     click = Event.objects.get(user=member, charity=charity, action="link_click")
-    dashboard_url = reverse("dashboards:dashboard")
+    dashboard_url = reverse("dashboards:member")
     html = client.get(dashboard_url).content.decode()
     reject_url = reverse("dashboards:reject", args=[charity.id])
     assert reject_url in html

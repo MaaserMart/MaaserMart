@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Enter your code · MaaserMart{% endblock %}
+{% block content %}
+<section class="auth">
+  <h1 class="auth__title">Check your email</h1>
+  <p class="empty">We sent a {{ code_length }}-digit code to <strong>{{ email }}</strong>. It works for 15 minutes.</p>
+  {% if error %}<p class="auth__error" role="alert">{{ error }}{% if tries_left and tries_left < max_tries %} {{ tries_left }} tr{{ tries_left|pluralize:"y,ies" }} left.{% endif %}</p>{% endif %}
+  {% if notice %}<p class="auth__notice" role="status">{{ notice }}</p>{% endif %}
+  <form class="auth__form" method="post" action="{% url 'accounts:signup_verify' %}" data-code-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {# Without JavaScript this one box is the form. With it, the six boxes take over. #}
+    <label class="auth__field" data-code-field>
+      <span class="auth__label">Code</span>
+      <input class="auth__input" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" autofocus>
+    </label>
+    <div class="code" hidden data-length="{{ code_length }}" role="group" aria-label="{{ code_length }}-digit code"></div>
+    <button class="filters__apply auth__submit" type="submit">Create account</button>
+  </form>
+  <form class="auth__resend" method="post" action="{% url 'accounts:signup_verify' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="auth__link" type="submit" name="resend" value="1">Send a new code</button>
+  </form>
+</section>
+{% endblock %}

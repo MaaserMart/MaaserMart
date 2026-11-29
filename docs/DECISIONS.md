@@ -380,6 +380,120 @@ Rules for this file:
 - Why: A charity_updated event moves the derived "last updated" date (§5.2.21), so it must mean a real change. The admin form must not bypass the services, or changes would skip the event that D-039 relies on.
 - Where in code: `apps/charities/services.py` (`_set_visible`), `apps/charities/admin.py` (`CharityAdmin`), `apps/dashboards/management/commands/seed.py`, `tests/unit/test_charity_services.py`, `tests/integration/test_charity_admin.py`
 
+## D-YOSEF-dashboard-router: The nav's Dashboard sends each user to their own dashboard
+- Date: 2026-11-25
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.1.6, §7.1.4, §7.2
+- Decision:
+  - `/dashboard/` (`dashboards:dashboard`) redirects a logged-in user to their own page: a rabbi to `/dashboard/rabbi/`, a charity owner to `/dashboard/owner/`, an admin to `/dashboard/admin/`, an applicant to `/accounts/pending/`, someone with several roles to the chooser. A member goes home until the member dashboard (with the Maaser tools) exists. A visitor is sent to log in and comes back. Because that URL now exists, the nav shows "Dashboard" (the nav hides links to pages that don't exist).
+  - It uses the same rule as login (`accounts.login.dashboard_for`, reached through `accounts.services.dashboard_for`), read from the database on every request, so a role granted or removed counts on the next click.
+  - Every dashboard checks its own role on the server on every request, and anyone else gets 404, whatever they type into the address bar.
+  - `/dashboard/owner/` is the charity owner's own dashboard: the charities they own (linked to each charity's page) and a note that editing and stats are coming. Owners get their own dashboard because one owner may manage several charities.
+- Why: Yosef: a rabbi who clicks away from his dashboard had no way back; "just add a dashboard that sends, depending on the user, to their own dashboard", and typing another role's address must not let you in.
+- Where in code: `apps/accounts/login.py` (`dashboard_for`), `apps/accounts/services.py` (`dashboard_for`, `is_charity_owner`, `owned_charity_ids`), `apps/dashboards/views.py` (`dashboard_view`, `owner_dashboard_view`), `apps/dashboards/urls.py`, `templates/dashboards/owner.html`, `tests/integration/test_dashboard_router.py`
+
+## D-YOSEF-owner-signup: A charity owner signs up, claims a charity already listed, and waits for an admin
+- Date: 2026-11-25
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.2, §8.4 (alternate 6a), §5.2.4, §5.2.7, §6.2.13
+- Decision:
+  - `/accounts/owner-signup/` is the member signup form with the same checks and emailed code (D-YOSEF-member-signup); the member signup page links to it. The right code creates the account with no role, logs it in and opens `/accounts/owner-application/`.
+  - That page explains the next steps and searches charities by name as the applicant types (htmx, the same search as the listing); without JavaScript it submits as a normal form. Each result has a "This is my charity" button that posts the charity id. The claimant is always the logged-in user; only applicants (no role, not staff) can reach it, so a member, owner or admin is sent away. Once a claim is sent the page sends the user to `/accounts/pending/`.
+  - "Add a charity" is on the page. Until `/charity/add/` exists (Shaul's charities app) it is a disabled button with "Adding a new charity is coming soon"; it becomes a link by itself once a URL named `charities:add` exists.
+  - An applicant who logs in before applying gets a page asking which they are applying as (rabbi or charity owner), because which signup page they used isn't stored until the application is.
+  - The pages use no inline script, handler or Alpine, so they work under production's CSP (D-YOSEF-csp-widgets).
+  - A claim saves a pending APPROVAL_REQUEST(kind=owner_claim) and its OWNER_CLAIM_REQUEST naming the charity. The user owns nothing until an admin approves; approving creates the CHARITY_OWNER row and grants the charity_owner role, in the same transaction as the decision. Rejecting creates neither. Either way the applicant is emailed, as for a rabbi (D-YOSEF-rabbi-signup).
+  - One application per account, of any kind and whatever its outcome: an account that applied as a rabbi can't also claim a charity, and the reverse. A claim for a charity id that doesn't exist is refused.
+  - Two people may claim the same charity, and a charity that already has an owner may be claimed: who really runs it is the admin's call, made by email. The queue shows which charity each claim is for.
+  - The applicant sees the role as "charity owner" on the status page and in emails.
+- Why: Yosef: owners sign up like rabbis and members, then go to a page that lets them pick their charity from the ones already in the database, or add one. Claiming an existing charity is the part built now; adding a new charity needs `/charity/add/`, which isn't built. Keeping the decision with the admin matches the rabbi flow and §8.4's "pending until approved".
+- Where in code: `apps/approvals/services.py` (`submit_owner_claim`, `decide_request`, `get_requests`, `role_words`), `apps/accounts/services.py` (`add_charity_owner`), `apps/accounts/views.py` (`owner_signup_view`, `owner_application_view`, `pending_view`), `apps/accounts/urls.py`, `templates/accounts/owner_signup.html`, `templates/accounts/owner_application.html`, `templates/accounts/_owner_charity_results.html`, `templates/accounts/choose_application.html`, `tests/integration/test_owner_signup.py`
+
+## D-YOSEF-rabbi-signup: A rabbi signs up as his own account, applies, and sees only his application until an admin approves
+- Date: 2026-11-22
+- Decided by: CEO (Yosef), on Shaul's proposal
+- Status: Active
+- Design doc ref: §6.2.2, §8.4 (alternate 6a), §6.2.13
+- Decision:
+  - `/accounts/rabbi-signup/` is the member signup form (username, email, password, terms) with the same checks, limits and emailed code (D-YOSEF-member-signup); "email already in use" is caught before any code is sent. The right code creates the account with no role and logs it in.
+  - The account then fills in `/accounts/rabbi-application/`: name, optional title and agreeing to the hashkafa statement. Submitting saves the RABBI_PROFILE and a pending APPROVAL_REQUEST(kind=rabbi). One application per account: once sent, the page sends the user to the status page.
+  - A rabbi applicant is an account with no role that isn't staff (staff without a role use Django admin). After login it always goes to `/accounts/pending/` (a `?next=` is ignored), which shows the application form if none was sent, "Your application for the rabbi role is still under review…" while pending, or that it wasn't approved and to write to `SUPPORT_EMAIL` if rejected. Members and approved rabbis are sent away from both pages.
+  - A rabbi who also wants to be a member makes a separate member account with a different email (one account per email, D-032). A rejected applicant can't reapply with the same email.
+  - Admins are `is_superuser` (D-YOSEF-admin-superuser). An admin logs in to `/dashboard/admin/`, which links the approval queue and Django admin. The queue at `/admin/approvals/` lists pending requests oldest first, with the applicant's username and email, so the admin can check by email who it is before deciding. Approve grants the rabbi role; reject keeps the account locked. Each decision emails the applicant after it is saved. A request already decided by another admin says so. Non-admins get 404. Only rabbi requests can be decided so far; other kinds show as not decidable yet. Both pages use Django admin's templates (`admin/base_site.html` with `admin.site.each_context`), so they look like Django admin. In Django admin itself the request tables are view-only (no add, change or delete), because a status set there would skip granting the role and the email; the queue is the only way to decide. If the email can't be queued, the decision stays saved and the admin is told to write to the applicant.
+  - `search_rabbis` (the Haskamos filter) lists only users with the rabbi role, so a pending or rejected applicant's profile is never shown as a rabbi.
+  - accounts' application and status pages call `approvals.services` (§6.2.2.5 names `approvals.services.submit_rabbi_request`), while approvals calls `accounts.services` to grant the role. Both go only through services (D-006). This is a deliberate exception to §6.1's "accounts depends on nothing": §6.2.2.5 itself has accounts' signup call approvals, so the two apps call each other's services.
+- Why: A rabbi's account only ever has rabbi pages, so no role switching is needed to keep the Maaser tools out of his view, and it matches §8.4. Signing up first and applying second keeps one signup form and its email checks for everyone.
+- Where in code: `apps/accounts/signup.py` (`applying_for`), `apps/accounts/forms.py` (`RabbiApplicationForm`), `apps/accounts/views.py` (`rabbi_application_view`, `pending_view`), `apps/accounts/login.py` (`redirect_after_login`), `apps/accounts/services.py` (`submit_applicant_signup`, `grant_role`, `save_rabbi_profile`, `emails`, `notify_user`, `search_rabbis`), `apps/accounts/tasks.py` (`send_notice`), `apps/approvals/services.py`, `apps/approvals/views.py`, `apps/dashboards/views.py`, `config/settings/base.py` (`SUPPORT_EMAIL`), `templates/accounts/rabbi_signup.html`, `templates/accounts/rabbi_application.html`, `templates/accounts/pending.html`, `templates/approvals/queue.html`, `templates/dashboards/admin.html`, `tests/integration/test_rabbi_request.py`, `tests/unit/test_search_rabbis.py`
+
+## D-042: The listing shows every charity until something can publish one
+
+- Date: 2026-11-12
+- Decided by: builder, pending CEO/COO confirmation
+- Status: Active
+- Design doc ref: §6.2.3
+- Decision: `charities.repositories.DjangoCharityRepository` takes `published_only`, default `False`, so the listing reads all charities. It flips to `True` when the admin approval queue lands, since that queue is what calls `publish_charity` (D-038). The option is a constructor argument, not a setting or a class attribute, so the behaviour is explicit at the call site and testable in both directions.
+- Why: D-038 makes `is_visible` the visibility switch and gives every charity `False` by default. Nothing calls `publish_charity` yet, because the admin approval queue is not built. Reading `is_visible` literally would render an empty listing and make the tracer bullet unverifiable. This is a deliberate, temporary departure from D-038 and it is undone by one argument when the queue exists.
+- Where in code: `apps/charities/repositories.py` (`published_only`), `apps/charities/views.py` (`listing`)
+## D-YOSEF-accounts-login: Accounts: one signup, roles requested after, and how login is protected
+- Date: 2026-11-14
+- Decided by: CEO (Yosef)
+- Status: Active, except the admin point: superseded by D-YOSEF-admin-superuser on 2026-11-15
+- Design doc ref: §6.2.1, §6.2.2, §7.1.1, §8.3, §8.4
+- Decision:
+  - Sign-in is username and password through Django's built-in auth. Google sign-in may be added later alongside it.
+  - ~~There is one signup for everyone, at `/accounts/signup/`. It creates the user and the `member` role, so every account is a member. There is no "pick a role" page and no guest version of the rabbi or owner forms.~~ Changed 2026-11-22 by D-YOSEF-rabbi-signup: `/accounts/signup/` is the member signup; a rabbi signs up on his own page with his own email.
+  - ~~A logged-in user asks for an extra role at `/accounts/rabbi-signup/` or `/accounts/owner-signup/`. Both require login, take no user id in the URL (the user comes from the session), and end pending until an admin approves.~~ Changed 2026-11-22 by D-YOSEF-rabbi-signup: these pages are guest signups that create an account waiting for an admin.
+  - The other accounts URLs are `/accounts/login/`, `/accounts/logout/`, `/accounts/pending/` and `/accounts/choose-dashboard/`. These are flat, hyphenated names under the D-009 prefix.
+  - ~~"Admin" means `User.is_staff`, read through a `User.is_admin` property. It is not a role row and not a new column.~~ Changed 2026-11-15 by D-YOSEF-admin-superuser: `User.is_admin` is `is_superuser`.
+  - Login looks usernames up with `LOWER(username)`, which uses the `user_username_ci_uniq` index (D-032). Django's `iexact` compiles to `UPPER(...)` on PostgreSQL and scans the whole table.
+  - Five failed logins for a username lock that username for one hour. Until then the message is only "wrong username or password". During the lock even the right password is refused.
+  - Login is rate limited per client IP with a token bucket: 20 tokens, one added every 3 seconds. Over the limit the request gets 429 before any password check. The client IP comes from `X-Forwarded-For` only when the request arrives through Caddy.
+  - Every page or service that takes an object id checks that the current user may access that object, with a test showing another user is refused. Access is checked in code, not with PostgreSQL row-level security.
+- Why: One signup keeps the email check in a single place and drops the guest/logged-in duplicates of each form. Roles added later go through the same pending approval as the doc describes. Password hashing is deliberately slow (about 0.07 s per try in local testing), so refusing over-limit requests before the check protects the server. The lockout protects each account from guessing.
+- Where in code: `docs/DECISIONS.md` (this entry); later `apps/accounts/` (backend, services, views, urls), `config/settings/base.py`, `config/urls.py`
+
+## D-YOSEF-sql-params: Queries take user input only as parameters
+- Date: 2026-11-14
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: not in design doc
+- Decision: Database queries go through the Django ORM, which sends user input to PostgreSQL as separate parameters, never pasted into the SQL text. If raw SQL is ever needed, it uses `cursor.execute(sql, params)` or `QuerySet.raw(sql, params)` with placeholders (`%s`), never f-strings, `+` or `%` formatting. `QuerySet.extra()` and `RawSQL` are not used. Ruff enforces this with rules S608, S610 and S611; as of 2026-11-14 no app code uses raw SQL.
+- Why: A query built from text the user typed can be turned into a different query (SQL injection), e.g. a username of `' OR 1=1 --`. Parameters make the input data, never code.
+- Where in code: `pyproject.toml` (`[tool.ruff.lint] select`), `tests/unit/test_auth_backend.py` (injection-shaped usernames are refused)
+
+## D-YOSEF-shared-cache: Django's cache lives in PostgreSQL
+- Date: 2026-11-15
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.1.8 (lockout); not otherwise in design doc
+- Decision: The caches are `DatabaseCache`: `default` in the table `django_cache` (rate-limit buckets), and `login` in `login_cache` (login failures and locks). A DatabaseCache over its MAX_ENTRIES deletes its alphabetically lowest keys whether or not they have expired, so locks get their own table, where a flood of other keys can't delete them. Both tables are made by one `manage.py createcachetable`, not by a migration, so every database (local, CI, production) needs that command run once after `migrate`. Django's test runner runs it on the test database automatically.
+- Why: The login lockout and rate limit (D-YOSEF-accounts-login) keep counters in the cache. Django's default per-process memory cache would give each Gunicorn worker its own counters and lose them on restart, multiplying the allowed tries. PostgreSQL is already in the stack; Redis would add a service. Switching later is one settings change.
+- Where in code: `config/settings/base.py` (`CACHES`), `README.md` (setup steps), `tests/unit/test_cache.py`
+
+## D-YOSEF-admin-superuser: A MaaserMart admin is a superuser
+- Date: 2026-11-15
+- Decided by: CEO (Yosef)
+- Status: Active. Replaces the "Admin means `User.is_staff`" point of D-YOSEF-accounts-login.
+- Design doc ref: §5.2.2, §6.2.1
+- Decision: `User.is_admin` is `is_superuser`, Django's highest level: every permission, everywhere. The founders (Yosef, Shaul, Benjamin) are superusers. `is_staff` alone only lets someone into `/django-admin/`, limited to the permissions they are given, and does not make them a MaaserMart admin. So a helper, such as a technical supporter, can be given `is_staff` to fix data without seeing the approval queue or the admin dashboard.
+- Why: Asked during review of PR #12. With `is_staff`, giving anyone access to `/django-admin/` would also have made them a full admin in the app.
+- Where in code: `apps/accounts/models.py` (`User.is_admin`), `tests/unit/test_find_role.py`
+## D-YOSEF-member-signup: Member signup checks everything first, then confirms the email with a typed 6-digit code
+- Date: 2026-11-15
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.2, §8.4 (resolves the open question "Email verification method": typed code, not a link)
+- Decision:
+  - `/accounts/signup/` takes username, email, password and a terms tick. `/accounts/signup/verify/` takes the code. The account does not exist until the right code is typed; then it is created with the `member` role (both rows or neither) and the user is logged in and sent where login would send them.
+  - Step 1 checks, cheapest first, with nothing written or sent until all pass: the fields and Django's password rules; 5 signups an hour per client network (a form with mistakes doesn't count); username and email not taken ignoring capitals (D-032); 3 code emails an hour per inbox, where aliases of one inbox (`+tags`, and dots or googlemail.com for Gmail) count as one. The page says when a username or email is taken, as §6.2.2.8 asks.
+  - The code is 6 digits from `secrets`, lasts 15 minutes and allows 5 tries; the fifth wrong try throws it away. Tries are counted in the `login` cache under a random id per code, with a PostgreSQL advisory lock so parallel guesses can't each count as the first; a used code can't be tried again. Each client network also gets 10 code tries, then one a minute. A new code gets a new id (fresh tries and clock) and counts toward the 3 emails an hour.
+  - The pending signup (username, email, password hash, code) waits in the session, which is stored in the database (§8.4: "Verification code lives in Django session"). The plain password is never kept.
+  - The email goes through a Celery task (§4.14). The terms paragraph is a placeholder until real terms are written.
+- Why: A typed code keeps the user on one tab and matches §6.2.2. Checking first means a refused signup costs no email and no password hash. The limits stop guessing codes and stop anyone using signup to flood an inbox. These emails are account (transactional) emails, so no separate email consent is asked; marketing email would need its own opt-in.
+- Where in code: `apps/accounts/signup.py`, `apps/accounts/services.py` (`submit_member_signup`, `enqueue_signup_code`), `apps/accounts/tasks.py`, `apps/accounts/views.py`, `templates/accounts/signup*.html`, `tests/integration/test_signup.py`
+
 ## D-042: The listing shows every charity until something can publish one
 
 - Date: 2026-11-12
@@ -899,12 +1013,51 @@ Rules for this file:
   - **Network retry (D-035)** is `static/js/retry.js` on every page: when an htmx request gets no response at all, a "Connecting…" notice shows and the request is retried every second for up to 5 seconds, then "Couldn't reach MaaserMart". Server errors are not retried.
 - Why: §6.1 and §6.3 fix the shape (enqueue, then poll) and the failure messages but not where the job state lives, the endpoints or the limits. The cache keeps the chatbot model-free as §6.1 requires. Binding `my_maaser` to the session user keeps a model, or a prompt injected into it, from reading another member's figures.
 
+## D-YOSEF-rabbi-haskama: A rabbi writes haskamos from his dashboard; the charity page links to the same box
+
+- Date: 2026-11-23
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.9, §8.8 (UC-06), §7.1.5
+- Decision:
+  - The rabbi dashboard is `/dashboard/rabbi/` (URL name `dashboards:rabbi`). It lists the rabbi's own haskamos, newest first, and an "Add a haskama" search that lists matching charities as he types (htmx asks the same page; without JavaScript the search submits as a normal form). The search is the listing's own (§6.2.6).
+  - §6.2.9.2 says the haskama box has the dashboard's URL. It lives under it instead: `/dashboard/rabbi/haskama/<charity id>/`. The address names the charity, never the haskama, and the haskama is always looked up as (signed-in rabbi, charity), so there is no id to swap for another rabbi's. If he already wrote one, the box opens filled in and saving edits it (UC-06 1a).
+  - The charity page shows a rabbi "Add a haskama" or "Edit your haskama", linking to the same box with `?from=charity`, which returns him to the charity page after saving. `from` is a fixed word, never a URL, so it cannot redirect off the site. An inline box on the charity page (§6.2.9.7) is left for later.
+  - Only approved rabbis (`accounts.services.is_rabbi`); everyone else gets 404. `charities.services.save_haskama` checks the values, the role and the charity before it writes, so no caller can skip them.
+- Why: One box serves both entry points, and naming the charity instead of the haskama makes id swapping impossible by construction rather than by a check.
+- Where in code: `apps/dashboards/views.py` (`rabbi_dashboard_view`, `rabbi_haskama_view`), `apps/dashboards/forms.py`, `apps/dashboards/urls.py`, `apps/charities/services.py` (`get_haskama`, `save_haskama`, `list_own_haskamas`, `search_charities`, `get_charity_name`), `apps/charities/views.py` (`_haskama_action`), `apps/accounts/services.py` (`is_rabbi`), `templates/dashboards/`, `tests/integration/test_rabbi_haskama.py`
+
+## D-YOSEF-railway: The repo can also deploy to Railway as one container
+
+- Date: 2026-11-23
+- Decided by: CEO (Yosef)
+- Status: Active. Optional host: the class demo only requires the app to use the live AWS services (RDS, SES), and §4.3/§10.2 keep AWS as the planned host.
+- Design doc ref: §4.3, §4.10, §4.11, §4.13
+- Decision:
+  - One Docker container keeps the design's shape: Caddy listens on Railway's `$PORT`, serves `/static/` from `STATIC_ROOT`, and proxies everything else to Gunicorn on `127.0.0.1:8000`. Railway's edge terminates HTTPS.
+  - Caddy believes `X-Forwarded-For`/`X-Forwarded-Proto` only from private or shared (100.64/10) addresses, the edge, and sends Gunicorn exactly the visitor's IP, so the per-IP login limit keys on the visitor (`TRUSTED_PROXY_IPS` stays `127.0.0.1`).
+  - `collectstatic` runs at image build with throwaway values; real secrets come only from Railway's variables at run time.
+  - Before each deploy Railway runs `deploy/predeploy.sh`: wake RDS if `RDS_INSTANCE_ID` is set, `migrate`, `createcachetable`. It migrates the shared RDS database, so only `main` may be deployed.
+  - `CELERY_TASK_ALWAYS_EAGER` in production now reads the env (default false). On Railway it is true, so the signup email is sent inside the request with no worker or SQS queue. `RUN_CELERY_WORKER=true` starts a worker in the container instead.
+- Why: Lets the team put the app on a public URL in minutes without changing the stack, while AWS hosting stays the plan of record.
+- Where in code: `Dockerfile`, `.dockerignore`, `railway.json`, `deploy/Caddyfile`, `deploy/start.sh`, `deploy/predeploy.sh`, `config/settings/prod.py` (`CELERY_TASK_ALWAYS_EAGER`)
+
+## D-YOSEF-csp-widgets: The password eye and code boxes are plain script, not Alpine
+
+- Date: 2026-11-23
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §4.13 (CSP, audit SEC1)
+- Decision: The password show/hide eye and the six signup code boxes run from `static/js/auth.js`, a same-origin file, instead of Alpine attributes and an inline `<script>`. Alpine stays loaded for later pages.
+- Why: Production sends `default-src 'self'`, which blocks `eval` and inline scripts. Alpine's regular build evaluates its attribute expressions with `eval`, so on the live site both widgets fell back to plain fields. Local settings send no CSP, so it never showed there. Any future Alpine use needs Alpine's CSP build (`@alpinejs/csp`) or plain script.
+- Where in code: `static/js/auth.js`, `templates/accounts/_password_input.html`, `templates/accounts/signup_verify.html`, `templates/base.html`, `static/css/site.css`
+
 ## Open questions
 
 - **2026-11-11: Which models get audit logging?** django-auditlog is installed (§4.15.1.2), but no models are registered with it. Deferred to Phase 1. Resolved on 2026-11-17 as D-063: the package is out of the app until a model registers; the question of *which* models remains Phase 1.
 - **2026-11-11: Default charity listing order.** §6.2.3 says alphabetical; UC-03 (§8.5) says "no particular order". Resolved as D-048 on 2026-11-14: alphabetical A→Z is the default sort.
 - **2026-11-12: How the charities listing learns visibility without depending on approvals.** D-023 makes visibility depend on approvals' tables, but §6.1 has approvals depending on charities, not the reverse, and D-006 limits calls to listed dependencies. To be decided before the Phase 1 listing. Resolved as D-038 on 2026-11-12.
-- **2026-11-11: Email verification method.** §6.2.2 has the user type a code from an email; UC-02 (§8.4) uses a link.
+- **2026-11-11: Email verification method.** §6.2.2 has the user type a code from an email; UC-02 (§8.4) uses a link. Resolved as D-YOSEF-member-signup on 2026-11-15 (typed code).
 - **2026-11-12: One LINK per kind per charity?** §5.2.14 does not say, but EDIT_REQUEST.field (§5.2.8) has one `website_donate`/`website_about`/`website_contact` value with a single new_value, which implies one link per kind. `Link` has no (charity, kind) uniqueness. Adding it after data exists needs a cleanup migration, so decide before Phase 1 writes links. Resolved as D-036 on 2026-11-12.
 - **2026-11-13: How does the deployed server get AWS credentials for SQS?** Celery needs to read and write `maasermart-tasks`. The SES SMTP user cannot (it can only send email). Options: an EC2 instance role, if the site runs on EC2, or a dedicated IAM user limited to the two queues. This depends on where the site is deployed.
 - **2026-11-12: Is the nav sticky?** §7.2 says the nav tab is "always visible": on every page (done, through `base.html`), or also fixed while scrolling (not done). Cheap either way. Resolved as D-037 on 2026-11-12.
@@ -922,3 +1075,13 @@ Rules for this file:
 - Decision: `/dashboard/` displays the current member's view/click history and recommendations. History is soft-hidden per event or in bulk. Recommendation denominators include hidden view/click events, but only visible events contribute weights; published charities are ordered by the three design tiers and rejected charities are permanently excluded. Defaults are minimum 3 events, x=0.2, y=0.1 and z=0.2, configurable through environment variables; no limit is imposed while the design leaves it open. An existing review is replaced when the member submits it again. The existing-user login UI is wired to the authentication and rate-limit services already on main.
 - Why: The requested work needs the design's privacy and scoring rules, and a working way for existing users to reach the member pages. The design leaves tuning values open, so the defaults can be changed without a schema change.
 - Where in code: `apps/events/services.py`, `apps/recommendations/services.py`, `apps/dashboards/`, `apps/charities/`, `apps/accounts/`, `config/settings/`, `docs/member-dashboard-plan.md`.
+
+## D-078: `/dashboard/` is the router; the member dashboard is `/dashboard/member/`
+
+- Date: 2026-11-29
+- Decided by: Platform Lead (Shaul), applying the customer's documents and D-YOSEF-dashboard-router
+- Status: Active. Amends D-077, which put the member's history and recommendations at `/dashboard/`.
+- Design doc ref: §6.2.1 (Login: one system, four role dashboards), §6.2.7–6.2.11, §7.1.4, SRS FR 14–16
+- Decision: `/dashboard/` (`dashboards:dashboard`) is the router: it sends each signed-in user to their own page, and shows the chooser when they hold several roles. The member's page moves to `/dashboard/member/` (`dashboards:member`), beside the owner's, the rabbi's and the admin's. `accounts.login.dashboard_for` maps `member` to that name, and the member's own actions (`history/<id>/hide/`, `history/clear/`, `recommendations/<id>/reject/`) redirect back to it rather than through the router.
+- Why: The design doc gives one `/dashboard/` that resolves by role — "the view holds a mapping of user classes and their dashboards" — and lists four role dashboards. D-077 and D-YOSEF-dashboard-router both claimed `/dashboard/`; the later, CEO-made, design-doc-backed one wins, and D-077's page needs an address of its own under the same prefix (D-009). Keeping the member page at `/dashboard/` would have left no URL for the router to send members to.
+- Where in code: `apps/dashboards/urls.py`, `apps/dashboards/views.py`, `apps/accounts/login.py` (`DASHBOARD_URL_NAMES`), `templates/dashboards/`, `tests/unit/test_login_redirect.py`, `tests/integration/test_dashboard_router.py`, `tests/integration/test_member_dashboard.py`

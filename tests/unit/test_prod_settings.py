@@ -18,7 +18,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 GOOD_ENV = {
     "DJANGO_SECRET_KEY": "s" * 40,
     "DJANGO_ALLOWED_HOSTS": "maasermart.com",
-    "EMAIL_HOST": "email-smtp.us-east-2.amazonaws.com",
+    "EMAIL_HOST": "email-smtp.us-east-1.amazonaws.com",
     "EMAIL_HOST_USER": "smtp-user",
     "EMAIL_HOST_PASSWORD": "smtp-pass",
 }
@@ -137,7 +137,7 @@ def test_prod_calls_no_aws_api_without_an_instance_identifier():
     assert result.stdout.strip() == "False"
 
 
-def test_the_celery_app_is_configured_and_discovers_the_apps_tasks():
+def test_the_celery_app_is_configured_and_discovers_the_signup_task():
     """`config/__init__.py` imports this app, so a bad name breaks every command."""
     from config.celery import app
 
@@ -146,6 +146,11 @@ def test_the_celery_app_is_configured_and_discovers_the_apps_tasks():
     # an inline broker and eager tasks, and those are what the app must see.
     assert app.conf.broker_url == "memory://"
     assert app.conf.task_always_eager is True
-    # Autodiscovery finds each app's tasks.py; support's email code is the first (D-072).
-    app.loader.import_default_modules()
-    assert "apps.support.tasks.send_ticket_email_code" in app.tasks
+    # The tasks so far: the signup code email and the admin decision email.
+    assert sorted(name for name in app.tasks if not name.startswith("celery.")) == [
+        "apps.accounts.tasks.send_notice",
+        "apps.accounts.tasks.send_signup_code",
+        "apps.chatbot.tasks.answer_question",
+        "apps.support.tasks.send_ticket_email_code",
+        "apps.support.tasks.send_ticket_reply",
+    ]
