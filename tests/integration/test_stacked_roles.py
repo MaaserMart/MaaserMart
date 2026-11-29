@@ -79,3 +79,11 @@ def test_the_command_gives_every_account_the_member_role_once(capsys):
     out = capsys.readouterr().out
     assert "Gave the member role to 3 account(s)." in out
     assert "Gave the member role to 0 account(s)." in out
+
+
+def test_the_apply_link_is_only_for_members_who_have_not_applied(client):
+    user = member()
+    client.force_login(user)
+    assert "/accounts/apply/" in client.get("/dashboard/member/").content.decode()
+    approvals.submit_owner_claim(user, CharityFactory().pk)
+    assert "/accounts/apply/" not in client.get("/dashboard/member/").content.decode()

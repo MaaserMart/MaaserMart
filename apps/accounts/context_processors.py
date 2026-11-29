@@ -24,9 +24,10 @@ class AccountTab:
 def account_tabs(request) -> dict:
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
-        return {"account_tabs": ()}
+        return {"account_tabs": (), "can_apply": False}
     tabs = [AccountTab(label, dashboard_url(role)) for label, role in role_tabs(user)]
     application = approvals.latest_application(user)
     if application is not None and application[1] != approvals.Status.APPROVED:
         tabs.append(AccountTab("My application", reverse("accounts:pending")))
-    return {"account_tabs": tuple(tabs)}
+    # One application per account: the "Apply" link is only for those who haven't.
+    return {"account_tabs": tuple(tabs), "can_apply": application is None}
