@@ -1,5 +1,7 @@
 """Role dashboards (§6.2.1): the admin's, the rabbi's and the charity owner's so far."""
 
+import functools
+
 from django.contrib import admin, messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpRequest, HttpResponse
@@ -143,7 +145,23 @@ def rabbi_haskama_view(request, charity_id):
 # --- The member's own dashboard (§6.2.7-6.2.11, D-077) -------------------------
 
 
-@login_required
+def member_required(view):
+    """Log in first; then 404 for anyone without the member role (D-YOSEF-member-check).
+
+    Checked on every request, like the rabbi, owner and admin dashboards.
+    """
+
+    @login_required
+    @functools.wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not accounts.is_member(request.user.id):
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return wrapped
+
+
+@member_required
 @never_cache
 @require_GET
 def dashboard(request: HttpRequest) -> HttpResponse:
@@ -169,7 +187,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     )
 
 
-@login_required
+@member_required
 @require_POST
 def hide(request: HttpRequest, event_id: int) -> HttpResponse:
     if not hide_history(request.user.id, event_id):
@@ -178,7 +196,7 @@ def hide(request: HttpRequest, event_id: int) -> HttpResponse:
     return redirect("dashboards:member")
 
 
-@login_required
+@member_required
 @require_POST
 def clear_history(request: HttpRequest) -> HttpResponse:
     hide_all_history(request.user.id)
@@ -186,7 +204,7 @@ def clear_history(request: HttpRequest) -> HttpResponse:
     return redirect("dashboards:member")
 
 
-@login_required
+@member_required
 @require_POST
 def reject(request: HttpRequest, charity_id: int) -> HttpResponse:
     # Only a recommendation currently offered to this member may be rejected.
