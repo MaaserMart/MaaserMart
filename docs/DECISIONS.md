@@ -1078,6 +1078,16 @@ Rules for this file:
 - Why: Production sends `default-src 'self'`, which blocks `eval` and inline scripts. Alpine's regular build evaluates its attribute expressions with `eval`, so on the live site both widgets fell back to plain fields. Local settings send no CSP, so it never showed there. Any future Alpine use needs Alpine's CSP build (`@alpinejs/csp`) or plain script.
 - Where in code: `static/js/auth.js`, `templates/accounts/_password_input.html`, `templates/accounts/signup_verify.html`, `templates/base.html`, `static/css/site.css`
 
+## D-YOSEF-new-charity-email: A visitor who requests a new charity gives an email for the decision
+
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §5.2.6, §6.2.14
+- Decision: NEW_CHARITY_REQUEST gains `contact_email`, `EmailField(max_length=254)`, nullable. Anyone can request a new charity, a visitor who is not logged in included (§6.2.14 "Anyone can request"). A visitor must type an email address, and the approve or reject email goes there. A logged-in request leaves it NULL and the email goes to the account's address. The "visitor must give one" rule lives in the form and service, not the database: who submitted is on APPROVAL_REQUEST (`submitted_by`), another table, so a check constraint cannot see it.
+- Why: APPROVAL_REQUEST.submitted_by is already nullable, so a visitor's request could be stored, but it had no address to send the decision to.
+- Where in code: `apps/approvals/models.py` (`NewCharityRequest.contact_email`), `apps/approvals/migrations/0003_newcharityrequest_contact_email.py`
+
 ## Open questions
 
 - **2026-11-11: Which models get audit logging?** django-auditlog is installed (§4.15.1.2), but no models are registered with it. Deferred to Phase 1. Resolved on 2026-11-17 as D-063: the package is out of the app until a model registers; the question of *which* models remains Phase 1.
