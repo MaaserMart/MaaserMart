@@ -37,8 +37,8 @@ def member():
 
 
 def applicant():
-    """An account with no role, as a confirmed rabbi signup leaves it."""
-    return UserFactory()
+    """A member, as every confirmed signup leaves it (D-YOSEF-stacked-roles)."""
+    return RoleAssignmentFactory(role=RoleAssignment.Role.MEMBER).user
 
 
 def admin():
@@ -228,11 +228,14 @@ def test_the_member_signup_page_links_to_it(client):
     assert f'href="{SIGNUP}"' in client.get(reverse("accounts:signup")).content.decode()
 
 
-def test_the_right_code_logs_in_an_account_with_no_role_and_opens_the_application(client):
+def test_the_right_code_logs_in_a_member_and_opens_the_application(client):
+    """Every signup is a member; rabbi is stacked on after approval (D-YOSEF-stacked-roles)."""
     response = sign_up_as_rabbi(client)
     assert response.url == APPLY
     user = User.objects.get(username="mcohen")
-    assert not RoleAssignment.objects.filter(user=user).exists()
+    assert list(RoleAssignment.objects.filter(user=user).values_list("role", flat=True)) == [
+        "member"
+    ]
     assert int(client.session[SESSION_KEY]) == user.pk
     assert not ApprovalRequest.objects.exists()  # Nothing is sent until the application.
 
@@ -317,11 +320,22 @@ def test_a_sent_application_cannot_be_sent_again(client):
     assert RabbiProfile.objects.get().display_name == "Moshe Cohen"
 
 
-def test_a_member_has_no_application_page(client):
-    client.force_login(member())
+def test_a_member_can_apply_from_their_account(client):
+    """No second email needed (D-YOSEF-stacked-roles)."""
+    user = member()
+    client.force_login(user)
+    assert client.get(APPLY).status_code == 200
+    assert client.post(APPLY, APPLICATION).url == STATUS
+    assert approvals.latest_application(user) == ("rabbi", "pending")
+
+
+@pytest.mark.parametrize("who", ["rabbi", "staff"])
+def test_a_rabbi_or_a_roleless_staff_user_has_no_application_page(client, who):
+    user = RabbiProfileFactory().user if who == "rabbi" else UserFactory(is_staff=True)
+    client.force_login(user)
     assert client.get(APPLY).status_code == 302
     client.post(APPLY, APPLICATION)
-    assert not ApprovalRequest.objects.exists()
+    assert not ApprovalRequest.objects.filter(submitted_by=user).exists()
 
 
 def test_a_guest_is_sent_to_log_in(client):
@@ -344,26 +358,27 @@ def test_the_application_takes_no_user_id_from_the_post(client):
 # --- logging in while the application waits -------------------------------
 
 
-def test_logging_in_before_applying_offers_both_applications(client):
-    """Which one he signed up for isn't stored until he applies (D-YOSEF-owner-signup)."""
+def test_logging_in_before_applying_lands_on_the_member_dashboard_with_an_apply_link(client):
     sign_up_as_rabbi(client)
     response = log_in(client)
-    page = client.get(response.url).content.decode()
+    assert response.url == reverse("dashboards:member")
+    assert reverse("accounts:apply") in client.get(response.url).content.decode()
+    page = client.get(reverse("accounts:apply")).content.decode()
     assert APPLY in page
     assert "/accounts/owner-application/" in page
 
 
-def test_logging_in_while_pending_shows_the_pending_page(client):
+def test_while_pending_he_uses_the_site_as_a_member_with_a_my_application_tab(client):
     sign_up_as_rabbi(client)
     apply(client)
-    response = log_in(
-        client,
-    )
-    assert response.url == STATUS
+    response = log_in(client)
+    assert response.url == reverse("dashboards:member")
+    page = client.get(response.url).content.decode()
+    assert f'href="{STATUS}">My application<' in page
     assert "still under review" in client.get(STATUS).content.decode()
 
 
-def test_a_waiting_applicant_is_sent_to_the_status_page_even_with_next(client):
+def test_a_waiting_applicant_follows_next_like_any_member(client):
     sign_up_as_rabbi(client)
     apply(client)
     client.logout()
@@ -371,7 +386,7 @@ def test_a_waiting_applicant_is_sent_to_the_status_page_even_with_next(client):
         reverse("accounts:login") + "?next=/charity/",
         {"username": "mcohen", "password": ACCOUNT["password"], "next": "/charity/"},
     )
-    assert response.url == STATUS
+    assert response.url == "/charity/"
 
 
 def test_a_rejected_applicant_is_told_where_to_write(client, settings):
@@ -386,18 +401,21 @@ def test_a_rejected_applicant_is_told_where_to_write(client, settings):
     assert client.get(APPLY).url == STATUS  # Can't apply again.
 
 
-def test_an_approved_rabbi_logs_in_to_his_pages_not_the_status(client):
+def test_an_approved_rabbi_lands_on_his_dashboard_and_the_tab_becomes_it(client):
     sign_up_as_rabbi(client)
     apply(client)
     approvals.decide_request(ApprovalRequest.objects.get().pk, True, admin())
     response = log_in(client)
-    assert response.url != STATUS
-    assert client.get(STATUS).status_code == 302
+    assert response.url == "/dashboard/rabbi/"
+    page = client.get(response.url).content.decode()
+    assert 'href="/dashboard/rabbi/">Rabbi dashboard<' in page
+    assert "My application" not in page
+    assert client.get("/dashboard/member/").status_code == 200  # Still a member.
 
 
-def test_a_member_has_no_status_page(client):
+def test_a_member_who_never_applied_is_sent_to_apply(client):
     client.force_login(member())
-    assert client.get(STATUS).status_code == 302
+    assert client.get(STATUS).url == reverse("accounts:apply")
 
 
 # --- the queue page and admin dashboard -----------------------------------
@@ -545,12 +563,19 @@ def test_an_email_that_cannot_be_queued_still_saves_the_decision(client):
     assert is_rabbi(user)
 
 
-def test_an_approved_application_without_the_role_says_so(client):
+def test_the_status_page_of_an_approved_application_points_to_the_dashboard(client):
     user = applicant()
     request = submitted(user)
     approvals.decide_request(request.pk, True, admin())
-    RoleAssignment.objects.filter(user=user).delete()
     client.force_login(user)
     page = client.get(STATUS).content.decode()
-    assert "approved, but your account isn" in page
+    assert "rabbi application was approved" in page
     assert "still under review" not in page
+
+
+def test_approving_an_older_account_without_the_member_role_adds_it():
+    user = UserFactory()
+    request = submitted(user)
+    approvals.decide_request(request.pk, True, admin())
+    roles = set(RoleAssignment.objects.filter(user=user).values_list("role", flat=True))
+    assert roles == {"member", "rabbi"}

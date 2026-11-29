@@ -5,6 +5,8 @@
     <header>
       <h1>Your dashboard</h1>
       <p>Maaser owed: <strong>{{ summary.owed|floatformat:2 }}</strong> &middot; <a href="{% url 'tools:index' %}">Maaser tools</a></p>
+      {# Any member may apply once (D-YOSEF-stacked-roles); the page shows the application if sent. #}
+      {% if can_apply %}<p>A rabbi, or run a charity? <a href="{% url 'accounts:apply' %}">Apply as a rabbi or charity owner</a></p>{% endif %}
     </header>
     {% if messages %}
       {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
