@@ -25,7 +25,7 @@
             <tr>
               <td>{{ item.kind_label }}</td>
               <td>{{ item.detail|default:"–" }}</td>
-              <td>{% if item.username %}{{ item.username }}<br><a href="mailto:{{ item.email }}">{{ item.email }}</a>{% else %}a deleted account{% endif %}</td>
+              <td>{% if item.username %}{{ item.username }}<br><a href="mailto:{{ item.email }}">{{ item.email }}</a>{% elif item.kind == "new_charity" %}a visitor or a deleted account{% else %}a deleted account{% endif %}</td>
               <td>{{ item.submitted_at|date:"j M Y, H:i" }}</td>
               <td>
                 {% if item.decidable %}

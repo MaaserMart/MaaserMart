@@ -311,3 +311,12 @@ def test_a_hidden_charitys_page_is_404_by_id(client):
     client.force_login(user)
     assert client.get(f"/charity/{shown.pk}/").status_code == 200
     assert client.get(f"/charity/{hidden.pk}/").status_code == 404
+
+
+def test_the_queue_does_not_call_a_visitor_a_deleted_account(client):
+    from django.contrib.auth.models import AnonymousUser
+
+    submit(AnonymousUser())
+    client.force_login(admin())
+    page = client.get("/admin/approvals/").content.decode()
+    assert "a visitor or a deleted account" in page
