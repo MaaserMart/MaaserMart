@@ -3,30 +3,13 @@
 {% block content %}
 <section class="auth">
   <h1 class="auth__title">Edit {{ charity_name }}</h1>
-  <p class="empty">Change what you need and send it. An admin checks each change before it shows on the charity's page, and we'll email you the decision.</p>
+  <p class="empty">Change what you need and send it. An admin checks each change before it shows on the charity's page, and we'll email you the decision. If a field already has a change waiting, your new one replaces it.</p>
   {% if error %}<p class="auth__error" role="alert">{{ error }}</p>{% endif %}
-
-  {% if clashes %}
-    {# §6.2.15.8: shown, and the person decides whether to send theirs too. #}
-    <div class="auth__error" role="alert">
-      <p>These already have a change waiting for an admin:</p>
-      <ul>
-        {% for clash in clashes %}
-          <li>{{ clash.label }}: {% for value in clash.values %}“{{ value|default:"(empty)"|truncatechars:80 }}”{% if not forloop.last %}, {% endif %}{% endfor %}</li>
-        {% endfor %}
-      </ul>
-      <p>Click "Send anyway" to send yours as well; the admin decides between them.</p>
-    </div>
-  {% endif %}
 
   <form class="auth__form" method="post" action="{% url 'charities:edit' charity_id %}" novalidate>
     {% csrf_token %}
     {% for field in form %}{% include "charities/_request_field.html" %}{% endfor %}
-    {% if clashes %}
-      <button class="filters__apply auth__submit" type="submit" name="send_anyway" value="1">Send anyway</button>
-    {% else %}
-      <button class="filters__apply auth__submit" type="submit">Send changes</button>
-    {% endif %}
+    <button class="filters__apply auth__submit" type="submit">Send changes</button>
   </form>
   <p><a href="{% url 'charities:detail' charity_id %}">Back to {{ charity_name }}</a></p>
 </section>

@@ -235,25 +235,14 @@ def submit_new_charity(
 EditField = EditRequest.Field
 
 
-def pending_edits(charity_id):
-    """Every pending edit to this charity as {field: [new values]} (§6.2.15.5 check_edits)."""
-    rows = EditRequest.objects.filter(
-        target_type=EditRequest.TargetType.CHARITY,
-        charity_id=charity_id,
-        approval_request__status=Status.PENDING,
-    ).order_by("approval_request__submitted_at", "id")
-    pending = {}
-    for field, new_value in rows.values_list("field", "new_value"):
-        pending.setdefault(field, []).append(new_value)
-    return pending
-
-
 def submit_edit(user, charity_id, changes):
     """Ask for changes to a charity (§6.2.15.5). `changes` is {field: (old, new)}.
 
     One EDIT request per field, all in one batch. The caller has checked
     `charities.can_edit`; this checks it again so no other caller can skip it.
-    An admin's edits are approved and applied at once. Returns how many were filed.
+    The newest edit to a field wins: one still waiting for the same field is
+    closed as rejected, without an email (D-YOSEF-charity-edit). An admin's
+    edits are approved and applied at once. Returns how many were filed.
     """
     if not charities.can_edit(user, charity_id):
         raise PermissionError("This user can't edit this charity")
@@ -261,7 +250,17 @@ def submit_edit(user, charity_id, changes):
     if unknown:
         raise ValueError(f"Not an editable charity field: {', '.join(sorted(unknown))}")
     batch_id = uuid.uuid4()
+    now = timezone.now()
     with transaction.atomic():
+        replaced = ApprovalRequest.objects.filter(
+            kind=Kind.EDIT,
+            status=Status.PENDING,
+            edit__target_type=EditRequest.TargetType.CHARITY,
+            edit__charity_id=charity_id,
+            edit__field__in=list(changes),
+        )
+        # decided_by stays empty: nobody rejected it, a newer edit replaced it.
+        replaced.update(status=Status.REJECTED, decided_at=now)
         for field, (old_value, new_value) in changes.items():
             request = ApprovalRequest.objects.create(
                 submitted_by=user, kind=Kind.EDIT, batch_id=batch_id

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
 
 from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
@@ -246,19 +245,13 @@ def add_sent(request: HttpRequest) -> HttpResponse:
     return render(request, "charities/add_done.html", context)
 
 
-@dataclass(frozen=True)
-class PendingEdit:
-    label: str
-    values: list
-
-
 @require_http_methods(["GET", "POST"])
 def edit(request: HttpRequest, charity_id: int) -> HttpResponse:
     """§6.2.15: an owner of this charity, or an admin, asks for changes (D-YOSEF-charity-edit).
 
     Anyone else gets 404, whatever id they type. Each changed field becomes its
-    own request in the admin queue. If a changed field already has an edit
-    waiting, the page shows it and asks before sending another.
+    own request in the admin queue, replacing any edit to that field still
+    waiting (the newest wins).
     """
     edit_url = reverse("charities:edit", args=[charity_id])
     if not request.user.is_authenticated:
@@ -277,14 +270,6 @@ def edit(request: HttpRequest, charity_id: int) -> HttpResponse:
         if not changes:
             context["error"] = "You didn't change anything."
             return render(request, "charities/edit.html", context, status=400)
-        waiting = approvals.pending_edits(charity_id)
-        clashes = [
-            PendingEdit(approvals.EditField(field).label, waiting[field])
-            for field in changes
-            if field in waiting
-        ]
-        if clashes and not request.POST.get("send_anyway"):
-            return render(request, "charities/edit.html", {**context, "clashes": clashes})
         approvals.submit_edit(request.user, charity_id, changes)
         if request.user.is_admin:
             return redirect("charities:detail", charity_id=charity_id)

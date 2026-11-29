@@ -149,13 +149,34 @@ def test_rejecting_leaves_the_charity_alone(django_capture_on_commit_callbacks):
     assert "wasn't approved" in mail.outbox[0].body
 
 
-def test_pending_edits_lists_only_waiting_ones():
+def test_the_newest_edit_to_a_field_replaces_the_waiting_one():
     charity = aish()
     owner = owner_of(charity)
-    approvals.submit_edit(owner, charity.pk, {"tagline": ("Old tagline", "First")})
-    approvals.decide_request(edits(charity).get().approval_request.pk, False, admin())
-    approvals.submit_edit(owner, charity.pk, {"tagline": ("Old tagline", "Second")})
-    assert approvals.pending_edits(charity.pk) == {"tagline": ["Second"]}
+    approvals.submit_edit(owner, charity.pk, {"tagline": ("Old tagline", "First try")})
+    approvals.submit_edit(owner, charity.pk, {"tagline": ("Old tagline", "Second try")})
+    first, second = edits(charity).order_by("approval_request__submitted_at", "id")
+    assert (first.new_value, first.approval_request.status) == ("First try", "rejected")
+    assert first.approval_request.decided_by is None
+    assert (second.new_value, second.approval_request.status) == ("Second try", "pending")
+    # The replaced one is gone from the queue and can't be approved later.
+    queued = [i.detail for i in approvals.get_requests() if i.kind == "edit"]
+    assert len(queued) == 1 and "Second try" in queued[0]
+    outcome = approvals.decide_request(first.approval_request.pk, True, admin())
+    assert outcome is approvals.DecideOutcome.ALREADY_DECIDED
+    assert Charity.objects.get(pk=charity.pk).tagline == "Old tagline"
+
+
+def test_an_edit_to_another_field_or_charity_is_not_replaced():
+    charity, other = aish(), aish()
+    owner = owner_of(charity)
+    approvals.submit_edit(owner, charity.pk, {"tagline": ("Old tagline", "Kept")})
+    approvals.submit_edit(owner_of(other), other.pk, {"tagline": ("Old tagline", "Other")})
+    approvals.submit_edit(owner, charity.pk, {"name": ("Aish", "Aish HaTorah")})
+    assert set(
+        EditRequest.objects.filter(approval_request__status="pending").values_list(
+            "new_value", flat=True
+        )
+    ) == {"Kept", "Other", "Aish HaTorah"}
 
 
 def test_the_queue_shows_the_change():
@@ -232,28 +253,6 @@ def test_sending_nothing_changed_says_so(client):
     assert response.status_code == 400
     assert "change anything" in response.content.decode()
     assert not EditRequest.objects.exists()
-
-
-def test_a_waiting_edit_on_the_same_field_is_shown_first(client):
-    charity = aish()
-    owner = owner_of(charity)
-    approvals.submit_edit(owner, charity.pk, {"tagline": ("Old tagline", "First try")})
-    client.force_login(owner)
-    warned = client.post(edit_url(charity), form(charity, tagline="Second try"))
-    assert warned.status_code == 200
-    assert "First try" in warned.content.decode() and "Send anyway" in warned.content.decode()
-    assert edits(charity).count() == 1
-    client.post(edit_url(charity), form(charity, tagline="Second try", send_anyway="1"))
-    assert edits(charity).count() == 2
-
-
-def test_a_waiting_edit_on_another_field_does_not_warn(client):
-    charity = aish()
-    owner = owner_of(charity)
-    approvals.submit_edit(owner, charity.pk, {"tagline": ("Old tagline", "First try")})
-    client.force_login(owner)
-    response = client.post(edit_url(charity), form(charity, name="Aish HaTorah"))
-    assert response.status_code == 302
 
 
 def test_an_admin_edit_lands_on_the_charity_page_already_changed(client):
