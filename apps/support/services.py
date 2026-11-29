@@ -5,15 +5,13 @@ Other apps call only the functions defined here, never this app's models.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime
-
 from django.db import transaction
 from django.db.models import Case, IntegerField, Value, When
 from django.utils import timezone
 
 from apps.charities.services import get_charity_choices
 
+from .contracts import TicketCard
 from .models import Ticket
 from .tasks import send_ticket_reply
 
@@ -74,26 +72,6 @@ def submit_report(body: str, charity_id: int, *, email: str, user_id: int | None
 
 
 # --- Admin ticket queue (§7.3.10, D-073) ---------------------------------------
-
-
-@dataclass(frozen=True)
-class TicketCard:
-    """One ticket as the admin queue shows it."""
-
-    id: int
-    kind: str
-    kind_label: str
-    body: str
-    email: str | None
-    # False for a guest: the queue labels the ticket "guest" (§6.3 failure paths).
-    from_member: bool
-    charity_id: int | None
-    charity_name: str | None
-    status: str
-    status_label: str
-    response: str | None
-    responded: datetime | None
-    created: datetime
 
 
 # The order the queue works in: unanswered first. Spelled out rather than left to
