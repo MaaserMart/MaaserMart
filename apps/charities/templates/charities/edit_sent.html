@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Changes sent · MaaserMart{% endblock %}
+{% block content %}
+<section class="auth">
+  <h1 class="auth__title">Changes sent</h1>
+  <p class="empty">Your changes to {{ name }} are with an admin. They show on the charity's page once approved, and we'll email you each decision.</p>
+  <p><a class="filters__apply auth__submit" href="{% url 'charities:detail' charity_id %}">Back to {{ name }}</a></p>
+</section>
+{% endblock %}

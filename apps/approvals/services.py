@@ -17,7 +17,7 @@ from django.utils import timezone
 from apps.accounts import services as accounts
 from apps.charities import services as charities
 
-from .models import ApprovalRequest, NewCharityRequest, OwnerClaimRequest
+from .models import ApprovalRequest, EditRequest, NewCharityRequest, OwnerClaimRequest
 from .tasks import send_to_address
 
 logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ Kind = ApprovalRequest.Kind
 Status = ApprovalRequest.Status
 
 # The kinds an admin can approve or reject from the queue so far.
-DECIDABLE_KINDS = {Kind.RABBI, Kind.OWNER_CLAIM, Kind.NEW_CHARITY}
+DECIDABLE_KINDS = {Kind.RABBI, Kind.OWNER_CLAIM, Kind.NEW_CHARITY, Kind.EDIT}
 
 # Requests for a role. An account sends one of these at most; asking for a new
 # charity is not one, so anyone may ask for many (D-YOSEF-charity-addition).
@@ -40,8 +40,20 @@ def role_words(kind):
     return ROLE_WORDS.get(kind) or Kind(kind).label.lower()
 
 
-def decision_email(kind, approved, charity_name=None):
+def decision_email(kind, approved, charity_name=None, field_label=None):
     """The subject and body of the email that tells the applicant the decision."""
+    if kind == Kind.EDIT:
+        what = f"the {field_label.lower()} of {charity_name}"
+        if approved:
+            return (
+                f"Your edit to {charity_name} is approved",
+                f"Your change to {what} was approved and is now on MaaserMart.",
+            )
+        return (
+            f"Your edit to {charity_name}",
+            f"Your change to {what} wasn't approved. "
+            f"If you think this is a mistake, please email {settings.SUPPORT_EMAIL}.",
+        )
     if kind == Kind.NEW_CHARITY:
         if approved:
             return (
@@ -213,6 +225,65 @@ def submit_new_charity(
     return NewCharityOutcome(SubmitOutcome.SUBMITTED, charity_id, published=is_admin)
 
 
+# --- Charity edits (§6.2.15, D-YOSEF-charity-edit) ------------------------------
+
+EditField = EditRequest.Field
+
+
+def pending_edits(charity_id):
+    """Every pending edit to this charity as {field: [new values]} (§6.2.15.5 check_edits)."""
+    rows = EditRequest.objects.filter(
+        target_type=EditRequest.TargetType.CHARITY,
+        charity_id=charity_id,
+        approval_request__status=Status.PENDING,
+    ).order_by("approval_request__submitted_at", "id")
+    pending = {}
+    for field, new_value in rows.values_list("field", "new_value"):
+        pending.setdefault(field, []).append(new_value)
+    return pending
+
+
+def submit_edit(user, charity_id, changes):
+    """Ask for changes to a charity (§6.2.15.5). `changes` is {field: (old, new)}.
+
+    One EDIT request per field, all in one batch. The caller has checked
+    `charities.can_edit`; this checks it again so no other caller can skip it.
+    An admin's edits are approved and applied at once. Returns how many were filed.
+    """
+    if not charities.can_edit(user, charity_id):
+        raise PermissionError("This user can't edit this charity")
+    unknown = set(changes) - set(charities.EDIT_FIELDS)
+    if unknown:
+        raise ValueError(f"Not an editable charity field: {', '.join(sorted(unknown))}")
+    batch_id = uuid.uuid4()
+    with transaction.atomic():
+        for field, (old_value, new_value) in changes.items():
+            request = ApprovalRequest.objects.create(
+                submitted_by=user, kind=Kind.EDIT, batch_id=batch_id
+            )
+            EditRequest.objects.create(
+                approval_request=request,
+                charity_id=charity_id,
+                target_type=EditRequest.TargetType.CHARITY,
+                field=field,
+                old_value=old_value or None,
+                new_value=new_value or "",
+            )
+            if user.is_admin:
+                request.status = Status.APPROVED
+                request.decided_by = user
+                request.decided_at = timezone.now()
+                request.save(update_fields=["status", "decided_by", "decided_at"])
+                charities.apply_charity_edit(charity_id, field, new_value, by_user_id=user.pk)
+    return len(changes)
+
+
+def _short(value, limit=60):
+    if not value:
+        return "(empty)"
+    return f"“{value}”" if len(value) <= limit else f"“{value[:limit]}…”"
+
+
 def latest_application(user):
     """The user's latest request as (role in words, status), e.g. ("rabbi", "pending").
 
@@ -238,7 +309,7 @@ def get_requests():
     """Every pending request for the admin queue, oldest first (§6.2.13.5)."""
     requests = list(
         ApprovalRequest.objects.filter(status=Status.PENDING)
-        .select_related("owner_claim", "new_charity")
+        .select_related("owner_claim", "new_charity", "edit")
         .order_by("submitted_at", "id")
     )
     user_ids = [r.submitted_by_id for r in requests if r.submitted_by_id]
@@ -259,6 +330,13 @@ def get_requests():
         elif r.kind == Kind.NEW_CHARITY and hasattr(r, "new_charity"):
             charity_id = r.new_charity.charity_id
             detail = f"Add {charities.get_charity_name(charity_id)} (#{charity_id})"
+        elif r.kind == Kind.EDIT and hasattr(r, "edit") and r.edit.charity_id:
+            edit = r.edit
+            name = charities.get_charity_name(edit.charity_id)
+            detail = (
+                f"{name} (#{edit.charity_id}): {EditField(edit.field).label.lower()} "
+                f"{_short(edit.old_value)} → {_short(edit.new_value)}"
+            )
         items.append(
             QueueItem(
                 id=r.pk,
@@ -269,10 +347,18 @@ def get_requests():
                 username=names.get(r.submitted_by_id),
                 email=addresses.get(r.submitted_by_id) or _visitor_email(r),
                 detail=detail,
-                decidable=r.kind in DECIDABLE_KINDS,
+                decidable=_decidable(r),
             )
         )
     return items
+
+
+def _decidable(request):
+    """Profile edits (a rabbi's title) have no screen yet, so the queue can't decide them."""
+    if request.kind == Kind.EDIT:
+        edit = getattr(request, "edit", None)
+        return edit is not None and edit.target_type == EditRequest.TargetType.CHARITY
+    return request.kind in DECIDABLE_KINDS
 
 
 def _visitor_email(request):
@@ -304,14 +390,23 @@ def decide_request(request_id, approve, admin_user):
             return DecideOutcome.NOT_FOUND
         if request.status != Status.PENDING:
             return DecideOutcome.ALREADY_DECIDED
-        if request.kind not in DECIDABLE_KINDS:
+        if not _decidable(request):
             return DecideOutcome.NOT_DECIDABLE
         request.status = Status.APPROVED if approve else Status.REJECTED
         request.decided_by = admin_user
         request.decided_at = timezone.now()
         request.save(update_fields=["status", "decided_by", "decided_at"])
         charity_name = None
+        field_label = None
         visitor_email = None
+        if request.kind == Kind.EDIT:
+            edit = request.edit
+            charity_name = charities.get_charity_name(edit.charity_id)
+            field_label = EditField(edit.field).label
+            if approve:
+                charities.apply_charity_edit(
+                    edit.charity_id, edit.field, edit.new_value, by_user_id=admin_user.pk
+                )
         if request.kind == Kind.NEW_CHARITY:
             new_charity = NewCharityRequest.objects.get(approval_request=request)
             charity_id, visitor_email = new_charity.charity_id, new_charity.contact_email
@@ -322,7 +417,7 @@ def decide_request(request_id, approve, admin_user):
                 charities.publish_charity(charity_id, by_user_id=admin_user.pk)
         user_id = request.submitted_by_id
         if user_id is None and visitor_email:
-            subject, message = decision_email(request.kind, approve, charity_name)
+            subject, message = decision_email(request.kind, approve, charity_name, field_label)
             transaction.on_commit(
                 lambda: emailed.append(_email_address(visitor_email, subject, message))
             )
@@ -335,7 +430,7 @@ def decide_request(request_id, approve, admin_user):
             if approve and request.kind == Kind.OWNER_CLAIM:
                 claim = OwnerClaimRequest.objects.get(approval_request=request)
                 accounts.add_charity_owner(user_id, claim.charity_id)
-            subject, message = decision_email(request.kind, approve, charity_name)
+            subject, message = decision_email(request.kind, approve, charity_name, field_label)
             # Only once the decision is saved, so a rolled-back decision sends nothing.
             transaction.on_commit(
                 lambda: emailed.append(accounts.notify_user(user_id, subject, message))

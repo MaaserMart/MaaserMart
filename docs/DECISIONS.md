@@ -1146,3 +1146,18 @@ Rules for this file:
 - Why: §6.2.14 and UC-11 let anyone request a charity, and the class demo needs the request → approve → listed path end to end.
 - Could add later: image, domains and locations on the form; a per-IP limit on visitor requests; showing a batch's two requests together in the queue; telling the admin which pending requests look alike.
 - Where in code: `apps/charities/views.py` (`add`, `add_sent`), `apps/charities/forms.py` (`CharityRequestForm`), `apps/charities/services.py` (`create_charity`, `find_similar_charities`), `apps/approvals/services.py` (`submit_new_charity`, `can_apply`, `decide_request`, `ROLE_KINDS`), `apps/accounts/views.py` (`_add_charity_url`), `apps/charities/templates/charities/add.html`, `tests/integration/test_charity_addition.py`
+
+## D-YOSEF-charity-edit: An owner or admin edits a charity; each changed field waits for an admin
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.15, §8.14 (UC-12), §5.2.8, D-014
+- Decision:
+  - `/charity/<id>/edit/` (D-027; §6.2.15.2 says `/charity-id/`) is the add form filled in with the charity's current name, tagline, description and donate/about/contact links. Image and location are left for later. Only an admin or an owner of that charity (a CHARITY_OWNER row) can open it, and only for a published charity. Anyone else who is logged in gets 404 for any id; a visitor is sent to log in. The charity page shows "Edit this charity", and the owner dashboard shows "Edit", only to those people.
+  - Each changed field becomes its own EDIT request (target "charity", with the old and new value), all from one submit in one batch. The admin approves or rejects each row in `/admin/approvals/`. Approving applies it through `charities.services.apply_charity_edit` (§6.1) in the same transaction and records a `charity_updated` event. An empty value clears the field or removes that link. The submitter is emailed each decision. An admin's own edits apply at once.
+  - If a changed field already has a pending edit, the page shows the waiting value and asks "Send anyway" before filing another (§6.2.15.1, §6.2.15.8). Sending nothing changed is refused.
+  - Profile edits (a rabbi's title) stay undecidable in the queue until a screen files them.
+  - Yosef confirmed D-014 again: EDIT_REQUEST.charity may be empty, with the check that a charity edit names its charity.
+- Why: Yosef answered §6.2.15's open points: owners and admins only, warn on a waiting edit, one queue row per field ("sure"), same fields as adding.
+- Could add later: approve a whole batch at once; image and location edits; an owner dashboard list of their pending edits.
+- Where in code: `apps/charities/views.py` (`edit`, `edit_sent`), `apps/charities/services.py` (`can_edit`, `edit_values`, `apply_charity_edit`), `apps/approvals/services.py` (`submit_edit`, `pending_edits`, `decide_request`), `apps/charities/templates/charities/edit.html`, `apps/charities/templates/charities/detail.html`, `templates/dashboards/owner.html`, `tests/integration/test_charity_edit.py`

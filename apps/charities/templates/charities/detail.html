@@ -16,6 +16,9 @@
 
       <div class="charity-page__intro">
         <h1 class="charity-page__name">{{ charity.name }}</h1>
+        {% if can_edit %}
+          <p><a class="filters__apply" href="{% url 'charities:edit' charity.id %}">Edit this charity</a></p>
+        {% endif %}
         {% if charity.tagline %}
           <p class="charity-page__tagline">{{ charity.tagline }}</p>
         {% endif %}

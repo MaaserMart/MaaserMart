@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 
 from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
@@ -17,11 +18,14 @@ from apps.approvals import services as approvals
 from apps.events.services import record_event
 
 from .filters import keep_known_ids, requested_numbers
-from .forms import CharityRequestForm, ReviewForm
+from .forms import CharityEditForm, CharityRequestForm, ReviewForm
 from .repositories import DjangoCharityRepository, DjangoFilterOptionsRepository
 from .search import search_form
 from .services import (
+    EDIT_FIELDS,
     Page,
+    can_edit,
+    edit_values,
     filter_form,
     find_similar_charities,
     get_charity_page,
@@ -125,6 +129,8 @@ def _review_context(request: HttpRequest, charity, form=None):
         "login_url": resolve_url(settings.LOGIN_URL),
         # §6.2.9.1: the rabbi's "Add/Edit your haskama" button, or None for anyone else.
         "haskama_action": _haskama_action(request, charity.id),
+        # §6.2.15.1: the Edit button, for an owner of this charity or an admin.
+        "can_edit": can_edit(request.user, charity.id),
     }
 
 
@@ -238,3 +244,60 @@ def add_sent(request: HttpRequest) -> HttpResponse:
         return redirect("charities:add")
     context = {"name": name}
     return render(request, "charities/add_done.html", context)
+
+
+@dataclass(frozen=True)
+class PendingEdit:
+    label: str
+    values: list
+
+
+@require_http_methods(["GET", "POST"])
+def edit(request: HttpRequest, charity_id: int) -> HttpResponse:
+    """§6.2.15: an owner of this charity, or an admin, asks for changes (D-YOSEF-charity-edit).
+
+    Anyone else gets 404, whatever id they type. Each changed field becomes its
+    own request in the admin queue. If a changed field already has an edit
+    waiting, the page shows it and asks before sending another.
+    """
+    edit_url = reverse("charities:edit", args=[charity_id])
+    if not request.user.is_authenticated:
+        return redirect_to_login(edit_url)
+    current = edit_values(charity_id)
+    if current is None or not can_edit(request.user, charity_id):
+        raise Http404("No charity you can edit with that id")
+    form = CharityEditForm(request.POST or None, initial=current)
+    context = {"form": form, "charity_id": charity_id, "charity_name": current["name"]}
+    if request.method == "POST" and form.is_valid():
+        changes = {}
+        for field in EDIT_FIELDS:
+            new_value = (form.cleaned_data[field] or "").strip()
+            if new_value != current[field].strip():
+                changes[field] = (current[field], new_value)
+        if not changes:
+            context["error"] = "You didn't change anything."
+            return render(request, "charities/edit.html", context, status=400)
+        waiting = approvals.pending_edits(charity_id)
+        clashes = [
+            PendingEdit(approvals.EditField(field).label, waiting[field])
+            for field in changes
+            if field in waiting
+        ]
+        if clashes and not request.POST.get("send_anyway"):
+            return render(request, "charities/edit.html", {**context, "clashes": clashes})
+        approvals.submit_edit(request.user, charity_id, changes)
+        if request.user.is_admin:
+            return redirect("charities:detail", charity_id=charity_id)
+        request.session["charity_edited"] = current["name"]
+        return redirect("charities:edit_sent", charity_id=charity_id)
+    status = 400 if request.method == "POST" else 200
+    return render(request, "charities/edit.html", context, status=status)
+
+
+@require_GET
+def edit_sent(request: HttpRequest, charity_id: int) -> HttpResponse:
+    """The page after sending an edit. Only the session that sent one sees it."""
+    name = request.session.pop("charity_edited", None)
+    if name is None:
+        return redirect("charities:detail", charity_id=charity_id)
+    return render(request, "charities/edit_sent.html", {"name": name, "charity_id": charity_id})

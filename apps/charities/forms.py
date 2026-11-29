@@ -18,8 +18,8 @@ class ReviewForm(forms.Form):
     )
 
 
-class CharityRequestForm(forms.Form):
-    """§6.2.14's request to add a charity: a name, and optional details and links."""
+class CharityDetailsForm(forms.Form):
+    """A charity's own details: a name, and optional tagline, description and links."""
 
     name = forms.CharField(label="Charity name", max_length=200)
     tagline = forms.CharField(label="Tagline (optional)", max_length=300, required=False)
@@ -37,6 +37,19 @@ class CharityRequestForm(forms.Form):
     website_contact = forms.URLField(
         label="Contact page (optional)", max_length=500, required=False, assume_scheme="https"
     )
+    LINK_FIELDS = ("website_donate", "website_about", "website_contact")
+
+    def links(self):
+        return {kind: self.cleaned_data[kind] for kind in self.LINK_FIELDS}
+
+
+class CharityEditForm(CharityDetailsForm):
+    """§6.2.15: the same fields as adding, filled in with what the charity has now."""
+
+
+class CharityRequestForm(CharityDetailsForm):
+    """§6.2.14's request to add a charity."""
+
     # Only a visitor is asked; the decision is emailed here (D-YOSEF-new-charity-email).
     contact_email = forms.EmailField(
         label="Your email, for the decision", max_length=254, required=False
@@ -45,14 +58,9 @@ class CharityRequestForm(forms.Form):
         label="I run this charity, and I'm asking to be its owner on MaaserMart", required=False
     )
 
-    LINK_FIELDS = ("website_donate", "website_about", "website_contact")
-
     def __init__(self, *args, visitor=False, **kwargs):
         super().__init__(*args, **kwargs)
         if visitor:
             self.fields["contact_email"].required = True
         else:
             del self.fields["contact_email"]
-
-    def links(self):
-        return {kind: self.cleaned_data[kind] for kind in self.LINK_FIELDS}
