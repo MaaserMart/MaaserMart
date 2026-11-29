@@ -355,12 +355,12 @@ def find_charities_by_name(
 
 
 def get_charity_choice(charity_id) -> CharityChoice | None:
-    """One charity's id and name, or None when no row has that id."""
+    """One published charity's id and name, or None when there's none with that id."""
     try:
         charity_id = int(charity_id)
     except (TypeError, ValueError):
         return None
-    row = Charity.objects.filter(pk=charity_id).only("id", "name").first()
+    row = Charity.objects.filter(pk=charity_id, is_visible=True).only("id", "name").first()
     return None if row is None else CharityChoice(id=row.id, name=row.name)
 
 
@@ -595,8 +595,17 @@ def list_own_haskamas(user_id) -> tuple[OwnHaskama, ...]:
 
 
 def get_charity_name(charity_id) -> str | None:
-    """A charity's name, or None when no row has that id. For a page about one charity."""
+    """A charity's name, hidden or not, or None when no row has that id. For admin screens."""
     return Charity.objects.filter(pk=charity_id).values_list("name", flat=True).first()
+
+
+def get_published_charity_name(charity_id) -> str | None:
+    """A published charity's name, or None. For what a non-admin sees (D-YOSEF-published-only)."""
+    return (
+        Charity.objects.filter(pk=charity_id, is_visible=True)
+        .values_list("name", flat=True)
+        .first()
+    )
 
 
 def _check_haskama_values(verdict, importance) -> None:
@@ -619,7 +628,7 @@ def save_haskama(user_id, charity_id, verdict, importance=None, body=None) -> Ha
     body = (body or "").strip() or None  # "" and NULL would be two encodings (D-056).
     if not accounts.is_rabbi(user_id):
         return HaskamaOutcome.NOT_A_RABBI
-    if not Charity.objects.filter(pk=charity_id).exists():
+    if not Charity.objects.filter(pk=charity_id, is_visible=True).exists():
         return HaskamaOutcome.NO_SUCH_CHARITY
     # The (rabbi, charity) unique constraint makes this one row per pair even
     # when two submits race: update_or_create retries the lookup on conflict.

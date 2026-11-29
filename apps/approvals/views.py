@@ -11,6 +11,9 @@ DECIDE_MESSAGES = {
     services.DecideOutcome.NOT_FOUND: "That request no longer exists.",
     services.DecideOutcome.ALREADY_DECIDED: "Another admin already decided that request.",
     services.DecideOutcome.NOT_DECIDABLE: "That kind of request can't be decided here yet.",
+    services.DecideOutcome.CHARITY_NOT_APPROVED: (
+        "Approve the charity itself first; nobody can own a charity that isn't listed."
+    ),
 }
 
 

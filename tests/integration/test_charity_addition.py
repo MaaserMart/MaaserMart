@@ -357,3 +357,46 @@ def test_the_queue_does_not_call_a_visitor_a_deleted_account(client):
     client.force_login(admin())
     page = client.get("/admin/approvals/").content.decode()
     assert "a visitor<br>" in page and "mailto:visitor@example.com" in page
+
+
+# --- Review fixes: a hidden charity stays private (D-YOSEF-published-only) ------------
+
+
+def test_the_report_form_does_not_name_a_hidden_charity_by_id(client):
+    hidden = CharityFactory(name="Secret Pending Charity", is_visible=False)
+    page = client.get(f"/support/report/?charity={hidden.pk}").content.decode()
+    assert "Secret Pending Charity" not in page
+
+
+def test_nobody_can_claim_a_hidden_charity_by_id():
+    hidden = CharityFactory(is_visible=False)
+    outcome = approvals.submit_owner_claim(member(), hidden.pk)
+    assert outcome is approvals.SubmitOutcome.NO_SUCH_CHARITY
+    assert not OwnerClaimRequest.objects.exists()
+
+
+def test_a_claim_cannot_be_approved_before_its_charity():
+    user = member()
+    charity, _ = submit(user, claim=True)
+    claim = OwnerClaimRequest.objects.get(charity=charity).approval_request
+    outcome = approvals.decide_request(claim.pk, True, admin())
+    assert outcome is approvals.DecideOutcome.CHARITY_NOT_APPROVED
+    claim.refresh_from_db()
+    assert claim.status == "pending"
+    assert not CharityOwner.objects.filter(user=user).exists()
+
+
+def test_a_claim_on_a_hidden_charity_can_still_be_rejected():
+    charity, _ = submit(member(), claim=True)
+    claim = OwnerClaimRequest.objects.get(charity=charity).approval_request
+    assert approvals.decide_request(claim.pk, False, admin()) is approvals.DecideOutcome.DONE
+
+
+def test_a_rabbi_cannot_open_or_write_a_haskama_on_a_hidden_charity(client):
+    from apps.charities.services import HaskamaOutcome, save_haskama
+
+    rabbi = RoleAssignmentFactory(role=RoleAssignment.Role.RABBI).user
+    hidden = CharityFactory(is_visible=False)
+    client.force_login(rabbi)
+    assert client.get(f"/dashboard/rabbi/haskama/{hidden.pk}/").status_code == 404
+    assert save_haskama(rabbi.pk, hidden.pk, "approve") is HaskamaOutcome.NO_SUCH_CHARITY

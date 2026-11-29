@@ -95,6 +95,7 @@ class DecideOutcome(enum.Enum):
     NOT_FOUND = "not_found"
     ALREADY_DECIDED = "already_decided"  # Another admin got there first (§6.2.13.8).
     NOT_DECIDABLE = "not_decidable"  # A kind the queue can't decide yet.
+    CHARITY_NOT_APPROVED = "charity_not_approved"  # A claim on a charity still hidden.
 
 
 @dataclass(frozen=True)
@@ -146,7 +147,8 @@ def submit_owner_claim(user, charity_id):
             return SubmitOutcome.ALREADY_GRANTED
         if _has_applied(user):
             return SubmitOutcome.ALREADY_APPLIED
-        if charities.get_charity_name(charity_id) is None:
+        # Only a published charity: a pending one belongs to whoever asked for it.
+        if charities.get_published_charity_name(charity_id) is None:
             return SubmitOutcome.NO_SUCH_CHARITY
         request = ApprovalRequest.objects.create(
             submitted_by=user, kind=Kind.OWNER_CLAIM, batch_id=uuid.uuid4()
@@ -392,6 +394,11 @@ def decide_request(request_id, approve, admin_user):
             return DecideOutcome.ALREADY_DECIDED
         if not _decidable(request):
             return DecideOutcome.NOT_DECIDABLE
+        if approve and request.kind == Kind.OWNER_CLAIM:
+            # Nobody owns a charity that isn't published: approve the charity first.
+            claimed = OwnerClaimRequest.objects.get(approval_request=request).charity_id
+            if charities.get_published_charity_name(claimed) is None:
+                return DecideOutcome.CHARITY_NOT_APPROVED
         request.status = Status.APPROVED if approve else Status.REJECTED
         request.decided_by = admin_user
         request.decided_at = timezone.now()
@@ -408,7 +415,10 @@ def decide_request(request_id, approve, admin_user):
                     edit.charity_id, edit.field, edit.new_value, by_user_id=admin_user.pk
                 )
         if request.kind == Kind.NEW_CHARITY:
-            new_charity = NewCharityRequest.objects.get(approval_request=request)
+            new_charity = NewCharityRequest.objects.filter(approval_request=request).first()
+            if new_charity is None:
+                transaction.set_rollback(True)
+                return DecideOutcome.NOT_DECIDABLE
             charity_id, visitor_email = new_charity.charity_id, new_charity.contact_email
             charity_name = charities.get_charity_name(charity_id)
             if approve:
