@@ -106,6 +106,7 @@ class SubmitOutcome(enum.Enum):
 class DecideOutcome(enum.Enum):
     DONE = "done"
     DONE_EMAIL_FAILED = "done_email_failed"  # Decided and saved; the email didn't queue.
+    DONE_CLAIM_CLOSED = "done_claim_closed"  # The ownership request sent with it closed too.
     NOT_FOUND = "not_found"
     ALREADY_DECIDED = "already_decided"  # Another admin got there first (§6.2.13.8).
     NOT_DECIDABLE = "not_decidable"  # A kind the queue can't decide yet.
@@ -495,4 +496,4 @@ def decide_request(request_id, approve, admin_user):
             )
     if emailed == [False]:
         return DecideOutcome.DONE_EMAIL_FAILED
-    return DecideOutcome.DONE
+    return DecideOutcome.DONE_CLAIM_CLOSED if claim_closed else DecideOutcome.DONE

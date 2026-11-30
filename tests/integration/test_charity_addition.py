@@ -215,6 +215,17 @@ def test_rejecting_a_charity_rejects_the_claim_sent_with_it_in_one_email(
     assert "request to be its owner was closed" in mail.outbox[0].body
 
 
+def test_the_admin_is_told_the_claim_was_rejected_too(client):
+    charity, _ = submit(member(), claim=True)
+    plain, _ = submit(member(), name="Plain")
+    client.force_login(admin())
+    for target, told in [(charity, True), (plain, False)]:
+        url = f"/admin/approvals/{request_for(target).pk}/decide/"
+        page = client.post(url, {"decision": "reject"}, follow=True).content.decode()
+        assert "Rejected." in page
+        assert ("request to own this charity was rejected with it" in page) is told
+
+
 def test_a_rejection_without_a_waiting_claim_does_not_mention_one(
     django_capture_on_commit_callbacks,
 ):
