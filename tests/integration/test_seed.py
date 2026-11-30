@@ -3,6 +3,7 @@
 import pytest
 from django.core.management import CommandError, call_command
 
+from apps.accounts.models import RoleAssignment, User
 from apps.approvals.models import ApprovalRequest, NewCharityRequest
 from apps.charities.models import Charity, Haskama, Review
 from apps.events.models import Event
@@ -32,6 +33,22 @@ def test_seed_fills_an_empty_database(settings):
     assert visible_ids == approved_ids
     published = Event.objects.filter(action=Event.Action.CHARITY_UPDATED)
     assert set(published.values_list("charity_id", flat=True)) == approved_ids
+
+
+def test_every_seeded_account_is_a_member_beside_its_own_role(settings):
+    """Roles stack on member (D-YOSEF-stacked-roles)."""
+    settings.DEBUG = True
+    call_command("seed")
+
+    def roles(username):
+        rows = RoleAssignment.objects.filter(user__username=username)
+        return set(rows.values_list("role", flat=True))
+
+    assert roles("admin") == {"member"}
+    assert roles("owner1") == {"member", "charity_owner"}
+    assert roles("rabbi1") == {"member", "rabbi"}
+    assert roles("member1") == {"member"}
+    assert not User.objects.exclude(role_assignments__role="member").exists()
 
 
 def test_second_run_is_refused_and_leaves_data_untouched(settings):
