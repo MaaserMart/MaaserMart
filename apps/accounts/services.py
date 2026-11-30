@@ -166,15 +166,10 @@ def submit_member_signup(username, email, password_hash):
     kept between signup steps. The unique indexes decide if two people race for
     the same username or email. Returns (SignupOutcome, user or None).
     """
-    return _create_account(username, email, password_hash, RoleAssignment.Role.MEMBER)
-
-
-def _create_account(username, email, password_hash, role):
     try:
         with transaction.atomic():
             user = User.objects.create(username=username, email=email, password=password_hash)
-            if role is not None:
-                RoleAssignment.objects.create(user=user, role=role)
+            RoleAssignment.objects.create(user=user, role=RoleAssignment.Role.MEMBER)
     except IntegrityError as error:
         constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
         if constraint == "user_username_ci_uniq":

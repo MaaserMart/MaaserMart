@@ -69,9 +69,7 @@ class SignupResult(enum.Enum):
     INVALID = "invalid"  # The form says which fields.
     TOO_MANY_EMAILS = "too_many_emails"
     OK = "ok"
-    APPLICANT = (
-        "applicant"  # A member who came to apply as a rabbi or owner: the application is next.
-    )
+    APPLICANT = "applicant"  # A new member who came to apply: the application is next.
     NO_SIGNUP = "no_signup"
     EXPIRED = "expired"
     WRONG_CODE = "wrong_code"
