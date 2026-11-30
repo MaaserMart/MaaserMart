@@ -3,6 +3,7 @@
 import pytest
 from django.core.management import call_command
 
+from apps.accounts.context_processors import account_tabs
 from apps.accounts.models import RoleAssignment
 from apps.approvals import services as approvals
 from apps.approvals.models import ApprovalRequest
@@ -184,3 +185,19 @@ def test_the_status_page_works_for_an_approved_request_that_grants_no_role(clien
     client.force_login(user)
     page = client.get("/accounts/pending/").content.decode()
     assert "no longer has" not in page
+
+
+def test_the_nav_tabs_cost_no_query_until_a_template_shows_them(
+    rf, django_assert_num_queries, django_assert_max_num_queries
+):
+    request = rf.get(PAGE)
+    request.user = member()
+    with django_assert_num_queries(0):
+        context = account_tabs(request)
+    with django_assert_max_num_queries(10) as first:
+        assert not list(context["account_tabs"])
+        assert context["can_apply"]
+    assert len(first) > 0
+    with django_assert_num_queries(0):  # Worked out once per request.
+        assert not context["account_tabs"]
+        assert context["can_apply"]
