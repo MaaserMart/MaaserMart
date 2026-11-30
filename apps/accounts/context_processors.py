@@ -12,7 +12,7 @@ from django.urls import reverse
 from apps.approvals import services as approvals
 
 from .login import dashboard_url
-from .services import role_tabs
+from .services import applicable_roles, role_tabs
 
 
 @dataclass(frozen=True)
@@ -29,5 +29,7 @@ def account_tabs(request) -> dict:
     application = approvals.latest_application(user)
     if application is not None and application[1] != approvals.Status.APPROVED:
         tabs.append(AccountTab("My application", reverse("accounts:pending")))
-    # One application per account: the "Apply" link is only for those who haven't.
-    return {"account_tabs": tuple(tabs), "can_apply": application is None}
+    # One application per account: the "Apply" link is only for those who haven't,
+    # and who don't hold every role there is to apply for.
+    can_apply = application is None and bool(applicable_roles(user))
+    return {"account_tabs": tuple(tabs), "can_apply": can_apply}

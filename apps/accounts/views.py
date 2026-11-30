@@ -11,9 +11,15 @@ from apps.charities import services as charities
 
 from . import signup
 from .forms import RabbiApplicationForm
-from .login import LoginResult, attempt_login, dashboard_url, redirect_after_login
+from .login import (
+    LoginResult,
+    attempt_login,
+    dashboard_for,
+    dashboard_url,
+    redirect_after_login,
+)
 from .models import RoleAssignment
-from .services import ADMIN, find_role, is_member
+from .services import ADMIN, CHARITY_OWNER, RABBI, applicable_roles, find_role, is_member
 
 MESSAGES = {
     LoginResult.MISSING_CREDENTIALS: "Enter your username and password.",
@@ -169,32 +175,46 @@ def signup_verify_view(request):
     return render(request, "accounts/signup_verify.html", context, status=status)
 
 
-def _cannot_apply(request):
+def _cannot_apply(request, role=None):
     """None if this user may apply; else where to send them (D-YOSEF-stacked-roles).
 
     Any member may apply as a rabbi or charity owner, once per account: someone
-    who already applied, whatever the outcome, is shown that application.
+    who already applied, whatever the outcome, is shown that application. A role
+    already held, however it was given, can't be applied for (`role`; None means
+    any role).
     """
     if not is_member(request.user.id):
-        return redirect(redirect_after_login(request, request.user))
+        return redirect(dashboard_for(request.user))
     if approvals.latest_application(request.user) is not None:
         return redirect("accounts:pending")
+    applicable = applicable_roles(request.user)
+    if role is not None and role not in applicable:
+        return redirect(dashboard_url(role))
+    if not applicable:
+        return redirect(dashboard_for(request.user))
     return None
+
+
+def _after_submit(outcome, role):
+    """The role was granted between the checks and the submit: nothing was sent."""
+    if outcome is approvals.SubmitOutcome.ALREADY_GRANTED:
+        return redirect(dashboard_url(role))
+    return redirect("accounts:pending")
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def rabbi_application_view(request):
     """The rabbi's details for the admin. The user is the one logged in, never from the URL."""
-    elsewhere = _cannot_apply(request)
+    elsewhere = _cannot_apply(request, RABBI)
     if elsewhere:
         return elsewhere
     form = RabbiApplicationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        approvals.submit_rabbi_request(
+        outcome = approvals.submit_rabbi_request(
             request.user, form.cleaned_data["display_name"], form.cleaned_data["title"]
         )
-        return redirect("accounts:pending")
+        return _after_submit(outcome, RABBI)
     return render(request, "accounts/rabbi_application.html", {"form": form})
 
 
@@ -220,7 +240,7 @@ def owner_application_view(request):
     sends `HX-Request`, and only the results come back). Without JavaScript it
     submits as a normal form and the whole page shows them.
     """
-    elsewhere = _cannot_apply(request)
+    elsewhere = _cannot_apply(request, CHARITY_OWNER)
     if elsewhere:
         return elsewhere
     error = None
@@ -233,7 +253,7 @@ def owner_application_view(request):
         if charity_id is not None:
             outcome = approvals.submit_owner_claim(request.user, charity_id)
             if outcome is not approvals.SubmitOutcome.NO_SUCH_CHARITY:
-                return redirect("accounts:pending")
+                return _after_submit(outcome, CHARITY_OWNER)
         error = CLAIM_ERRORS[approvals.SubmitOutcome.NO_SUCH_CHARITY]
         status = 400
     term = request.GET.get("q", "")
@@ -251,7 +271,8 @@ def apply_view(request):
     elsewhere = _cannot_apply(request)
     if elsewhere:
         return elsewhere
-    return render(request, "accounts/choose_application.html")
+    context = {"applicable": applicable_roles(request.user)}
+    return render(request, "accounts/choose_application.html", context)
 
 
 @login_required

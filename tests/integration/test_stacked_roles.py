@@ -5,6 +5,7 @@ from django.core.management import call_command
 
 from apps.accounts.models import RoleAssignment
 from apps.approvals import services as approvals
+from apps.approvals.models import ApprovalRequest
 from tests.factories import UserFactory
 from tests.factories.accounts import RabbiProfileFactory, RoleAssignmentFactory
 from tests.factories.charities import CharityFactory
@@ -94,3 +95,58 @@ def test_the_signup_pages_point_an_existing_member_to_apply_from_their_account(c
     page = client.get(path).content.decode()
     assert "different email" not in page
     assert 'href="/accounts/login/?next=/accounts/apply/"' in page
+
+
+# --- a role held without an application (seeded, or added in Django admin) ----
+
+RABBI_FORM = {"display_name": "Moshe Cohen", "title": "Rav", "agree_hashkafa": "on"}
+
+
+def member_with(*roles):
+    user = member()
+    for role in roles:
+        RoleAssignmentFactory(user=user, role=role)
+    return user
+
+
+@pytest.mark.parametrize(
+    ("role", "own", "own_dashboard", "other"),
+    [
+        (Role.RABBI, "/accounts/rabbi-application/", "/dashboard/rabbi/", "owner"),
+        (Role.CHARITY_OWNER, "/accounts/owner-application/", "/dashboard/owner/", "rabbi"),
+    ],
+    ids=["rabbi", "owner"],
+)
+def test_a_role_already_held_is_not_offered_or_applied_for(client, role, own, own_dashboard, other):
+    client.force_login(member_with(role))
+    body = {**RABBI_FORM, "charity_id": CharityFactory().pk}
+    assert client.get(own).url == own_dashboard
+    assert client.post(own, body).url == own_dashboard
+    assert not ApprovalRequest.objects.exists()
+    page = client.get("/accounts/apply/").content.decode()
+    assert f'href="{own}"' not in page
+    assert f'href="/accounts/{other}-application/"' in page  # The other role is still open.
+    assert client.get(f"/accounts/{other}-application/").status_code == 200
+
+
+def test_someone_holding_both_roles_has_nothing_to_apply_for(client):
+    client.force_login(member_with(Role.RABBI, Role.CHARITY_OWNER))
+    assert client.get("/accounts/apply/").url == "/accounts/choose-dashboard/"
+    assert "/accounts/apply/" not in client.get("/dashboard/member/").content.decode()
+
+
+@pytest.mark.parametrize(
+    ("submit", "path", "dashboard"),
+    [
+        ("submit_rabbi_request", "/accounts/rabbi-application/", "/dashboard/rabbi/"),
+        ("submit_owner_claim", "/accounts/owner-application/", "/dashboard/owner/"),
+    ],
+)
+def test_a_role_granted_while_the_form_was_open_goes_to_its_dashboard(
+    client, monkeypatch, submit, path, dashboard
+):
+    granted = approvals.SubmitOutcome.ALREADY_GRANTED
+    monkeypatch.setattr(approvals, submit, lambda *args: granted)
+    client.force_login(member())
+    body = {**RABBI_FORM, "charity_id": CharityFactory().pk}
+    assert client.post(path, body).url == dashboard

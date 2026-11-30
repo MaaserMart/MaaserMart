@@ -219,6 +219,12 @@ def regular_dashboard_for(user):
     return _regular(user)
 
 
+def applicable_roles(user):
+    """The roles a user can still apply for: rabbi and charity owner, less those held."""
+    held = find_role(user)
+    return [role for role in (RABBI, CHARITY_OWNER) if role not in held]
+
+
 ROLE_TAB_LABELS = {
     ADMIN: "Admin",
     RABBI: "Rabbi dashboard",
