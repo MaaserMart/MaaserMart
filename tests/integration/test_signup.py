@@ -173,6 +173,15 @@ def test_a_near_miss_username_is_free(client, free):
     assert client.post(SIGNUP, form(username=free)).status_code == 302
 
 
+@pytest.mark.parametrize("name", ["יוסף", "y\u043esef"], ids=["hebrew", "lookalike"])
+def test_usernames_may_use_any_alphabet_and_look_like_another(client, name):
+    """A name that only looks like a taken one is its own name (D-YOSEF-username-letters)."""
+    UserFactory(username="yosef")
+    client.post(SIGNUP, {**GOOD, "username": name})
+    client.post(VERIFY, {"code": sent_code()})
+    assert User.objects.filter(username=name).count() == 1
+
+
 @pytest.mark.parametrize("taken", ["sarah@example.com", "Sarah@Example.COM"])
 def test_a_taken_email_in_any_capitals_is_refused(client, taken):
     UserFactory(email=taken)
