@@ -1,8 +1,12 @@
 """Editing a charity: an owner asks, an admin approves each change (D-YOSEF-charity-edit)."""
 
+import threading
+import time
+from unittest import mock
 from uuid import uuid4
 
 import pytest
+from django import db
 from django.core import mail
 
 from apps.approvals import services as approvals
@@ -200,6 +204,45 @@ def test_replacing_your_own_edit_or_another_field_emails_nobody(
         approvals.submit_edit(first, charity.pk, {"tagline": ("Old tagline", "Second try")})
         approvals.submit_edit(second, charity.pk, {"name": ("Aish", "Aish HaTorah")})
     assert mail.outbox == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_edits_to_a_field_at_the_same_moment_leave_only_one_waiting():
+    """Real threads, each with its own database connection."""
+    charity = aish()
+    owners = [owner_of(charity), owner_of(charity)]
+    barrier = threading.Barrier(2)
+    real_name = approvals.charities.get_charity_name
+    errors = []
+
+    def slow_name(charity_id):
+        time.sleep(0.3)  # widen the gap between closing the old edit and saving the new one
+        return real_name(charity_id)
+
+    def send(owner, value):
+        try:
+            barrier.wait()
+            approvals.submit_edit(owner, charity.pk, {"tagline": ("Old tagline", value)})
+        except Exception as error:
+            errors.append(error)
+        finally:
+            db.connection.close()
+
+    with mock.patch.object(approvals.charities, "get_charity_name", slow_name):
+        threads = [
+            threading.Thread(target=send, args=(owner, f"From {i}"))
+            for i, owner in enumerate(owners)
+        ]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+    assert errors == []
+    statuses = [e.approval_request.status for e in edits(charity)]
+    assert sorted(statuses) == ["pending", "rejected"]
+    # The one replaced is the one whose sender is told.
+    replaced = edits(charity).get(approval_request__status="rejected").approval_request
+    assert [m.to for m in mail.outbox] == [[replaced.submitted_by.email]]
 
 
 def test_an_edit_to_another_field_or_charity_is_not_replaced():

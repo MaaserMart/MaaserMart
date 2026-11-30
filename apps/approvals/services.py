@@ -126,12 +126,18 @@ class QueueItem:
 
 
 def _lock_requests_of(user_id):
-    """Make one user's submissions take turns, so two clicks can't both pass the checks.
+    """Make one user's submissions take turns, so two clicks can't both pass the checks."""
+    _take_turns(f"approvals:user:{user_id}")
 
-    Held until the transaction ends.
-    """
-    key = f"approvals:user:{user_id}".encode()
-    lock_id = int.from_bytes(hashlib.sha256(key).digest()[:8], "big", signed=True)
+
+def _lock_edits_of(charity_id):
+    """Make edits to one charity take turns, so each sees the one it replaces."""
+    _take_turns(f"approvals:charity-edit:{charity_id}")
+
+
+def _take_turns(key):
+    """Hold a lock on this key until the transaction ends."""
+    lock_id = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big", signed=True)
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
 
@@ -264,6 +270,7 @@ def submit_edit(user, charity_id, changes):
     batch_id = uuid.uuid4()
     now = timezone.now()
     with transaction.atomic():
+        _lock_edits_of(charity_id)
         # Locked, so an admin can't decide a row between reading and closing it.
         replaced = list(
             ApprovalRequest.objects.select_for_update(of=("self",))
