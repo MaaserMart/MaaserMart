@@ -1,5 +1,7 @@
 """Adding a charity: anyone asks, an admin approves (§6.2.14, D-YOSEF-charity-addition)."""
 
+from uuid import uuid4
+
 import pytest
 from django.core import mail
 
@@ -432,6 +434,16 @@ def test_a_claim_cannot_be_approved_before_its_charity():
     claim.refresh_from_db()
     assert claim.status == "pending"
     assert not CharityOwner.objects.filter(user=user).exists()
+
+
+def test_approving_a_claim_whose_details_are_missing_changes_nothing():
+    claim = ApprovalRequest.objects.create(
+        submitted_by=member(), kind="owner_claim", batch_id=uuid4()
+    )
+    outcome = approvals.decide_request(claim.pk, True, admin())
+    assert outcome is approvals.DecideOutcome.NOT_DECIDABLE
+    claim.refresh_from_db()
+    assert claim.status == "pending"
 
 
 def test_a_claim_on_a_hidden_charity_can_still_be_rejected():

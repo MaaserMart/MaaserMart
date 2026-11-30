@@ -432,8 +432,10 @@ def decide_request(request_id, approve, admin_user):
             return DecideOutcome.NOT_DECIDABLE
         if approve and request.kind == Kind.OWNER_CLAIM:
             # Nobody owns a charity that isn't published: approve the charity first.
-            claimed = OwnerClaimRequest.objects.get(approval_request=request).charity_id
-            if charities.get_published_charity_name(claimed) is None:
+            claim = OwnerClaimRequest.objects.filter(approval_request=request).first()
+            if claim is None:
+                return DecideOutcome.NOT_DECIDABLE
+            if charities.get_published_charity_name(claim.charity_id) is None:
                 return DecideOutcome.CHARITY_NOT_APPROVED
         request.status = Status.APPROVED if approve else Status.REJECTED
         request.decided_by = admin_user
@@ -485,7 +487,6 @@ def decide_request(request_id, approve, admin_user):
             if approve and request.kind == Kind.RABBI:
                 accounts.grant_role(user_id, accounts.RABBI)
             if approve and request.kind == Kind.OWNER_CLAIM:
-                claim = OwnerClaimRequest.objects.get(approval_request=request)
                 accounts.add_charity_owner(user_id, claim.charity_id)
             subject, message = decision_email(request.kind, approve, charity_name, field_label)
             if claim_closed:
