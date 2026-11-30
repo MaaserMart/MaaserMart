@@ -87,3 +87,10 @@ def test_the_apply_link_is_only_for_members_who_have_not_applied(client):
     assert "/accounts/apply/" in client.get("/dashboard/member/").content.decode()
     approvals.submit_owner_claim(user, CharityFactory().pk)
     assert "/accounts/apply/" not in client.get("/dashboard/member/").content.decode()
+
+
+@pytest.mark.parametrize("path", ["/accounts/rabbi-signup/", "/accounts/owner-signup/"])
+def test_the_signup_pages_point_an_existing_member_to_apply_from_their_account(client, path):
+    page = client.get(path).content.decode()
+    assert "different email" not in page
+    assert 'href="/accounts/login/?next=/accounts/apply/"' in page

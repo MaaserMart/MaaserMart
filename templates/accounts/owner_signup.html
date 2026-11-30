@@ -3,7 +3,7 @@
 {% block content %}
 <section class="auth">
   <h1 class="auth__title">Sign up as a charity owner</h1>
-  <p class="empty">First create your account. Next you'll find your charity and claim it, and an admin checks with you by email before you can manage it. Use a different email from any other MaaserMart account you have.</p>
+  <p class="empty">First create your account. Next you'll find your charity and claim it, and an admin checks with you by email before you can manage it. Already have an account? <a href="{% url 'accounts:login' %}?next={% url 'accounts:apply' %}">Log in and apply from it</a>.</p>
   {% if error %}<p class="auth__error" role="alert">{{ error }}</p>{% endif %}
   <form class="auth__form" method="post" action="{% url 'accounts:owner_signup' %}" novalidate>
     {% csrf_token %}
