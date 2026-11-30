@@ -1,5 +1,6 @@
 """Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072)."""
 
+import copy
 import re
 from unittest import mock
 
@@ -147,6 +148,25 @@ class TestVerification:
         assert not verification.confirm(session, code).ok
         assert verification.pending_email(session) is None
 
+    def test_copies_of_one_session_share_the_five_tries(self):
+        """Parallel guesses each start from the same saved session (issue #45)."""
+        session = {}
+        verification.start(session, "a@b.co")
+        code = _code_from_mail()
+        wrong = "000000" if code != "000000" else "111111"
+        copies = [copy.deepcopy(session) for _ in range(6)]
+        for copy_of_session in copies[: verification.MAX_TRIES]:
+            assert not verification.confirm(copy_of_session, wrong).ok
+        assert not verification.confirm(copies[-1], code).ok
+
+    def test_a_used_code_cannot_be_used_from_a_copy(self):
+        session = {}
+        verification.start(session, "a@b.co")
+        code = _code_from_mail()
+        first, second = copy.deepcopy(session), copy.deepcopy(session)
+        assert verification.confirm(first, code).ok
+        assert not verification.confirm(second, code).ok
+
     def test_expired_code(self):
         session = {}
         verification.start(session, "a@b.co")
@@ -159,6 +179,37 @@ class TestVerification:
             assert verification.start({}, "a@b.co").ok
         assert not verification.start({}, "A@B.co").ok
         assert len(mail.outbox) == verification.MAX_SENDS_PER_EMAIL_PER_HOUR
+
+    def test_tries_per_network_are_capped(self):
+        """Codes are capped per network too, so one host cannot walk many codes."""
+        network = "203.0.113.9"
+        per_code = verification.MAX_TRIES
+        cap = verification.MAX_TRIES_PER_NETWORK_PER_HOUR
+        assert cap % per_code == 0, "this test walks exactly one hour of tries"
+        refused = "Too many code tries from this network. Try again in an hour."
+
+        spent = []
+        for i in range(cap // per_code):
+            session = {}
+            verification.start(session, f"guest{i}@example.com")
+            code = _code_from_mail()
+            spent.append((session, "000000" if code != "000000" else "111111"))
+        for session, wrong in spent:
+            for _ in range(per_code):
+                assert verification.confirm(session, wrong, network).message != refused
+
+        # The hour's tries are gone; the code waiting in this session is not.
+        pending = {}
+        verification.start(pending, "another@example.com")
+        code = _code_from_mail()
+        assert verification.confirm(pending, code, network).message == refused
+        assert verification.confirm(pending, code, "198.51.100.9").ok
+
+    def test_sends_per_network_are_capped(self):
+        for i in range(verification.MAX_SENDS_PER_IP_PER_HOUR):
+            assert verification.start({}, f"guest{i}@example.com", "203.0.113.1").ok
+        assert not verification.start({}, "other@example.com", "203.0.113.1").ok
+        assert verification.start({}, "other@example.com", "203.0.113.2").ok
 
     def test_a_new_code_unverifies(self):
         session = {}
@@ -193,6 +244,35 @@ class TestHelpPage:
         response = client.post(HELP, {"action": "send_code", "email": "nope"})
         assert "Enter a valid email address." in response.content.decode()
         assert not mail.outbox
+
+    def test_the_form_caps_codes_by_client_network(self, client):
+        for i in range(verification.MAX_SENDS_PER_IP_PER_HOUR):
+            response = client.post(
+                HELP,
+                {"action": "send_code", "email": f"guest{i}@example.com"},
+                REMOTE_ADDR="203.0.113.4",
+            )
+            assert "We sent a 6-digit code" in response.content.decode()
+        response = client.post(
+            HELP,
+            {"action": "send_code", "email": "last@example.com"},
+            REMOTE_ADDR="203.0.113.4",
+        )
+        assert "Too many codes were sent from this network" in response.content.decode()
+        assert len(mail.outbox) == verification.MAX_SENDS_PER_IP_PER_HOUR
+
+    def test_the_form_caps_tries_by_client_network(self, client):
+        network = "203.0.113.5"
+        client.post(
+            HELP, {"action": "send_code", "email": "guest@example.com"}, REMOTE_ADDR=network
+        )
+        cache.set(
+            verification._network_try_key(network), verification.MAX_TRIES_PER_NETWORK_PER_HOUR
+        )
+
+        response = client.post(HELP, {"action": "verify", "code": "000000"}, REMOTE_ADDR=network)
+
+        assert "Too many code tries from this network" in response.content.decode()
 
     def test_typed_message_survives_a_step(self, client):
         response = client.post(HELP, {"action": "send_code", "email": "a@b.co", "body": "Keep me"})

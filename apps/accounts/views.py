@@ -9,6 +9,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.approvals import services as approvals
 from apps.charities import services as charities
+from common.verification import CODE_LENGTH, CODE_LIFETIME_SECONDS, MAX_CODE_TRIES
 
 from . import signup
 from .forms import RabbiApplicationForm
@@ -162,8 +163,9 @@ def signup_verify_view(request):
         "error": error,
         "notice": notice,
         "tries_left": signup.tries_left(request),
-        "code_length": signup.CODE_LENGTH,
-        "max_tries": signup.MAX_CODE_TRIES,
+        "code_length": CODE_LENGTH,
+        "code_lifetime_minutes": CODE_LIFETIME_SECONDS // 60,
+        "max_tries": MAX_CODE_TRIES,
     }
     return render(request, "accounts/signup_verify.html", context, status=status)
 

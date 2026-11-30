@@ -1,41 +1,62 @@
 # PR #28 — Help and report pages, with a proof-of-email check for guests
 
 - Branch: `support/help-report` → `main`
-- Merge commit: `92ab306` (2026-11-24)
+- PR #28 merged on 2026-11-24 as `92ab306` (D-072). **This document has been
+  rewritten on 2026-11-26 to describe the branch as it stands now.**
+- What is left to review: six commits after the merged point (D-079, and the two
+  bugs it closes). 15 files, +316 / −108.
+- For context only: PR #28 itself was 19 files, +896 / −5.
 - Author: Platform Lead (Shaul)
-- Decision recorded: D-072
-- Size: 19 files, +896 / −5
+
+A note on scope, because it is the first question a reviewer asks: the help and
+report pages are already in `main`. This document still explains the whole feature
+— a reviewer cannot judge a fix to a lock without knowing what the lock is for —
+but the code it quotes, and the decisions it explains, are the six commits that
+are **not** yet in `main`.
 
 ---
 
 ## 1. Read this part even if you read nothing else
 
 MaaserMart is a website that lists Jewish charities so people can find one to give
-money to. Two of the pages on it are for talking back to the people who run the
-site. One is **Help**: "I have a question." The other is **Report**: "this entry for
-a charity is wrong."
+money to. Two of its pages are for talking back to the people who run the site.
+One is **Help**: "I have a question." The other is **Report**: "this entry for a
+charity is wrong."
 
-Think of a suggestion box in a shop lobby. Anyone walking past can drop a note in,
+Picture a suggestion box in a shop lobby. Anyone walking past can drop a note in,
 no purchase needed. That is what these two pages are — except the shop needs to be
 able to write back to whoever left the note, and a note with no name on it is
 useless.
 
-This is the change that puts the two boxes in the lobby, and puts a small hold on
-them. If you are signed in, you just drop the note; the site already knows who you
-are. If you are not signed in, before the note is accepted you must type an email
-address and then type back a six-digit number the site sends to that address. That
-is called verifying the address: it shows the mailbox is really yours and not
-someone else's, so the shop is not talked into sending a reply — or a pile of
-mail — to a stranger.
+So a visitor who is not signed in has to prove the email address is really theirs,
+before the note is accepted: the site mails a six-digit number, and the visitor
+types it back. That is the feature that went live in PR #28.
 
-Everything else in this change is the plumbing behind that picture: where a note is
-stored, how the six-digit number is kept and for how long, how the Report page
-finds the right charity, and a small "Report this charity" link added to each
-charity's own page so you can start a report from there.
+This change is what happened when two people looked closely at that check and found
+two holes in it.
 
-Nothing here changes how the site looks to a donor browsing charities. It adds two
-pages, adds a column or three to a table, and adds one line to the bottom of each
-charity page.
+**Hole one: the tally was kept on the visitor's own copy.** Every time you guess a
+code, the site adds one to a counter, and after five guesses it throws the code
+away. The counter was stored in the visitor's session — the site's short memory of
+one browser. The trouble is that the site saves that memory at the *end* of a
+request, not during it. So a visitor who sends five guesses at the same moment is
+not a visitor who has made five guesses; it is five copies of the same visitor,
+each holding the same old number zero, each writing back one. Five guesses become
+one. Repeat the trick and the five-guess limit is not a limit at all.
+
+**Hole two: the cap was on the address, not on the building.** The site would only
+mail five codes an hour to any one address, which stops someone filling one
+mailbox. But it asked nothing about *where the requests came from*. One computer
+could ask for a code to five hundred different addresses, an hour after hour. The
+per-address cap never fires, because each address is asked once.
+
+The fix has one idea behind it: **the things two separate features both need should
+live in one place, and be counted once, properly.** The six-digit code, the email
+that carries it, the tally of guesses and the "where did this request come from"
+reading now live in one small shared folder that belongs to neither of the two
+features. There is one tally, kept somewhere that survives a refresh and cannot be
+reset by sending guesses in parallel. And there is now a second cap, counted per
+building rather than per mailbox.
 
 Everything below is the same idea in more detail.
 
@@ -48,8 +69,8 @@ This file is for two people at once.
 - If you do not write software, read the **glossary** first, then the **story**,
   then the bold one-line summary at the top of each file section. That is the whole
   change.
-- If you are reviewing the code, the same sections carry the real code, quoted, in
-  reading order, with a `file.py:line` address on each box.
+- If you are reviewing the code, the same sections carry the real code, quoted,
+  before and after, with a `file.py:line` address on each box.
 
 Three rules make this work:
 
@@ -64,7 +85,7 @@ Three rules make this work:
 
 ## 3. The glossary
 
-Ten words, and one table for the names that only exist inside the code.
+Ten words, and a table for the names that only exist inside the code.
 
 - **Ticket** — the note a visitor drops in the box. It is one row in a database
   table called `TICKET`. It holds the message, who wrote it, and later the answer.
@@ -73,37 +94,50 @@ Ten words, and one table for the names that only exist inside the code.
 - **Verifying an address** — proving you can read the mail sent to an email
   address. Here: the site mails a six-digit number and you type it back.
 - **Session** — the site's short memory of one visitor. It lasts while the browser
-  tab is open and is thrown away when it closes. It is where a half-finished
+  keeps its cookie and is thrown away when it goes. This is where a half-finished
   verification waits.
-- **Cache** — a shared scratchpad all the site's processes can read and write. It
-  outlives a session, so it is the only place a limit like "five codes per address
-  per hour" can be counted.
-- **HMAC / digest** — a fingerprint of some data that cannot be turned back into
-  the data. The site stores the fingerprint of the six-digit number, not the
-  number, so a peek at the stored session does not reveal the code.
-- **Celery** — the site's queue for slow work. Anything that waits on the outside
-  world (here: sending email) is handed to it, so the visitor's page does not
-  freeze while the mail server thinks.
-- **Migration** — a recorded, ordered instruction that changes the shape of the
-  database. It is how new columns appear on a live site without hand-editing the
-  table.
-- **Service** — the one door another part of the site is allowed to knock on. Code
-  in one area never reaches into another area's database table directly; it calls
-  that area's services instead.
-- **Charity choice** — a pair of two things only: a charity's number and its name.
-  Not the whole charity record. It is what a pick list needs and nothing more.
+- **Cache** — a shared scratchpad all the site's processes can read and write, kept
+  in the database. It outlives a session, so it is the only place a count like
+  "five codes per address per hour" can honestly live.
+- **Network** — the group of addresses a visitor is coming from. For an ordinary
+  cable or phone connection that is one address. For the newer, longer form of
+  address (IPv6), it is the first half of it, because one household or one office
+  usually owns that whole range.
+- **Lock** — a way of making simultaneous requests take turns, so two of them can
+  not both read the same number and both write it back unchanged. Here it is the
+  database's own lock, held for the length of one saved change.
+- **Try** — one typed code, right or wrong. **Send** — one code mailed out. These
+  are the two things the site counts, and they are counted in different places,
+  for different reasons.
+- **Queue** — the site's list of small jobs to do after the page has already
+  answered, such as sending an email. It is the "do this soon" tray, run by a tool
+  called Celery.
+- **Shared part / helper** — code that two features both use, kept in one place so
+  there is one copy to fix rather than two to fix twice.
 
-Names that exist only in this code, and the plain word used in this file:
+The names that only exist inside the code, in plain words:
 
-| in the code | in this file |
+| in the code | in this document |
 |---|---|
-| `Ticket` | ticket (the note) |
-| `verified_email` / `pending_email` | proved address / address awaiting a code |
-| `CharityChoice` | charity choice (number + name) |
-| `CheckResult` | the outcome of a step (`ok` + a sentence to show) |
-| `action` (form button name) | which button was pressed |
-| `HMAC` / `sha256` | fingerprint |
-| `cache.incr` | add one to a counter |
+| `TICKET`, `Ticket` | the note |
+| session (`request.session`) | the visitor's short memory |
+| cache (`caches["login"]`, `cache`) | the shared scratchpad |
+| `common/verification.py` | the shared code-and-email helper |
+| `common/clients.py` | the shared "where is this request from" reader |
+| `spend_try`, `MAX_CODE_TRIES` | the tally, and its limit of five |
+| `client_network` | the building, worked out from the address |
+| `pg_advisory_xact_lock` | the database lock |
+| Celery, `shared_task` | the queue |
+| `take_token`, token bucket | a jar of turns that refills slowly |
+| `digest`, "hashed" | a one-way scramble: you cannot read the value back out |
+| Caddy, "the front door" | the piece of software in front of the site that every request passes through |
+| `X-Forwarded-For` | the note the front door leaves saying where a request came from |
+| `noqa` | a note to the code checker telling it to leave this line alone |
+
+One more convention, because the code comments are full of it: **a D-number**
+(`D-006`, `D-072`, `D-079`) is the house's numbered record of a question that was
+decided, kept in `docs/DECISIONS.md`. When a code comment cites one, it is pointing
+at the reasoning rather than repeating it.
 
 ---
 
@@ -111,356 +145,463 @@ Names that exist only in this code, and the plain word used in this file:
 
 ### What the site does all day
 
-1. A visitor browses the charity listing and opens a charity's page.
-2. Somebody signed in reviews a charity, or uses a maaser calculator.
-3. Support questions and complaints arrive from anyone, signed in or not.
-4. An admin answers them by email.
+1. A visitor walks onto a charity's page and sees a "Report this charity" link.
+2. On the Report page they type what is wrong and, if they are not signed in, an
+   email address.
+3. The site mails a six-digit number to that address. It keeps a hashed copy of
+   the number in the visitor's short memory, plus when it expires.
+4. The visitor types the number back. If it matches and it has not expired, the
+   site marks the address as proven for that visitor and lets the note through.
+5. The note becomes a ticket, and an admin answers it later by email.
+6. Throughout, the site counts things, so one visitor cannot use the box to flood
+   a stranger's mailbox or to walk through a million possible codes.
 
-Step 3 is the new part. Before this change, the site had a `TICKET` table and a
-`TICKET` model — the empty shelf where notes would go — and **nowhere to put a
-note in**. There was no help page and no report page: the two links in the top bar
-were dead, because their addresses did not exist.
+Step 6 is the part this change is about. Steps 1 to 5 did not change.
 
 ### What was wrong
 
-Three separate holes, and they are worth naming one at a time because they are
-fixed in three different places.
+**The guess tally lived in the visitor's short memory, and short memory is written
+once, at the end.** Read steps 3 to 4 again and follow the tally. The site loads
+the memory as it starts answering a request, adds one to the tally, and saves the
+memory back when the request is over.
 
-**First: no page.** A visitor with a question had nothing to click. That is the
-whole of it; there is no subtlety here.
+That works, one guess at a time: the tally goes 1, 2, 3, 4, 5, and on the sixth
+guess the code is thrown away.
 
-**Second: no way to write back.** A signed-in member is a known person, so an
-answer can go to the address on their account. A guest is nobody — a note saying
-"your donation link is broken" is unanswerable unless the guest leaves an address,
-and an unproven address is worse than none: it lets anyone type a stranger's
-address and have the site mail them.
+Now send five guesses at once. Five separate requests each load the same memory,
+each sees "0 guesses so far", each writes back "1". The tally is 1. The visitor has
+made five guesses and the site believes one. Send nine hundred more the same way
+and the tally is still 1. The five-guess limit has become decoration.
 
-**Third: nothing said how a report names its charity.** "This listing is wrong"
-means nothing without saying *which* listing. And the only code allowed to read
-charity records is the charities area, so support cannot look them up itself.
+The same weakness made a second thing true, which nobody had written down: a code
+that had *already been used* could be used again from a copy of the memory. The
+copy still had the code in it and the tally that said "not spent".
+
+**The send cap only knew about the address.** There was one count: five codes an
+hour per address. Nothing counted per building. A single machine could write down
+five hundred addresses and ask for one code each; every one of those is inside its
+own address limit, so nothing refused. That is a mailbox-filling machine, and the
+only thing it needs is a list of addresses.
+
+Doing the arithmetic makes it concrete. One code allows five guesses. One building
+could ask for twenty codes an hour and stay inside the address caps. That is one
+hundred guesses an hour, from one machine, against a number with one million
+possible values.
 
 ### The cost of leaving it
 
-The concrete case, carried through. A visitor named in this file as *the guest*
-opens the page of a charity, say Tomchei Shabbos, and sees a phone number that
-belongs to a different organisation. They want to tell somebody. Without this
-change they close the tab. With the change, they press **Report this charity**,
-Tomchei Shabbos arrives already chosen, they type an address, type back the
-six-digit number that lands in that mailbox, write one sentence, and press Send.
-An admin later emails them: "thanks, fixed."
+- **A stranger's inbox gets filled**, and the site's mail service starts treating
+  MaaserMart as a sender of junk. Once that happens, real verification emails stop
+  arriving and nobody can leave a note at all.
+- **A six-digit code is a million possibilities, and a machine tries thousands a
+  second.** If guesses are not counted reliably, "verify your email" becomes
+  theatre: whoever asked for a code to an address they do not own can find the
+  number and file a report in that person's name, or about that person.
+- **PR #28 is already in `main`.** So this is not a hypothetical. The unchecked
+  version is what the live site runs today.
 
 ### The fix, in one sentence
 
-Two pages, one form each, posted back to themselves; a guest proves an address
-first with a six-digit code that lives in their session as a fingerprint and is
-capped at five codes per address per hour; the note becomes a row in `TICKET` with
-room for the answer; and the approved way to look up a charity from outside the
-charities area now exists.
+The code, the email that carries it, the tally and the "where is this from" reader
+now live in one shared place; the tally is kept in the shared scratchpad and
+counted behind a database lock, so simultaneous guesses take turns; and a second
+count caps guesses and codes per building, not only per mailbox.
 
-The consequences, listed plainly:
+What that buys, in order:
 
-- A guest must verify an address once per browser session. Verify once, and both
-  the help form and the report form accept the note.
-- The address is remembered until the tab closes. That is deliberate: it is one
-  visit, not an account.
-- Wrong code five times and the code is thrown away, so guessing is pointless.
-- A code works for fifteen minutes. After that, ask for a new one.
-- The same address cannot be sent more than five codes in an hour, from any
-  number of browsers, so the form cannot be used to fill someone's inbox.
-- What is typed in the message box survives every one of those steps. A visitor
-  never loses their paragraph because they had to go and read their email.
+1. **Five really is five.** Simultaneous guesses are counted one at a time, so the
+   sixth is refused however the guesses are timed.
+2. **A used code stays used.** When a code matches, the shared tally for it is set
+   past the limit, so a copy of the short memory cannot try it again.
+3. **One building cannot flood mailboxes.** Twenty codes and thirty guesses an
+   hour per building, on top of five codes per address.
+4. **One place to fix, one place to read.** Signup and the guest pages use the same
+   six digits, the same email and the same tally, so a change to any of them
+   happens once. Signup keeps its own limits, because a signup is a different
+   thing from a note in a box.
+5. **One number, not three sentences.** The three places that told the visitor "it
+   works for 15 minutes" now read that number from one constant, so they cannot
+   drift apart.
+
+### What did not change
+
+- The pages themselves, what they say, and what they store.
+- How the site finds the charity on the Report page.
+- Signup's own limits: five signups an hour per network, three code emails an hour
+  per inbox, ten guesses at once then one a minute.
+- The ticket queue, and the reply email an admin sends.
 
 ---
 
 ## 5. Contradictions
 
-One, and it is small.
+Four places where an older description disagrees with the code, and what to trust.
 
-The pull request says "43 new tests in `tests/unit/test_support_tickets.py`". The
-file contains 37 test functions, three of which run several times with different
-inputs (4, 2 and 4 cases), so it collects **44** tests. The claim is off by one;
-the file is what it is. Trust the file.
+**1. D-072 says the guest check is "support's own, not accounts'".** That was true
+of the *policy* and is still true: a guest note creates no account, and the two
+flows keep their own rules. It is no longer true of the *code*: the six digits, the
+email and the tally now sit in `common`, outside both areas. Trust D-079 for the
+code, D-072 for the behaviour.
 
-Nothing else disagrees. The commit message, the D-072 entry in `docs/DECISIONS.md`
-and the code describe the same design: session-held fingerprint, fifteen minutes,
-five tries, five sends per address per hour.
+**2. PR #28's decision text says tries are kept "in the visitor's short memory".**
+That sentence is now wrong — it describes the hole, not the fix. Nothing in
+`main`'s copy of `apps/support/verification.py` holds a tally in the session any
+more. Trust the code, and D-079.
 
-One gap the pull request states openly and does not hide: **guests have no per-IP
-send limit.** The cap is per *address*, so one browser can still ask for codes to
-a thousand different addresses. Fixing that needs a limit keyed on the visitor's
-network address, which the support area is not allowed to reach for (§6.1 keeps
-support dependent on nothing). It was filed later as issue #33.
+**3. The "it works for 15 minutes" sentence appeared three times** — in the shared
+email, in the help page's notice, and in the signup verify page — each
+written out by hand. All three are correct today by luck. They now read one
+constant, and the middle one is quoted in section 7.10.
+
+**4. The comment on `apps/support/verification.py` still says support "depends on
+nothing" (§6.1).** Still true at the area level: support uses only the shared
+folder, and the shared folder is not an area of the site. If you are checking the
+boundary, check that instead.
 
 ---
 
 ## 6. Reading order
 
-| # | File | What it is | Why here |
-|---|---|---|---|
-| 1 | `apps/support/migrations/0002_ticket_email_response.py` | the shape change | the data comes first |
-| 2 | `apps/support/models.py` | the note's three new fields | what the migration creates |
-| 3 | `apps/support/services.py` | the only door for writing a note | who may write one, and the rules |
-| 4 | `apps/support/verification.py` | the six-digit code check | the guest's proof |
-| 5 | `apps/support/tasks.py` | the queued email | how the code reaches the mailbox |
-| 6 | `apps/support/views.py` | the two pages | the steps in order |
-| 7 | `apps/support/urls.py`, `config/urls.py` | the addresses | wiring |
-| 8 | `apps/charities/services.py` | the charity lookup for the report form | the other area's door |
-| 9 | `apps/support/templates/support/*` (5 files) | what the visitor sees | rendering |
-| 10 | `apps/charities/templates/charities/detail.html` | the "Report this charity" link | a one-line addition |
-| 11 | `static/css/site.css` | the styling | looks |
-| 12 | `tests/unit/test_support_tickets.py`, `tests/unit/test_prod_settings.py` | the proof | last |
+Read in this order. Each step makes the next one make sense: the shared part, then
+the two features using it, then the wiring, then the tests.
 
-The shape of the whole change in one sentence: **a note is written through
-`services.py`, a guest earns the right to write one through `verification.py`, and
-both are shown by `views.py` through two templates.**
+| order | file | what it is |
+|---|---|---|
+| 1 | `common/__init__.py` | the new shared folder, and why it is a folder and not a tenth app |
+| 2 | `common/verification.py` | **new** — the code, the tally behind a lock, the email |
+| 3 | `common/clients.py` | **new** — where a request came from; moved out of accounts |
+| 4 | `apps/support/verification.py` | the guest check: the tally moves out of the session, two caps per building |
+| 5 | `apps/support/tasks.py` | the queued email now hands off to the shared one |
+| 6 | `apps/support/views.py` | one line: tell the checker where the request came from |
+| 7 | `apps/accounts/signup.py` | signup uses the shared code and tally, keeps its own limits |
+| 8 | `apps/accounts/tasks.py` | signup's queued email hands off the same way |
+| 9 | `apps/accounts/ratelimit.py` | the address reader is now borrowed from `common` |
+| 10 | `apps/accounts/views.py`, `templates/accounts/signup_verify.html` | one lifetime constant, read in one place |
+| 11 | `config/celery.py` | the queue has to be told the new email job exists |
+| 12 | `docs/DECISIONS.md` — D-079 | the decision, quoted |
+| 13 | the tests | what is now pinned |
+
+One thing to read before the files: the pull request also carries Yosef's member
+signup, which is an open pull request of its own. Section 8 says which of its files
+belong there and why. Read the fifteen files below; send everything else to #16.
+
+The one-sentence shape of the change: **the parts of email verification that two
+areas both need moved into `common`, and the move is what made the two holes
+visible and fixable.**
 
 ---
 
 ## 7. The files
 
-### 7.1 `apps/support/migrations/0002_ticket_email_response.py` — three new columns appear on the note table
+### 7.1 `common/__init__.py` — a new drawer that is not a room
 
-**This new migration adds three empty columns to `TICKET`: the guest's address, the admin's answer, and when that answer was sent.**
+**A plain folder, not a tenth area of the site, because the site's rule says areas talk to each other through their front doors only, and this is not an area.**
 
-A migration is the site's only way to change a live database's shape. Nobody edits
-the table by hand, because there are copies of it in development, in tests and in
-production, and they have to agree. The file is new, so there is no before; it
-follows `0001_initial`, which created the table.
+MaaserMart is built out of areas — accounts, charities, support, and so on. The
+house rule (recorded as D-006) is that one area may only reach another through that
+area's front door, its `services.py`. So when support needed the same six-digit
+code signup already had, putting the code in either area would have meant one area
+reaching into another. The way out is a third thing that belongs to neither.
 
-The code, in full:
+A Django "app" is a room with its own models, migrations and settings. This is not
+that. It is a folder of plain Python that both areas may import.
 
-```python
-class Migration(migrations.Migration):
-
-    dependencies = [
-        ('support', '0001_initial'),
-    ]
-
-    operations = [
-        migrations.AddField(
-            model_name='ticket',
-            name='email',
-            field=models.EmailField(blank=True, max_length=254, null=True),
-        ),
-        migrations.AddField(
-            model_name='ticket',
-            name='responded',
-            field=models.DateTimeField(blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name='ticket',
-            name='response',
-            field=models.TextField(blank=True, null=True),
-        ),
-    ]
-```
-
-What it buys: existing notes are untouched and legal — all three columns allow
-"empty". `response` and `responded` are not used by this pull request at all; they
-are the landing pad for the admin ticket queue, which arrives as PR #29. They are
-here now because a migration is never edited after it has merged, so the column has
-to exist before the queue is written.
-
-### 7.2 `apps/support/models.py` — the note gains a guest address and room for an answer
-
-**Three fields are added to the ticket: `email`, `response` and `responded`, each with a comment saying who fills it.**
-
-This file defines what a ticket *is* in the database. Before the change a ticket had
-a kind (help or report), an optional charity, a body, a status, who answered it, and
-two timestamps. There was nowhere to record a guest's address, and nowhere to keep
-the answer that was emailed.
-
-Before (`apps/support/models.py:27`), the middle of the class:
+`common/__init__.py:1`
 
 ```python
-    charity = models.ForeignKey(
-        "charities.Charity", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
-    )
-    body = models.TextField()
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.NOT_RESPONDED)
-    responded_by = models.ForeignKey(
-```
+"""Primitives shared by apps that may not import each other (§6.1, D-006).
 
-After (`apps/support/models.py:27`):
-
-```python
-    charity = models.ForeignKey(
-        "charities.Charity", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
-    )
-    # A guest's verified address, where the reply goes (§6.3 Tickets). Empty for a
-    # signed-in user, whose reply goes to the account's address (D-072).
-    email = models.EmailField(null=True, blank=True)
-    body = models.TextField()
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.NOT_RESPONDED)
-    responded_by = models.ForeignKey(
-        ...
-        related_name="+",
-    )
-    # The admin's answer, as emailed to the submitter (§6.3 Tickets, D-072).
-    response = models.TextField(null=True, blank=True)
-    responded = models.DateTimeField(null=True, blank=True)
-    created = models.DateTimeField(auto_now_add=True)
-    closed = models.DateTimeField(null=True, blank=True)
-```
-
-The charity link is a "string label" (`"charities.Charity"`) rather than an import,
-and it is schema-only with `related_name="+"`. That is the house rule: support never
-imports another area's classes, and no code may walk from a charity back to its
-tickets. (The `...` in the box above stands for the three arguments the *before* box
-showed — the account it points at, what happens when that account goes, and whether
-empty is allowed — all unchanged.)
-
-What it buys: one row can now answer the question "who do I reply to" for both
-kinds of visitor, and "what did I reply" for the queue that follows.
-
-### 7.3 `apps/support/services.py` — the only way to file a note, and who is allowed to
-
-**This file goes from empty to the two functions that create tickets, plus the two guards that refuse a bad one.**
-
-Before this change `apps/support/services.py` was three lines: a docstring saying
-that other areas call only these functions, and nothing else. A ticket could only be
-created by writing to the model directly, which is exactly what the house rules
-forbid outside one's own area.
-
-The rules it now enforces, with the real code (`apps/support/services.py:10`):
-
-```python
-MAX_BODY_LENGTH = 5000
-
-
-class TicketError(ValueError):
-    """A ticket that cannot be filed as given; the message is safe to show."""
-
-
-def _clean_body(body: str) -> str:
-    body = (body or "").strip()
-    if not body:
-        raise TicketError("Write your message first.")
-    if len(body) > MAX_BODY_LENGTH:
-        raise TicketError(f"Keep the message under {MAX_BODY_LENGTH} characters.")
-    return body
-```
-
-`TicketError` is a special kind of `ValueError` whose text is written for the
-visitor, not the log. That is a deliberate promise: the view shows the message
-straight onto the page, so no internal detail may end up in it.
-
-Then the rule the doc asks for but does not spell out — exactly one submitter
-(`apps/support/services.py:26`):
-
-```python
-def _submitter(user_id: int | None, email: str | None) -> dict:
-    """Exactly one of a signed-in user or a verified guest address files a ticket."""
-    if (user_id is None) == (not email):
-        raise TicketError("A ticket needs either a signed-in user or a verified email.")
-    if user_id is not None:
-        return {"submitted_by_id": user_id, "email": None}
-    return {"submitted_by_id": None, "email": email.strip().lower()}
-```
-
-Read the condition slowly, because it is the load-bearing line of the file.
-`(user_id is None)` is true when there is no user. `(not email)` is true when there
-is no address. The two being equal means **both missing or both present**, and both
-are refused. A ticket with nobody to answer is a dead end; a ticket with two
-possible answers is ambiguous. Guest addresses are lowercased here so
-`Guest@Example.com` and `guest@example.com` cannot become two half-verified
-identities.
-
-The two entry points (`apps/support/services.py:35` and `:43`):
-
-```python
-def submit_help(body: str, *, user_id: int | None = None, email: str | None = None) -> int:
-    """File a help request (§6.3 Tickets, SRS FR 18). Returns the ticket id."""
-    ticket = Ticket.objects.create(
-        kind=Ticket.Kind.HELP, body=_clean_body(body), **_submitter(user_id, email)
-    )
-    return ticket.id
-
-
-def submit_report(
-    body: str, charity_id: int, *, user_id: int | None = None, email: str | None = None
-) -> int:
-    """File a report about one charity (§6.3 Tickets, SRS FR 19). Returns the ticket id.
-
-    The caller has already checked that the charity exists; it is a FK, so a
-    stale id fails here rather than filing a report about nothing.
-    """
-    if charity_id is None:
-        raise TicketError("Choose the charity you are reporting.")
-    ticket = Ticket.objects.create(
-        kind=Ticket.Kind.REPORT,
-        charity_id=charity_id,
-        body=_clean_body(body),
-        **_submitter(user_id, email),
-    )
-    return ticket.id
-```
-
-Both return the new ticket's number and nothing else. No model row crosses the
-door, so a caller cannot accidentally edit a ticket afterwards. The report function
-trusts its caller to have checked that the charity exists, and says why that is
-safe: the charity column is a real reference, so a stale number fails at the
-database instead of quietly filing a report about nothing.
-
-What it buys: every ticket in the table has exactly one way to be answered, and no
-caller can create one without a message.
-
-### 7.4 `apps/support/verification.py` — the six-digit code, and everything that limits it
-
-**This new file is the guest's proof of address: send a code, check a code, and remember a proved address for the rest of the session.**
-
-This is the heart of the change. Before it, nothing existed anywhere for proving an
-address in the support area — accounts has a signup check, but support is not
-allowed to depend on accounts (§6.1), and no account is created here anyway.
-
-The file's own docstring, which is the argument for why this is not a duplicate:
-
-```python
-"""A guest proves they own an email address before filing a ticket (§6.3 Tickets, D-072).
-
-The design asks that a guest's email "must be verified". The flow is the one the
-help and report wireframes draw: type the address, press Verify, type the 6-digit
-code from the email. The pending code lives in the visitor's session, hashed;
-once it matches, the session remembers the address as verified until it ends.
-
-This is support's own check, not the signup code in accounts: §6.1 lets support
-depend on nothing, and the two flows differ (no account is created here).
+This is a plain package, not a tenth Django app: it holds only code that two
+apps need and neither may own.
 """
 ```
 
-The five limits, all in one place (`apps/support/verification.py:28`):
+What that buys: the boundary rule survives, and the queue registration is a single
+line instead of a new app to install, migrate and configure.
+
+---
+
+### 7.2 `common/verification.py` — the shared code, tally and email (new file)
+
+**Six digits, a tally that simultaneous guesses cannot cheat, and one email — the three things signup and the guest pages both need.**
+
+Before this file, each area had its own copy of all three. Signup's copy is at
+`apps/accounts/signup.py` in Yosef's branch; support's copy was at
+`apps/support/verification.py` and is quoted in 7.4. The two copies had already
+drifted: signup counted guesses behind a database lock, support counted them in the
+session. One of those is a real limit and one is a decoration, and nothing said
+which was which until they sat side by side.
+
+The four numbers, with the reasoning that matters:
+
+`common/verification.py:19`
 
 ```python
+CODE_LENGTH = 6
 CODE_LIFETIME_SECONDS = 15 * 60
-MAX_TRIES = 5
+MAX_CODE_TRIES = 5
+
+_TRIES_TIMEOUT = CODE_LIFETIME_SECONDS + 60
+_LIFETIME_MINUTES = CODE_LIFETIME_SECONDS // 60
+```
+
+Fifteen minutes, five tries, six digits. The try count is kept a minute longer than
+the code lives, so a guess arriving just as the code expires does not find the tally
+already gone.
+
+#### `new_code` — one fresh number
+
+**Makes a six-digit number, from a source meant for secrets.**<br>`common/verification.py:32`**
+
+```python
+def new_code() -> str:
+    """A fresh 6-digit code; each code gets its own try count."""
+    return f"{secrets.randbelow(10**CODE_LENGTH):0{CODE_LENGTH}d}"
+```
+
+Before, this was `_new_code()` in `apps/accounts/signup.py`, and support wrote the
+same expression inline:
+
+```python
+# apps/accounts/signup.py:106, before (Yosef's branch)
+def _new_code():
+    return f"{secrets.randbelow(10**CODE_LENGTH):0{CODE_LENGTH}d}"
+
+# apps/support/verification.py:71, before, written out inside start()
+    code = f"{secrets.randbelow(1_000_000):06d}"
+```
+
+Same idea, two spellings, and only one of them would have noticed if the length
+changed. The padding `%06d` is what keeps a number like `42` from arriving as `42`
+instead of `000042`: without it, a short code would be refused as malformed and the
+visitor would be stuck.
+
+#### `spend_try` — the tally, counted where parallel guesses cannot tie
+
+**Adds one to the count of guesses for one code, behind a database lock, and returns the new count.**<br>`common/verification.py:37`**
+
+```python
+def spend_try(key: str) -> int:
+    """Count one attempt against `key`, returning the count including this one.
+
+    PostgreSQL's advisory lock makes simultaneous guesses take turns, so they
+    cannot all read the same old count and stay under the limit (D-079).
+    """
+    store = caches["login"]
+    lock_id = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big", signed=True)
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
+        tries = store.get(key, 0) + 1
+        store.set(key, tries, timeout=_TRIES_TIMEOUT)
+    return tries
+```
+
+Read it in four steps, because every line is load-bearing.
+
+1. `caches["login"]` is the shared scratchpad for anything to do with proving who
+   you are — a separate database table from the one used for traffic limits, so a
+   flood of one kind of count cannot push out the other.
+2. The key is turned into a number so the database can lock on it. Two different
+   codes almost never collide here; if they do, they simply take turns, which costs
+   nothing but a few milliseconds.
+3. `with transaction.atomic(), connection.cursor()` opens one database transaction,
+   and `pg_advisory_xact_lock` waits for anyone else holding the same lock. The
+   lock is released when the transaction ends, so nobody can be left holding it.
+4. The read, the add and the write all happen inside that lock. This is the whole
+   point: a second guess cannot read the old count until the first guess has
+   written the new one.
+
+This is the same idea that already existed in signup (`_spend_try`), moved here so
+support gets it too. Section 7.7 shows signup's before.
+
+#### `exhaust_tries` — a used code stays used
+
+**Pushes a code's count past its limit, so a copy of the visitor's memory cannot offer the same code again.**<br>`common/verification.py:52`**
+
+```python
+def exhaust_tries(key: str) -> None:
+    """Mark the code behind `key` used up, so a copy of the session cannot retry it."""
+    caches["login"].set(key, MAX_CODE_TRIES + 1, _TRIES_TIMEOUT)
+```
+
+Setting the count to six (limit plus one) means every later guess is refused at the
+"too many tries" check, without needing a separate "used" flag. Before this, both
+areas wrote that same line themselves:
+
+```python
+# apps/accounts/signup.py:229, before
+    caches["login"].set(_tries_key(pending), MAX_CODE_TRIES + 1, CODE_LIFETIME_SECONDS + 60)
+```
+
+One expression, in two files, with the timeout written out again in each. Now it is
+one function with a name that says what it is for.
+
+#### `send_verification_code` — one email, three wordings that do not drift
+
+**A queued job that mails the code, told which flow asked for it so the wording fits.**<br>`common/verification.py:58`**
+
+```python
+_PURPOSES = {
+    "signup": "finish signing up",
+    "support": "verify your email for the help or report form",
+}
+
+
+def send_verification_code(email: str, code: str, purpose: str) -> None:
+    """Email a verification code; `purpose` is 'signup' or 'support' (D-079)."""
+    send_mail(
+        subject="Your MaaserMart code",
+        message=(
+            f"Your code is {code}.\n\n"
+            f"Type it on MaaserMart to {_PURPOSES[purpose]}. "
+            f"It works for {_LIFETIME_MINUTES} minutes. "
+            "If you did not ask for it, ignore this email."
+        ),
+        from_email=None,  # DEFAULT_FROM_EMAIL
+        recipient_list=[email],
+    )
+```
+
+One behaviour change a reviewer should notice, because it is the only place the
+visitor sees something new: **signup's email used to put the code in the subject
+line** (`"Your MaaserMart code: 123456"`) and has lost it, so both flows now share
+one subject. Nothing in the tests, the templates or the decision record asked for
+the code in the subject, and a code in a subject line is visible in a phone's
+notification shade and in mail-server logs. Worth a word from the reviewer if they
+would rather keep it.
+
+The `_PURPOSES` dictionary is a small, deliberate choice: an unknown purpose raises
+an error at the moment the email is built, which is a loud failure in a queue job
+rather than a visitor staring at a page that silently mailed nothing.
+
+---
+
+### 7.3 `common/clients.py` — where the request came from (moved, not new)
+
+**Works out the visitor's address, believing the forwarding header only from the site's own front door, and groups the long form of address by the half a household owns.**
+
+This code is not new. It lived in `apps/accounts/ratelimit.py` and was needed by
+signup's limits. Support needs the identical answer for its new per-building caps,
+and support may not import accounts, so it moved here and accounts now borrows it
+back (section 7.9).
+
+**Before**, `apps/accounts/ratelimit.py:35` (Yosef's branch, and still the shape of
+`main`):
+
+```python
+def client_ip(request):
+    """The visitor's IP address.
+
+    Behind Caddy, REMOTE_ADDR is Caddy's own address and the visitor's is the
+    last entry Caddy appended to X-Forwarded-For. The header is believed only
+    when the request comes from a trusted proxy; anyone else could send a fake
+    one to get a fresh bucket on every request.
+    """
+    remote = request.META.get("REMOTE_ADDR", "")
+    if remote not in settings.TRUSTED_PROXY_IPS:
+        return remote
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    last = forwarded.split(",")[-1].strip()
+    try:
+        return str(ipaddress.ip_address(last))
+    except ValueError:
+        return remote
+```
+
+**After**, `common/clients.py:15` and `common/clients.py:27` — the same two
+functions, with the docstrings tightened and the "why" moved into the module header:
+
+```python
+"""Visitor addresses used for rate limits (D-079).
+
+Behind Caddy, REMOTE_ADDR is the proxy and the visitor is the last entry in
+X-Forwarded-For. The header is believed only from a trusted proxy, and an IPv6
+visitor is keyed by their /64 because a household usually owns the whole range.
+"""
+
+import ipaddress
+
+from django.conf import settings
+
+
+def client_ip(request) -> str:
+    remote = request.META.get("REMOTE_ADDR", "")
+    if remote not in settings.TRUSTED_PROXY_IPS:
+        return remote
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    last = forwarded.split(",")[-1].strip()
+    try:
+        return str(ipaddress.ip_address(last))
+    except ValueError:
+        return remote
+
+
+def client_network(request) -> str:
+    ip = client_ip(request)
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if address.version == 6:
+        return str(ipaddress.ip_network(f"{address}/64", strict=False))
+    return ip
+```
+
+Two refusals are baked into those nine lines, and both matter to the new caps:
+
+- **The forwarding header is only believed from the site's own front door.** Anyone
+  can put anything in that header. Believing it from a stranger would let a stranger
+  claim a fresh identity per request and never hit any cap at all.
+- **The long form of address is grouped by its first half (the /64).** One household
+  or one office commonly owns a whole range of them, so counting single addresses
+  there would hand one visitor billions of fresh turns.
+
+---
+
+### 7.4 `apps/support/verification.py` — the guest check, with the tally moved out and two caps added
+
+**The guest's side of the box: send a code, then check the code typed back — now with the tally in the shared scratchpad and a per-building cap on both sends and guesses.**
+
+This file is support's own policy and stays in support: a guest note creates no
+account, and the two flows differ in what happens after a code matches. What moved
+out is the code itself, the email and the tally.
+
+The limits, each with its reasons:
+
+`apps/support/verification.py:39`
+
+```python
+MAX_TRIES = MAX_CODE_TRIES
 # Codes a single address may be sent per hour, whoever asks: stops the form being
 # used to flood someone's inbox from many sessions.
 MAX_SENDS_PER_EMAIL_PER_HOUR = 5
-SEND_WINDOW_SECONDS = 60 * 60
+# Codes one network may cause per hour, across all addresses (D-079). The
+# per-address cap alone can be walked around by trying many different addresses.
+MAX_SENDS_PER_IP_PER_HOUR = 20
+# Code tries one network may spend per hour, across all its codes (D-079). Each
+# code already allows 5 tries, but a network can ask for 20 codes an hour, so
+# without this it could spend 100 guesses an hour here. Generous next to the 5 a
+# careful visitor uses, so a shared address (an office, a school) is not refused.
+MAX_TRIES_PER_NETWORK_PER_HOUR = 30
+# Both limits are hourly buckets in the default cache.
+LIMIT_WINDOW_SECONDS = 60 * 60
 ```
 
-The fingerprint (`apps/support/verification.py:44`):
+The arithmetic in one place, since the code comment says it in a sentence: 20
+codes an hour times 5 guesses each is 100 guesses an hour for one building. The
+cap that closes that is 30 an hour. It is deliberately five times what a careful
+visitor uses (one code, a couple of fumbles), because offices and schools share an
+address and a cap that bites real people gets removed by the next person on
+support duty.
+
+#### The counting helper, shared by the three caps
+
+**Spends one from each bucket, or none of them, and says which limit refused.**<br>`apps/support/verification.py:85`**
+
+**Before** — one bucket only, and it spent before it decided:
 
 ```python
-def _normalise(email: str) -> str:
-    return (email or "").strip().lower()
-
-
-def _digest(email: str, code: str) -> str:
-    """A keyed hash, so a leaked session row does not reveal the code."""
-    message = f"{email}:{code}".encode()
-    return hmac.new(settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()
-```
-
-The signup check and this one both hash; the difference is that this one is keyed
-with the site's secret key, so an attacker who reads a stolen session row cannot
-brute-force the six-digit number offline without also holding the secret. The email
-is part of the fingerprint, so a code sent to one address cannot be confirmed
-against another.
-
-Sending a code (`apps/support/verification.py:58`):
-
-```python
+# apps/support/verification.py:58, before
 def start(session, email: str) -> CheckResult:
     """Email a fresh code to `email` and remember it in the session as pending."""
     email = _normalise(email)
@@ -473,7 +614,53 @@ def start(session, email: str) -> CheckResult:
         sends = 1
     if sends > MAX_SENDS_PER_EMAIL_PER_HOUR:
         return CheckResult(False, "Too many codes were sent to that address. Try again in an hour.")
+```
 
+**After:**
+
+```python
+def _spend(limits) -> str | None:
+    """Spend one from every bucket.
+
+    Returns None when all of them had room, otherwise the message of the first
+    full bucket, and spends nothing: a refused send must not eat the others.
+    Two sends racing can both pass a full check, which the caps can live with;
+    they are spam limits, not the try count (which is locked, D-079).
+    """
+    for key, cap, message in limits:
+        if cache.get(key, 0) >= cap:
+            return message
+    for key, _, _ in limits:
+        cache.add(key, 0, LIMIT_WINDOW_SECONDS)
+        try:
+            cache.incr(key)
+        except ValueError:  # Expired between add and incr: start a fresh window.
+            cache.set(key, 1, LIMIT_WINDOW_SECONDS)
+    return None
+```
+
+Three things changed here and all three are visible in the diff:
+
+1. **Two passes, not one.** With one bucket, spending first and asking later was
+   fine. With two buckets it is not: a visitor who is over their address limit
+   would still have used up one of their building's turns. So the check runs over
+   every bucket first, and nothing is spent unless every bucket has room.
+2. **The message travels with the bucket.** The old version had to work out
+   afterwards which limit had refused — which meant reading the scratchpad twice,
+   and saying "too many codes to that address" when it was really the building.
+3. **The race is admitted, in the comment, and left alone.** Two simultaneous sends
+   can both pass a full check and both spend. That is one extra email in a rare
+   tie, and closing it would mean a lock and a round trip on every guest page view.
+   The guess tally is the one that has to be exact, and it is locked.
+
+#### `start` — send a code
+
+**Mails a fresh code and remembers it in the visitor's session, after spending both send buckets.**<br>`apps/support/verification.py:109`**
+
+**Before** — one cap, no building, the tally started in the session, and the code
+written out inline:
+
+```python
     code = f"{secrets.randbelow(1_000_000):06d}"
     session[PENDING_KEY] = {
         "email": email,
@@ -486,17 +673,71 @@ def start(session, email: str) -> CheckResult:
     return CheckResult(True, f"We sent a 6-digit code to {email}. It works for 15 minutes.")
 ```
 
-Three details worth naming. The counter lives in the shared cache, not the session,
-because the limit has to hold across many browsers — a per-session counter would be
-bypassed by pressing the button in a private window. The `add`-then-`incr` dance is
-there so two visitors sending at the same instant cannot both create a fresh
-window; the `ValueError` case is the counter expiring between the two calls. And
-`session.pop(VERIFIED_KEY, None)` means asking for a code for a *new* address takes
-the previous proof away — the session proves one address at a time, never two.
+**After:**
 
-The random code is `secrets`, not `random`: six digits, uniform, unpredictable.
+```python
+def start(session, email: str, network: str = "") -> CheckResult:
+    """Email a fresh code to `email` and remember it in the session as pending.
 
-Checking a code (`apps/support/verification.py:83`):
+    `network` is the visitor's rate-limit key from `common.clients`; an empty
+    value skips the per-IP cap, for callers with no request (such as unit tests).
+    """
+    email = _normalise(email)
+    limits = [
+        (
+            _send_count_key(email),
+            MAX_SENDS_PER_EMAIL_PER_HOUR,
+            "Too many codes were sent to that address. Try again in an hour.",
+        )
+    ]
+    if network:
+        limits.append(
+            (
+                _ip_count_key(network),
+                MAX_SENDS_PER_IP_PER_HOUR,
+                "Too many codes were sent from this network. Try again in an hour.",
+            )
+        )
+    if refused := _spend(limits):
+        return CheckResult(False, refused)
+
+    code = new_code()
+    session[PENDING_KEY] = {
+        "id": secrets.token_urlsafe(16),
+        "email": email,
+        "digest": _digest(email, code),
+        "expires": time.time() + CODE_LIFETIME_SECONDS,
+    }
+    session.pop(VERIFIED_KEY, None)
+    send_ticket_email_code.delay(email, code)
+    return CheckResult(
+        True,
+        f"We sent a {CODE_LENGTH}-digit code to {email}. "
+        f"It works for {CODE_LIFETIME_SECONDS // 60} minutes.",
+    )
+```
+
+Four changes worth naming:
+
+- **`"id": secrets.token_urlsafe(16)` is new in the session.** It is the random
+  name the tally is filed under. It did not exist before because the tally was in
+  the session; now the session carries only the name, and the number lives in the
+  shared scratchpad under it. A new code gets a new name, which gives it a fresh
+  count of five.
+- **`"tries": 0` is gone.** That single deleted line is the bug from section 4.
+- **The address cap is checked before anything is spent**, so a visitor over their
+  building's limit does not lose one of their address turns.
+- **`network` defaults to empty, and empty skips the building cap.** This is for
+  callers with no request — the unit tests, and any future job — and it is the one
+  place where a cap can be switched off. Section 7.6 shows the view that always
+  passes a real value.
+
+#### `confirm` — check the typed code
+
+**Checks the typed code, spending one turn from the building and one from the code, and marks the address proven on a match.**<br>`apps/support/verification.py:150`**
+
+**Before** — the tally was read, bumped and written back into the session, which is
+the write that parallel requests each performed on their own copy:
 
 ```python
 def confirm(session, code: str) -> CheckResult:
@@ -522,49 +763,103 @@ def confirm(session, code: str) -> CheckResult:
     return CheckResult(True, f"{pending['email']} is verified.")
 ```
 
-The three refusals come before the comparison: no code pending, expired, or tried
-too often. Note that the try counter is incremented *before* the comparison, and the
-session value is reassigned rather than mutated in place — Django only saves a
-session value when it is set again, so a quiet `pending["tries"] += 1` alone would
-never be stored and the five-try limit would never bite. The comparison itself is
-`hmac.compare_digest`, which takes the same time whether the first character
-differs or the last, so the reply speed leaks nothing about the code.
-
-The two small readers (`apps/support/verification.py:106`):
+**After:**
 
 ```python
-def pending_email(session) -> str | None:
-    """The address a code was last sent to, while it is still waiting."""
+def confirm(session, code: str, network: str = "") -> CheckResult:
+    """Check `code` against the pending one; on a match the address is verified.
+
+    `network` is the visitor's rate-limit key, as in `start`. A try refused by
+    that cap does not use up one of the code's own 5, so a shared address is not
+    punished twice.
+    """
     pending = session.get(PENDING_KEY)
-    return pending["email"] if pending else None
+    if not pending:
+        return CheckResult(False, "Ask for a code first.")
+    if time.time() > pending["expires"]:
+        session.pop(PENDING_KEY, None)
+        return CheckResult(False, "That code has expired. Ask for a new one.")
 
+    if network:
+        refused = _spend(
+            [
+                (
+                    _network_try_key(network),
+                    MAX_TRIES_PER_NETWORK_PER_HOUR,
+                    "Too many code tries from this network. Try again in an hour.",
+                )
+            ]
+        )
+        if refused:
+            return CheckResult(False, refused)
 
-def verified_email(session) -> str | None:
-    """The address this session has proved it owns, if any."""
-    return session.get(VERIFIED_KEY)
+    key = _tries_key(pending)
+    tries = spend_try(key)  # Counted under a lock; parallel guesses cannot tie (D-079).
+    if tries > MAX_TRIES:
+        session.pop(PENDING_KEY, None)
+        return CheckResult(False, "Too many wrong codes. Ask for a new one.")
+
+    code = (code or "").strip()
+    if not hmac.compare_digest(pending["digest"], _digest(pending["email"], code)):
+        return CheckResult(False, "That code is not right. Check the email and try again.")
+
+    # A copy of this session elsewhere must not try the same code again.
+    exhaust_tries(key)
+    session.pop(PENDING_KEY, None)
+    session[VERIFIED_KEY] = pending["email"]
+    return CheckResult(True, f"{pending['email']} is verified.")
 ```
 
-What it buys: a guest's proof survives from the help page to the report page and
-back, no account is needed, and the six-digit number itself is never stored
-anywhere on the server.
+The order is the argument, so read the order:
 
-### 7.5 `apps/support/tasks.py` — the queued email that carries the code
+1. **No pending code, no turn spent.** A visitor who never asked for a code cannot
+   burn their building's turns by posting a page of guesses.
+2. **Expired, no turn spent.** Same reasoning; the code is already dead.
+3. **Building cap, before the code's own tally.** A try refused here does not use
+   one of the code's five. Otherwise one busy office would lock out a visitor who
+   had done nothing wrong, which is a support ticket nobody can answer.
+4. **The code's tally, behind the lock.** This is hole one closed. Note that the
+   tally is spent *before* the comparison, so a burst cannot outrun it.
+5. **The comparison is constant-time** (`hmac.compare_digest`), so the time a
+   refusal takes does not tell an attacker how much of the code they got right.
+6. **A match burns the tally** (`exhaust_tries`) and only then clears the pending
+   code. Burning first is what stops a copy of the visitor's memory from trying the
+   same code a second time.
 
-**This new file holds one queued job, which mails the six-digit code and retries three times if the mail server is down.**
+The two remaining lines of note: `pending["tries"]` and the reassignment
+`session[PENDING_KEY] = pending` are both gone, and with them the only writes to the
+session inside this function that mattered to security.
 
-Sending email means waiting on an outside machine. Doing that inside a page request
-means the visitor stares at a spinner while the mail server thinks, so it goes
-through the queue (§4.14 of the design).
+#### The new bucket names
 
-The whole file:
+`apps/support/verification.py:73`
 
 ```python
-"""Emails support sends, queued through Celery (§4.14: email goes out through SES)."""
-
-from celery import shared_task
-from django.core.mail import send_mail
+def _send_count_key(email: str) -> str:
+    return "support:email-code-sends:" + hashlib.sha256(email.encode()).hexdigest()
 
 
+def _ip_count_key(network: str) -> str:
+    return "support:email-code-sends-ip:" + hashlib.sha256(network.encode()).hexdigest()
+
+
+def _network_try_key(network: str) -> str:
+    return "support:code-tries-ip:" + hashlib.sha256(network.encode()).hexdigest()
+```
+
+Addresses are hashed rather than written into the scratchpad, so the table does not
+become a list of everyone who used the help page. The three prefixes keep the three
+counts apart; support's name is in each so they cannot collide with accounts' keys.
+
+---
+
+### 7.5 `apps/support/tasks.py` — the queued email hands off to the shared one
+
+**Support's email job keeps its name and its retry behaviour, and lets the shared job do the writing.**
+
+**Before**, whole file:
+
+```python
 @shared_task(autoretry_for=(OSError,), retry_backoff=True, max_retries=3)
 def send_ticket_email_code(email: str, code: str) -> None:
     """The 6-digit code a guest types to prove the address is theirs (D-072)."""
@@ -572,7 +867,7 @@ def send_ticket_email_code(email: str, code: str) -> None:
         subject="Your MaaserMart code",
         message=(
             f"Your code is {code}.\n\n"
-            "Type it on the MaaserMart help or report page. It works for 15 minutes.\n"
+            "Type it on MaaserMart to the help or report page. It works for 15 minutes.\n"
             "If you did not ask for it, you can ignore this email."
         ),
         from_email=None,
@@ -580,43 +875,41 @@ def send_ticket_email_code(email: str, code: str) -> None:
     )
 ```
 
-`autoretry_for=(OSError,)` with `retry_backoff=True` means a network-level failure
-is retried after a growing pause, three times, without the caller writing retry
-logic. `from_email=None` takes the site's configured sender, so no address is
-hard-coded here.
-
-The last line of the email matters as much as the code: "If you did not ask for it,
-you can ignore this email." A person who receives a code they did not request has
-just learned that somebody typed their address into this form, and the sentence
-tells them it is harmless.
-
-What it buys: the visitor's page returns immediately, and a mailbox that is briefly
-unreachable does not lose the code.
-
-### 7.6 `apps/support/views.py` — the two pages, and the button that says which step you are on
-
-**This empty file becomes the two page handlers; each is one form, and the pressed button's name decides whether the request is "send a code", "check a code", "find a charity" or "send the note".**
-
-Before the change this file was zero bytes. The two pages had to be written from
-nothing, and the interesting decision is how the steps share one form.
-
-Its docstring states the design (`apps/support/views.py:1`):
+**After**, whole file:
 
 ```python
-"""The help and report pages (§6.2, SRS FR 18 and FR 19, D-072).
+"""Emails support sends, queued through Celery (§4.14: email goes out through SES)."""
 
-Both pages are one form posted back to itself. The button pressed names the
-step (`action`): a guest sends a code, then types it, then submits; a signed-in
-user only submits. Each re-render keeps what was typed, so a step never costs
-the visitor their message.
-"""
+from celery import shared_task
+
+from common.verification import send_verification_code
+
+
+@shared_task(autoretry_for=(OSError,), retry_backoff=True, max_retries=3)
+def send_ticket_email_code(email: str, code: str) -> None:
+    """The shared verification-code email, worded for help and report (D-079)."""
+    send_verification_code(email, code, "support")
 ```
 
-One form, posted to the same address, with several buttons. Each button carries a
-different `action` value, so the visitor's page never has to juggle separate forms
-and never loses the paragraph in progress.
+Two things a reviewer should check here, because they are the kind of thing that
+looks like a no-op and is not:
 
-The guest step (`apps/support/views.py:22`):
+- **The job keeps its name.** A test asserts that the queue really discovers
+  `apps.support.tasks.send_ticket_email_code`, and existing callers in
+  `apps/support/verification.py` still say `.delay(email, code)`. Renaming the
+  wrapper would have quietly broken both.
+- **The retry decoration stays on the wrapper.** The shared job has no retry
+  behaviour of its own; when the mail service fails, the error comes back up into
+  this wrapper, which is the thing that waits and tries again. Moving the retry to
+  the shared job would have changed signup's behaviour too (signup never retried).
+
+---
+
+### 7.6 `apps/support/views.py` — one line that says where the request came from
+
+**The page tells the checker which building the visitor is in, once, for both steps.**
+
+**Before**, `apps/support/views.py:23`:
 
 ```python
 def _guest_step(request: HttpRequest, action: str) -> tuple[str | None, str | None]:
@@ -633,552 +926,449 @@ def _guest_step(request: HttpRequest, action: str) -> tuple[str | None, str | No
     return (result.message, None) if result.ok else (None, result.message)
 ```
 
-The address is checked by Django's own validator before anything is mailed, so a
-typo like `nope` is refused on the page rather than bounced by the mail server.
-Nothing is sent on a refusal, which the tests pin down.
-
-Who is filing (`apps/support/views.py:36`):
+**After:**
 
 ```python
-def _submitter(request: HttpRequest) -> dict:
-    """Who files the ticket: the account, or the guest's verified address."""
-    if request.user.is_authenticated:
-        return {"user_id": request.user.id}
-    email = verification.verified_email(request.session)
-    if not email:
-        raise TicketError("Verify your email address first.")
-    return {"email": email}
+def _guest_step(request: HttpRequest, action: str) -> tuple[str | None, str | None]:
+    """Run a guest's send-code or verify step. Returns (notice, error)."""
+    network = client_network(request)
+    if action == "send_code":
+        email = request.POST.get("email", "").strip()
+        try:
+            validate_email(email)
+        except ValidationError:
+            return None, "Enter a valid email address."
+        result = verification.start(request.session, email, network)
+    else:
+        result = verification.confirm(request.session, request.POST.get("code", ""), network)
+    return (result.message, None) if result.ok else (None, result.message)
 ```
 
-The signed-in check comes first, so a member is never asked to prove the address
-their account already holds. For a guest, the address comes from the session — never
-from the posted form — so a visitor cannot type one address, verify it, and then
-have the ticket claim a different one.
-
-What each page is handed (`apps/support/views.py:46`):
-
-```python
-def _context(request: HttpRequest, **extra) -> dict:
-    guest = not request.user.is_authenticated
-    return {
-        "guest": guest,
-        "verified_email": verification.verified_email(request.session) if guest else None,
-        "pending_email": verification.pending_email(request.session) if guest else None,
-        "body": request.POST.get("body", ""),
-        "max_body_length": MAX_BODY_LENGTH,
-        **extra,
-    }
-```
-
-`"body": request.POST.get("body", "")` is the line that keeps the visitor's words.
-Every step re-renders with whatever was in the box. The length limit is passed to
-the page so the textarea carries the same `maxlength` as the rule in `services.py`,
-and the two cannot drift apart.
-
-The help page (`apps/support/views.py:58`):
-
-```python
-def help_page(request: HttpRequest) -> HttpResponse:
-    """Ask the site's admins for help (FR 18)."""
-    notice = error = None
-    if request.method == "POST":
-        action = request.POST.get("action", "submit")
-        if action in ("send_code", "verify") and not request.user.is_authenticated:
-            notice, error = _guest_step(request, action)
-        else:
-            try:
-                submit_help(request.POST.get("body", ""), **_submitter(request))
-            except TicketError as exc:
-                error = str(exc)
-            else:
-                return render(request, "support/sent.html", {"kind": "help"})
-    return render(request, "support/help.html", _context(request, notice=notice, error=error))
-```
-
-The `and not request.user.is_authenticated` is not decoration: without it, a member
-could post a "send a code" step and the site would mail a code for an address that
-member does not own. A test covers exactly that.
-
-The report page (`apps/support/views.py:75`):
-
-```python
-def report_page(request: HttpRequest) -> HttpResponse:
-    """Report a charity to the site's admins (FR 19).
-
-    `?charity=<id>` (the charity page's "Report this charity" link) arrives with
-    the charity chosen; otherwise the visitor searches by name and picks one.
-    """
-    data = request.POST if request.method == "POST" else request.GET
-    charity = get_charity_choice(data.get("charity"))
-    query = data.get("q", "").strip()
-    notice = error = None
-    if request.method == "POST":
-        action = request.POST.get("action", "submit")
-        if action == "search":
-            charity = None
-        elif action in ("send_code", "verify") and not request.user.is_authenticated:
-            notice, error = _guest_step(request, action)
-        elif charity is None:
-            error = "Choose the charity you are reporting."
-        else:
-            try:
-                submit_report(request.POST.get("body", ""), charity.id, **_submitter(request))
-            except TicketError as exc:
-                error = str(exc)
-            else:
-                return render(request, "support/sent.html", {"kind": "report", "charity": charity})
-    matches = find_charities_by_name(query) if query and charity is None else ()
-    return render(
-        request,
-        "support/report.html",
-        _context(
-            request,
-            notice=notice,
-            error=error,
-            charity=charity,
-            query=query,
-            matches=matches,
-        ),
-    )
-```
-
-Reading it in order: the charity comes from wherever the values are — the query
-string on a first visit, the form on a later step — so the link from a charity page
-and the pick list share one code path. Pressing **Choose another** sets the action
-to `search`, which clears the choice and brings the search box back. The search
-itself only runs when there is still no charity, because searching while one is
-chosen would throw away the choice.
-
-What it buys: one visitor can report a charity in four clicks from that charity's
-own page, and a guest can do it without ever creating an account.
-
-### 7.7 `apps/support/urls.py` and `config/urls.py` — the two addresses exist, and the top bar stops lying
-
-**Support's address list goes from empty to the two pages, and the site's root address list starts including it.**
-
-Before the change `apps/support/urls.py` was an empty list with a suppressed unused
-import, and `config/urls.py` did not include it. That empty list is why the Help and
-Report links in the top bar were dead: their addresses could not be reversed.
-
-Before (`apps/support/urls.py:1`):
-
-```python
-from django.urls import path  # noqa: F401
-
-app_name = "support"
-
-urlpatterns = []
-```
-
-After (`apps/support/urls.py:1`):
-
-```python
-"""Support's pages under /support/ (D-026)."""
-
-from django.urls import path
-
-from . import views
-
-app_name = "support"
-
-urlpatterns = [
-    path("help/", views.help_page, name="help"),
-    path("report/", views.report_page, name="report"),
-]
-```
-
-And one line in the root list (`config/urls.py:11`):
-
-```python
-    path("charity/", include("apps.charities.urls")),
-    path("support/", include("apps.support.urls")),
-    path("django-admin/", admin.site.urls),
-```
-
-What it buys: `/support/help/` and `/support/report/` exist, and the navigation
-links that pointed at them now go somewhere.
-
-### 7.8 `apps/charities/services.py` — the charity area's new door for other areas
-
-**Two read-only lookups are added for other areas: find charities whose name contains a word, and fetch one charity's number and name.**
-
-Before this change, charities' services could list a page of charities for the
-listing page and fetch one for the detail page, and that was all. There was no small
-lookup for another area that just needs "which charities match this name".
-
-The new block, with the comment that justifies its existence (`apps/charities/services.py:284`):
-
-```python
-# --- Lookups for other apps ---------------------------------------------------
-# Small reads other apps need without a whole listing page: support's report form
-# picks a charity by name (D-072). They return `CharityChoice`, never a model row.
-
-
-@dataclass(frozen=True)
-class CharityChoice:
-    """A charity as a pick list shows it: its id and its name."""
-
-    id: int
-    name: str
-
-
-CHARITY_LOOKUP_LIMIT = 10
-
-
-def find_charities_by_name(
-    term: str, limit: int = CHARITY_LOOKUP_LIMIT
-) -> tuple[CharityChoice, ...]:
-    """Charities whose name contains `term`, case-insensitively, A to Z.
-
-    An empty or blank term matches nothing, so a pick list never dumps the table.
-    """
-    term = (term or "").strip()
-    if not term:
-        return ()
-    limit = max(1, min(limit, CHARITY_LOOKUP_LIMIT))
-    rows = Charity.objects.filter(name__icontains=term).only("id", "name").order_by("name", "id")
-    return tuple(CharityChoice(id=row.id, name=row.name) for row in rows[:limit])
-
-
-def get_charity_choice(charity_id) -> CharityChoice | None:
-    """One charity's id and name, or None when no row has that id."""
-    try:
-        charity_id = int(charity_id)
-    except (TypeError, ValueError):
-        return None
-    row = Charity.objects.filter(pk=charity_id).only("id", "name").first()
-    return None if row is None else CharityChoice(id=row.id, name=row.name)
-```
-
-Four small protections, each earning its line. A blank search returns nothing, so
-opening the report page does not print the whole charity table. The limit is capped
-at ten from above *and* at one from below, so a caller cannot ask for a thousand
-rows, and cannot ask for zero. `.only("id", "name")` fetches two columns instead of
-the whole record — the object that leaves is a frozen charity choice anyway, so
-pulling descriptions and images would be waste. And `get_charity_choice` accepts
-anything and answers `None` rather than raising, because its argument comes from a
-URL a visitor can type freely.
-
-`CharityChoice` being frozen and made of two plain values is what keeps the app
-boundary honest: support receives a name and a number, not a charity record it could
-then modify.
-
-What it buys: the report form can name a charity without support knowing anything
-about how charities are stored — and the charity page's link can point at one by
-number.
-
-### 7.9 The five templates — what the visitor actually sees
-
-**Five new templates: the help page, the report page, a shared "your email" block, a shared two-line message block, and the thank-you page.**
-
-Before this change the support area had no templates at all.
-
-The email block is included by both pages, so the guest steps are written once
-(`apps/support/templates/support/_guest_email.html:1`):
-
-```html
-{# A guest proves the address before the form will submit (§6.3 Tickets, D-072). #}
-<fieldset class="ticket-form__email">
-  <legend>Your email</legend>
-  {% if verified_email %}
-    <p class="ticket-form__verified">Replies go to <strong>{{ verified_email }}</strong> (verified).</p>
-  {% else %}
-    <label for="ticket-email">Email address</label>
-    <div class="ticket-form__row">
-      <input id="ticket-email" name="email" type="email" autocomplete="email"
-             value="{{ pending_email|default:'' }}">
-      <button class="button button--secondary" type="submit" name="action" value="send_code"
-              formnovalidate>{% if pending_email %}Send a new code{% else %}Verify{% endif %}</button>
-    </div>
-    {% if pending_email %}
-      <label for="ticket-code">6-digit code</label>
-      <div class="ticket-form__row">
-        <input id="ticket-code" name="code" inputmode="numeric" autocomplete="one-time-code"
-               maxlength="6" pattern="[0-9]{6}">
-        <button class="button button--secondary" type="submit" name="action" value="verify"
-                formnovalidate>Check code</button>
-      </div>
-    {% endif %}
-  {% endif %}
-</fieldset>
-```
-
-The code box only appears once a code has been sent (`{% if pending_email %}`), so
-the page asks for one thing at a time. `formnovalidate` on the two step buttons lets
-a visitor press Verify or Check code while the message box is still empty — the
-message is required only when the note itself is sent. `inputmode="numeric"` brings
-up a number pad on a phone, and `autocomplete="one-time-code"` lets the phone offer
-the digits it just received.
-
-The two-line message block (`apps/support/templates/support/_messages.html:1`):
-
-```html
-{% if notice %}<p class="ticket-form__notice" role="status">{{ notice }}</p>{% endif %}
-{% if error %}<p class="ticket-form__error" role="alert">{{ error }}</p>{% endif %}
-```
-
-`role="status"` and `role="alert"` are how a screen reader is told that something
-appeared on the page. A visitor who cannot see the page still hears the sentence.
-
-The help page (`apps/support/templates/support/help.html:1`) is the whole page in
-twenty lines:
-
-```html
-{% extends "base.html" %}
-
-{% block title %}Help &middot; MaaserMart{% endblock %}
-
-{% block content %}
-  <section class="ticket-page">
-    <h1>Help</h1>
-    <p>Ask a question about MaaserMart and an admin will email you an answer.</p>
-
-    <form class="ticket-form" method="post" action="{% url 'support:help' %}">
-      {% csrf_token %}
-      {% include "support/_messages.html" %}
-      {% if guest %}{% include "support/_guest_email.html" %}{% endif %}
-
-      <label for="ticket-body">How can we help?</label>
-      <textarea id="ticket-body" name="body" rows="8" maxlength="{{ max_body_length }}">{{ body }}</textarea>
-
-      <button class="button" type="submit" name="action" value="submit"
-              {% if guest and not verified_email %}disabled{% endif %}>Send</button>
-    </form>
-  </section>
-{% endblock %}
-```
-
-Two lines carry the behaviour. `{% if guest %}` decides whether the email block is
-on the page at all, so a member sees one box and one button. And `disabled` on Send
-while a guest is unverified makes the site's rule visible: you can see that sending
-is possible, and you can see what is holding it. The `{% csrf_token %}` is the
-standard guard that stops another website from posting this form on a visitor's
-behalf.
-
-The report page (`apps/support/templates/support/report.html:1`) adds the charity
-step:
-
-```html
-      <fieldset class="ticket-form__charity">
-        <legend>Charity</legend>
-        {% if charity %}
-          <input type="hidden" name="charity" value="{{ charity.id }}">
-          <p class="ticket-form__chosen">
-            Reporting <a href="{% url 'charities:detail' charity.id %}">{{ charity.name }}</a>
-            <button class="button button--link" type="submit" name="action" value="search"
-                    formnovalidate>Choose another</button>
-          </p>
-        {% else %}
-          <label for="ticket-q">Charity name</label>
-          <div class="ticket-form__row">
-            <input id="ticket-q" name="q" type="search" value="{{ query }}">
-            <button class="button button--secondary" type="submit" name="action" value="search"
-                    formnovalidate>Find</button>
-          </div>
-          {% if query %}
-            {% if matches %}
-              <ul class="ticket-form__matches">
-                {% for match in matches %}
-                  <li>
-                    <label><input type="radio" name="charity" value="{{ match.id }}"> {{ match.name }}</label>
-                  </li>
-                {% endfor %}
-              </ul>
-            {% else %}
-              <p>No charity matches &ldquo;{{ query }}&rdquo;.</p>
-            {% endif %}
-          {% endif %}
-        {% endif %}
-      </fieldset>
-```
-
-Once a charity is chosen, its number rides in a hidden field, so every later step
-(the code, then the message) still knows which charity is being reported without
-the visitor re-picking it. The name is shown as a link to the charity's page, so the
-visitor can double-check they picked the right one. And a search that finds nothing
-says so, instead of showing an empty list with no explanation.
-
-The thank-you page (`apps/support/templates/support/sent.html:1`) is one page for
-both kinds, branching on `kind`:
-
-```html
-    <h1>{% if kind == "report" %}Report sent{% else %}Message sent{% endif %}</h1>
-    {% if kind == "report" %}
-      <p>Thank you. An admin will look into {{ charity.name }} and email you.</p>
-      <p><a href="{% url 'charities:detail' charity.id %}">Back to {{ charity.name }}</a></p>
-    {% else %}
-      <p>Thank you. An admin will email you an answer.</p>
-      <p><a href="{% url 'charities:listing' %}">Back to the charities</a></p>
-    {% endif %}
-```
-
-It names the charity back to the reporter, which doubles as a last chance to
-notice a wrong pick, and offers a link back to whatever page makes sense for the
-kind of note.
-
-What it buys: a visitor can leave either page knowing exactly what happens next —
-an email, from a person.
-
-### 7.10 `apps/charities/templates/charities/detail.html` — one link at the bottom of each charity page
-
-**Five lines are added to the charity page: a "Report this charity" link that arrives at the report form with the charity already chosen.**
-
-Before this change, a visitor who spotted a wrong phone number on a charity's page
-had no way to say so from that page — they had to find the top bar, open Report, and
-then search for the charity they were already looking at.
-
-Before (`apps/charities/templates/charities/detail.html:124`):
-
-```html
-      <p><a href="{% url 'charities:listing' %}">Back to all charities</a></p>
-    </footer>
-  </article>
-{% endblock %}
-```
-
-After (`apps/charities/templates/charities/detail.html:127`):
-
-```html
-      <p><a href="{% url 'charities:listing' %}">Back to all charities</a></p>
-    </footer>
-
-    {# FR 19: the report arrives with this charity already chosen (D-072). #}
-    <p class="charity-page__report">
-      <a href="{% url 'support:report' %}?charity={{ charity.id }}">Report this charity</a>
-    </p>
-  </article>
-{% endblock %}
-```
-
-The link carries the charity's number in the address (`?charity=7`), which is what
-`report_page` reads first. What it buys: reporting the page you are looking at takes
-one click instead of a search.
-
-### 7.11 `static/css/site.css` — the buttons and notices for the two new pages
-
-**Ninety-one lines of styling are added: the page width, the stacked form, the two kinds of button, and the notice and error bars.**
-
-Before this change the stylesheet had no rules for any of it, so the new pages would
-have used the browser's default look.
-
-The two message bars (`static/css/site.css:789`):
-
-```css
-.ticket-form__notice {
-  background: #eef4fb;
-  border-left: 4px solid var(--brand-blue);
-  margin: 0;
-  padding: 0.5rem 0.75rem;
-}
-
-.ticket-form__error {
-  background: #fdeeee;
-  border-left: 4px solid #b3261e;
-  color: #8c1d18;
-  margin: 0;
-  padding: 0.5rem 0.75rem;
-}
-```
-
-Blue bar for "here is what just happened", red bar for "that did not work". The two
-never appear at once, and the colour is the second signal after the words
-themselves.
-
-The disabled button (`static/css/site.css:822`):
-
-```css
-.button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-```
-
-What it buys: the Send button a guest cannot press yet looks like a button that
-cannot be pressed, rather than looking broken.
-
-### 7.12 `tests/unit/test_prod_settings.py` — the first real queue job changes an old test
-
-**One test is renamed and rewritten: it used to prove that no app had a queued job, and now proves the opposite.**
-
-Before the change, the site had no background jobs at all, and a test pinned that
-fact so a misconfigured queue would be noticed. This pull request adds the first
-job, so the test had to change its claim.
-
-Before (`tests/unit/test_prod_settings.py:140`):
-
-```python
-def test_the_celery_app_is_configured_and_discovers_no_tasks_yet():
-    """`config/__init__.py` imports this app, so a bad name breaks every command."""
-    from config.celery import app
-    ...
-    assert app.conf.task_always_eager is True
-    # No app defines a task yet; the audit's M7 list is where the first one lands.
-    assert not [name for name in app.tasks if not name.startswith("celery.")]
-```
-
-After (`tests/unit/test_prod_settings.py:140`):
-
-```python
-def test_the_celery_app_is_configured_and_discovers_the_apps_tasks():
-    """`config/__init__.py` imports this app, so a bad name breaks every command."""
-    from config.celery import app
-    ...
-    assert app.conf.task_always_eager is True
-    # Autodiscovery finds each app's tasks.py; support's email code is the first (D-072).
-    app.loader.import_default_modules()
-    assert "apps.support.tasks.send_ticket_email_code" in app.tasks
-```
-
-The `...` in both boxes stands for three unchanged assertions in the middle of the
-test — the queue address, and the two settings the test file builds to make the suite
-run without a real queue. They are identical before and after.
-
-The old assertion was "the list of jobs is empty". The new one names the job, so the
-test now fails if the module is renamed or stops being discovered — a stronger
-claim than "not zero".
-
-What it buys: a renamed task file is caught by the test suite instead of by a guest
-who never receives a code.
+Worked out once, at the top, so the two steps can not disagree about which building
+the request came from. Both pages — help and report — go through this function, so
+both get the caps. A signed-in user never reaches it (the caller checks), which is
+why the caps cannot be spent by people who do not need a code at all.
 
 ---
 
-## 8. The tests
+### 7.7 `apps/accounts/signup.py` — signup keeps its own limits and borrows the shared parts
 
-The new file is `tests/unit/test_support_tickets.py` (44 collected tests). Read the
-names as sentences, grouped by what they prove.
+**Signup loses its private copy of the code, the tally and the "be used up" line, and keeps every limit it chose for itself.**
 
-**The note itself** — `test_help_from_a_user` (a member's ticket points at the
-account, with no separate address), `test_help_from_a_guest_lowercases_the_address`,
-`test_report_names_the_charity`, `test_refuses_an_empty_or_huge_body` (four cases:
-empty, spaces, missing, 5,001 characters — and no ticket is created in any of them),
-`test_needs_exactly_one_submitter` (neither, and both), `test_report_needs_a_charity`.
+Signup is the second feature that verifies an email address. It already had the
+good version of the tally — behind the database lock — which is why the shared part
+is shaped the way it is. What it did not have was one place to keep it.
 
-**Finding a charity** — `test_find_by_name_is_case_insensitive_and_sorted` (searching
-"o" returns Bikur Cholim, Hatzolah, Zion Fund, so both the matching and the A-to-Z
-order are pinned), `test_blank_term_matches_nothing`, `test_limit_is_capped` (asking
-for 500 gets 10), `test_unknown_id_is_none` (four kinds of junk: missing, empty,
-text, a number that does not exist), `test_known_id`.
+**Before**, three definitions in one file (Yosef's branch, `apps/accounts/signup.py`):
 
-**The six-digit code** — `test_code_is_emailed_and_confirms` walks the whole path;
-`test_the_session_never_holds_the_code` is the important one, asserting the code does
-not appear anywhere in the stored session; `test_wrong_code`, `test_no_pending_code`,
-`test_too_many_tries_drops_the_code`, `test_expired_code` (time is moved forward past
-the fifteen minutes), `test_sends_per_address_are_capped` (five go out, the sixth is
-refused, and only five emails exist), `test_a_new_code_unverifies`.
+```python
+CODE_LENGTH = 6
+CODE_LIFETIME_SECONDS = 15 * 60
+MAX_CODE_TRIES = 5
+```
 
-**The help page** — `test_guest_sees_the_email_step_and_a_disabled_send`,
-`test_guest_flow_files_a_ticket`, `test_guest_cannot_submit_unverified`,
-`test_bad_email_is_refused` (and no email is sent), `test_typed_message_survives_a_step`
-(the "Keep me" paragraph is still in the box after the code step),
-`test_wrong_code_shows_an_error`, `test_signed_in_user_skips_the_email_step`,
-`test_signed_in_user_cannot_post_a_code_step`, `test_empty_body_shows_an_error`.
+```python
+def _new_code():
+    return f"{secrets.randbelow(10**CODE_LENGTH):0{CODE_LENGTH}d}"
+```
 
-**The report page** — `test_charity_page_links_to_the_report` (the link goes to the
-right address with the right number), `test_link_arrives_with_the_charity_chosen`,
-`test_search_lists_matches` (and the non-matching charity's name is *absent*, so the
-search really filters), `test_search_with_no_match`, `test_choose_another_clears_the_choice`,
-`test_guest_report_is_filed`, `test_report_without_a_charity_is_refused`,
-`test_nav_shows_help_and_report` (the top bar links are no longer dead).
+```python
+def _spend_try(pending):
+    """Count one code try for this code. Returns the count, this try included.
 
-No test was deleted. One was renamed and given a sharper claim, and that is quoted in
-section 7.12.
+    The count lives in the "login" cache, not the session. Django saves the whole
+    session when a request ends, so guesses sent in parallel would each read 0 and
+    write back 1. A PostgreSQL lock on the code's id makes concurrent tries take
+    turns, so every try is counted.
+    """
+    store = caches["login"]
+    key = _tries_key(pending)
+    lock_id = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big", signed=True)
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
+        tries = store.get(key, 0) + 1
+        store.set(key, tries, timeout=CODE_LIFETIME_SECONDS + 60)
+    return tries
+```
+
+That comment is the honest history of hole one: signup's author had already found
+the session-tally problem inside signup, written it down, and fixed it there.
+Support's copy was written separately and kept the weak version. The lesson is the
+whole reason `common` exists — one copy cannot drift from itself.
+
+**After**, the import line and the three replacements:
+
+`apps/accounts/signup.py:28`
+
+```python
+from common.verification import (
+    CODE_LIFETIME_SECONDS,
+    MAX_CODE_TRIES,
+    exhaust_tries,
+    new_code,
+    spend_try,
+)
+```
+
+`apps/accounts/signup.py:132` — one call instead of a local `_new_code`:
+
+```python
+def _save_and_send(request, pending):
+    """Give the signup a fresh code, save it in the session, then email the code."""
+    # A new id gives the new code its own try count, starting at zero.
+    pending.update(id=secrets.token_urlsafe(16), code=new_code(), sent_at=_now())
+    request.session[SESSION_KEY] = pending
+    enqueue_signup_code(pending["email"], pending["code"])
+```
+
+`apps/accounts/signup.py:199` — the tally function is now two lines, and the long
+comment lives with the code it describes:
+
+```python
+def _spend_try(pending):
+    """Count one code try for this code, with the shared atomic counter (D-079)."""
+    return spend_try(_tries_key(pending))
+```
+
+`apps/accounts/signup.py:229` — the "be used up" line becomes the shared function:
+
+```python
+    # Used up: a copy of this session elsewhere can't try the code again.
+    exhaust_tries(_tries_key(pending))
+```
+
+What did **not** change in signup, and a reviewer should confirm it:
+
+- The five-signups-an-hour-per-building limit, the three-emails-an-hour-per-inbox
+  limit (aliases of one Gmail inbox counted as one), the ten-guesses-then-one-a-minute
+  building limit, and the order the checks run in. Those are signup's own policy and
+  stayed put.
+- `_tries_key` stays local: signup files its tally under `signup:tries:<id>` and
+  support under `support:tries:<id>`, so one flow can never spend another's count.
+
+---
+
+### 7.8 `apps/accounts/tasks.py` — same hand-off as support
+
+**Signup's email job keeps its name and drops its own copy of the message.**
+
+**Before**, whole file:
+
+```python
+@shared_task
+def send_signup_code(email, code):
+    send_mail(
+        subject=f"Your MaaserMart code: {code}",
+        message=(
+            f"Your MaaserMart signup code is {code}.\n\n"
+            "It works for 15 minutes. If you didn't sign up, ignore this email."
+        ),
+        from_email=None,  # DEFAULT_FROM_EMAIL
+        recipient_list=[email],
+    )
+```
+
+**After**, whole file:
+
+```python
+"""Emails accounts sends, through Celery (§4.14)."""
+
+from celery import shared_task
+
+from common.verification import send_verification_code
+
+
+@shared_task
+def send_signup_code(email, code):
+    """The shared verification-code email, worded for signup (D-079)."""
+    send_verification_code(email, code, "signup")
+```
+
+The subject line is the visible loss: `Your MaaserMart code: 123456` becomes
+`Your MaaserMart code`. See section 7.2 for why that is worth a decision rather than
+a shrug.
+
+Note the retry decoration is **absent, on purpose**: signup never retried a failed
+email, and it still does not. Support's wrapper is the one with retries. Keeping the
+difference visible in two small files is better than one shared job with an argument
+that says "retry, but only for support".
+
+---
+
+### 7.9 `apps/accounts/ratelimit.py` — the address reader is borrowed back
+
+**Accounts stops owning the address parsing and imports it from the shared folder, so existing imports keep working.**
+
+**Before**, `apps/accounts/ratelimit.py:14` — the module imported `ipaddress` and
+`settings`, and defined both readers itself (quoted in full in section 7.3).
+
+**After**, the whole module head:
+
+```python
+"""Per-client rate limiting with a token bucket (D-YOSEF-accounts-login).
+
+A bucket holds `capacity` tokens and gains one every `refill_seconds`. Each
+request spends one; with none left the request is refused. Buckets live in the
+shared cache (D-YOSEF-shared-cache), so every Gunicorn worker sees the same count.
+The visitor's address comes from `common.clients`, shared with support (D-079).
+"""
+
+import hashlib
+import time
+
+from django.core.cache import cache
+
+from common.clients import client_ip, client_network
+
+__all__ = ["client_ip", "client_network", "take_token"]
+```
+
+Three deliberate details:
+
+- **`client_ip` is re-exported, not deleted.** `apps/accounts/login.py` and
+  `apps/accounts/signup.py` import `client_network` from this module, and the
+  rate-limit tests import both names from here. Nothing at the call sites moved.
+- **`__all__` says what the module offers**, so a reader knows the two borrowed
+  names are part of the deal and not leftovers.
+- **`take_token` and `_now` stay.** They are the token-bucket limiter, used only by
+  accounts. Moving them was not needed, and the tests patch `_now` in this module
+  to fake the clock — a move would have quietly defeated those patches.
+
+---
+
+### 7.10 `apps/accounts/views.py` and the verify page — one number, read not retyped
+
+**The signup verify page is told the code length and the lifetime from the shared constants instead of three numbers typed by hand.**
+
+**Before**, `apps/accounts/views.py:120` — and this is also the line that broke when
+the constants moved:
+
+```python
+        "code_length": signup.CODE_LENGTH,
+        "max_tries": signup.MAX_CODE_TRIES,
+```
+
+**After:**
+
+```python
+    context = {
+        "email": signup.masked_email(pending["email"]),
+        "next": pending["next"],
+        "error": error,
+        "notice": notice,
+        "tries_left": signup.tries_left(request),
+        "code_length": CODE_LENGTH,
+        "code_lifetime_minutes": CODE_LIFETIME_SECONDS // 60,
+        "max_tries": MAX_CODE_TRIES,
+    }
+```
+
+with `from common.verification import CODE_LENGTH, CODE_LIFETIME_SECONDS, MAX_CODE_TRIES`
+at the top of the file (`apps/accounts/views.py:8`).
+
+**And the template**, `templates/accounts/signup_verify.html:6`. Before, the
+minutes were typed out by hand:
+
+```html
+  <p class="empty">We sent a {{ code_length }}-digit code to <strong>{{ email }}</strong>. It works for 15 minutes.</p>
+```
+
+After:
+
+```html
+  <p class="empty">We sent a {{ code_length }}-digit code to <strong>{{ email }}</strong>. It works for {{ code_lifetime_minutes }} minutes.</p>
+```
+
+Small, and worth naming for one reason: `signup.CODE_LENGTH` stopped existing the
+moment the constants moved. This is the sort of break that only the test suite
+catches — sixteen tests went red until this line was pointed at the new home — and
+it is why the reading order puts the shared file first.
+
+---
+
+### 7.11 `config/celery.py` — the queue has to be told the new job exists
+
+**One import line, because automatic job discovery only looks inside the site's own areas, and the shared email job is not in one.**
+
+**Before**, the whole file — five lines, and no knowledge that a shared job
+exists:
+
+```python
+import os
+
+from celery import Celery
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.prod")
+
+app = Celery("maasermart")
+app.config_from_object("django.conf:settings", namespace="CELERY")
+app.autodiscover_tasks()
+```
+
+**After**, the whole file:
+
+```python
+import os
+
+from celery import Celery
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.prod")
+
+app = Celery("maasermart")
+app.config_from_object("django.conf:settings", namespace="CELERY")
+# The shared verification task lives outside the apps (D-079), so autodiscovery
+# cannot find it; importing it registers it with this Celery app.
+import common.verification  # noqa: E402, F401
+
+app.autodiscover_tasks()
+```
+
+A reviewer should know why the import sits below the app is built and carries a
+`noqa`: the queue is constructed first, and importing a task before the queue exists
+would be the wrong order. The two `noqa` codes (F401 "imported and unused", E402
+"import not at the top") are the honest record that this line looks unused and out
+of place and is neither. A test pins the result: the job named
+`apps.support.tasks.send_ticket_email_code` must appear in the queue's list of known
+jobs.
+
+---
+
+### 7.12 `docs/DECISIONS.md` — D-079, the decision itself
+
+**The house rule that says where shared code lives, and why the two caps are the numbers they are.**
+
+This project records decisions that fill a gap or bend a rule in the design
+document. The relevant part of the new entry, quoted:
+
+`docs/DECISIONS.md:826`
+
+```markdown
+## D-079: Verification codes and visitor addresses are shared from `common`, outside the apps
+- Date: 2026-11-26
+- Status: Active
+- Design doc ref: §6.1, §6.2.2, §6.3, §8.4; picks up D-072 and D-YOSEF-member-signup
+- Decision:
+  - `common/` is a plain package, not a tenth Django app. It owns the parts of email
+    verification that signup and guest support both need and neither may own under D-006 …
+  - `config/celery.py` imports `common.verification` explicitly; autodiscovery only
+    looks inside installed apps.
+  - A guest's code tries are counted in the `login` cache under a random id per code,
+    behind a PostgreSQL advisory lock, not in the session. Session counters let
+    parallel guesses each read the same old value (issue #45).
+  - Code emails stay capped at 5 per address per hour and are also capped at 20 per
+    client network per hour (issue #33). …
+  - Guest code tries are capped at 30 per client network per hour … A try refused by
+    this cap does not use up one of the code's own 5. Signup keeps its separate bucket
+    (10 tries at once, then one a minute).
+```
+
+Two GitHub issues are named in it: **#45**, "Guest code tries can be bypassed with
+parallel requests", and **#33**, "Guest verification codes have no per-IP send
+limit". Those are the two holes from section 4.
+
+---
+
+## 8. What else rides in this branch, and is not this document
+
+**One branch, two features: this one, and Yosef's member signup, which is still an open pull request of its own.**
+
+A reviewer opening the pull request will see far more files than the fifteen this
+document walks through. That is deliberate and worth understanding before reviewing
+anything.
+
+The shared helper exists **because signup already had this code**. There is no way to
+demonstrate "two areas had the same code, now they share one" without both copies in
+the same branch. So the branch merges `accounts/signup` (pull request #16, Yosef's,
+still open) and builds on top of it.
+
+What that means in numbers, and what to do about it:
+
+| what | how many | where to review it |
+|---|---|---|
+| my commits (D-079 and the two fixes) | 6 | this document |
+| Yosef's signup work, genuinely new | ~10 | pull request #16 |
+| replays of commits already in `main` | ~28 | nowhere — they are already merged, under other commit names |
+| files changed by the whole branch | 30 | 15 here, 15 in #16 |
+
+The 28 replays are worth a sentence, because they look alarming in a commit list and
+are not: `main` merged those branches with merge commits, and later branches were
+built on top of them, so old commits appear twice under two names. `git cherry` is
+the tool that shows which is which.
+
+**`apps/accounts/services.py`** is the one file where this change touches something
+of Yosef's and changes nothing: one blank line moved, no behaviour. Its new
+functions — `submit_member_signup` and `enqueue_signup_code` — belong to #16.
+
+So: review the six commits here against this document, and send anything about
+signup's own behaviour to #16. If #16 merges first and `main` is merged back into
+this branch, the review shrinks to exactly the fifteen files quoted below.
+
+---
+
+## 9. Where the rest of the help and report feature lives
+
+The help and report pages were reviewed and merged as PR #28, and their walkthrough
+is still accurate for everything this change did not touch. Rather than quote 900
+lines of unchanged code again, here is the map — one line per file, so a reviewer
+who wants the whole picture knows where to look.
+
+| file (already in `main`) | what it does, in one line |
+|---|---|
+| `apps/support/migrations/0002_ticket_email_response.py` | gives the note table an address, an answer and a "when answered" |
+| `apps/support/models.py` | the note: kind, charity, guest address, body, status, admin's answer |
+| `apps/support/services.py` | the only way to file a note, and who is allowed to |
+| `apps/support/urls.py`, `config/urls.py` | the two addresses exist under `/support/` |
+| `apps/charities/services.py` | `find_charities_by_name` and `get_charity_choice`, so support can pick a charity without reading its tables |
+| `apps/support/templates/support/` | what the visitor sees: the form, the code step, the "sent" page |
+| `apps/charities/templates/charities/detail.html` | the "Report this charity" link |
+| `static/css/site.css` | the buttons and notices for the two pages |
+| `tests/unit/test_support_tickets.py` | everything above, pinned |
+
+What this document quotes instead is every line the six new commits change.
+
+---
+
+## 10. The tests
+
+Read the new test names as sentences; together they are the change's own summary.
+
+**The tally can no longer be dodged by timing** — `tests/unit/test_support_tickets.py`:
+
+- `test_copies_of_one_session_share_the_five_tries` — six copies of one visitor's
+  memory, five wrong guesses, then the right one: refused. This is hole one, written
+  down as a test.
+- `test_a_used_code_cannot_be_used_from_a_copy` — the right code works once, and the
+  copy of the memory that still holds it is refused. This is the "a used code stays
+  used" promise from section 4.
+- `test_parallel_guesses_are_all_counted` (already existed, in
+  `tests/integration/test_signup.py`) — real threads, each with its own database
+  connection. The one test that would catch a lock that only looked like a lock.
+
+**A building is capped, on sends and on guesses**:
+
+- `test_sends_per_network_are_capped` — twenty codes from one building, then a
+  refusal, and a different building still allowed.
+- `test_tries_per_network_are_capped` — walks exactly one hour of guesses (six codes
+  of five) and asserts every one was allowed, then that the next is refused. It also
+  asserts the refused try did **not** eat one of that code's five: the correct code
+  from a different building still verifies in the same session.
+- `test_the_form_caps_codes_by_client_network` and
+  `test_the_form_caps_tries_by_client_network` — the same two caps, through the real
+  page with a real address, so a view that forgets to pass the address fails here.
+
+**The shared parts are shared** — `tests/unit/test_verification_helper.py`, new file:
+
+- `test_new_code_is_six_digits` — one number, six digits, nothing else.
+- `test_spend_try_counts_every_guess` — the tally returns 1, 2, 3.
+- `test_both_app_tasks_use_the_shared_email` — both jobs put the right code in front
+  of the right address, and each says what it is for ("finish signing up" versus
+  "help or report"). This is the test that would fail if one of the two wrappers
+  quietly kept its own copy of the message.
+
+**The old ones that had to keep passing**, because the refactor touched their
+plumbing: the signup integration tests (sixteen of them went red for a few minutes
+when `signup.CODE_LENGTH` moved), the rate-limit tests (they import the address reader
+from `apps/accounts.ratelimit` and patch its clock), and the queue test that asserts
+the support email job is discovered.
+
+Full suite at the time of writing: 723 passed, 61 subtests, coverage 95.29%.

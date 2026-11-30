@@ -17,6 +17,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.charities.services import find_charities_by_name, get_charity_choice
+from common.clients import client_network
 
 from . import verification
 from .services import (
@@ -32,15 +33,16 @@ from .services import (
 
 def _guest_step(request: HttpRequest, action: str) -> tuple[str | None, str | None]:
     """Run a guest's send-code or verify step. Returns (notice, error)."""
+    network = client_network(request)
     if action == "send_code":
         email = request.POST.get("email", "").strip()
         try:
             validate_email(email)
         except ValidationError:
             return None, "Enter a valid email address."
-        result = verification.start(request.session, email)
+        result = verification.start(request.session, email, network)
     else:
-        result = verification.confirm(request.session, request.POST.get("code", ""))
+        result = verification.confirm(request.session, request.POST.get("code", ""), network)
     return (result.message, None) if result.ok else (None, result.message)
 
 
