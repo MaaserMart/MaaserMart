@@ -201,7 +201,8 @@ def rabbi_application_view(request):
 def _add_charity_url():
     """Where "Add a charity" goes, or None while that page isn't built (D-YOSEF-owner-signup)."""
     try:
-        return reverse("charities:add")
+        # `owner=1` ticks "I run this charity" (D-YOSEF-charity-addition).
+        return reverse("charities:add") + "?owner=1"
     except NoReverseMatch:
         return None
 

@@ -65,6 +65,7 @@ class ListingTemplateContractTest(TestCase):
         domain = Domain.objects.create(name="Free loans")
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")
         charity = Charity.objects.create(
+            is_visible=True,
             name="Keren L'Dugma",
             tagline="Interest-free loans.",
             image="charities/img/charity-01.svg",
@@ -80,7 +81,7 @@ class ListingTemplateContractTest(TestCase):
 
     def test_domain_names_render(self) -> None:
         domain = Domain.objects.create(name="Free loans")
-        charity = Charity.objects.create(name="Keren L'Dugma")
+        charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
         charity.domains.add(domain)
 
         body = self._render_single_charity()
@@ -89,7 +90,7 @@ class ListingTemplateContractTest(TestCase):
 
     def test_location_names_render(self) -> None:
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")
-        charity = Charity.objects.create(name="Keren L'Dugma")
+        charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
         charity.locations.add(location)
 
         body = self._render_single_charity()
@@ -97,7 +98,7 @@ class ListingTemplateContractTest(TestCase):
         self.assertIn("Lakewood", body)
 
     def test_review_summary_renders(self) -> None:
-        charity = Charity.objects.create(name="Keren L'Dugma")
+        charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
         for rating in (4, 5):
             Review.objects.create(charity=charity, author=UserFactory(), rating=rating)
 
@@ -108,7 +109,7 @@ class ListingTemplateContractTest(TestCase):
 
     def test_activity_values_render_on_every_card(self) -> None:
         """D-051: every order shows the numbers it sorts by, including zero counts."""
-        charity = Charity.objects.create(name="Keren L'Dugma")
+        charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
         for _ in range(2):
             Event.objects.create(charity=charity, action=Event.Action.VIEW)
         Haskama.objects.create(
@@ -123,7 +124,7 @@ class ListingTemplateContractTest(TestCase):
 
     def test_charity_without_reviews_says_so(self) -> None:
         """The empty state stands in for the rating, rather than showing 0 out of 5."""
-        Charity.objects.create(name="Keren L'Dugma")
+        Charity.objects.create(is_visible=True, name="Keren L'Dugma")
 
         body = self._render_single_charity()
 
@@ -170,7 +171,7 @@ class ListingTemplateContractTest(TestCase):
         self.assertEqual(card.reviews.average, 4.5)
 
     def test_empty_relations_do_not_render_a_divider(self) -> None:
-        Charity.objects.create(name="Keren L'Dugma")
+        Charity.objects.create(is_visible=True, name="Keren L'Dugma")
 
         body = self._render_single_charity()
 
@@ -320,7 +321,7 @@ class EveryFormCarriesTheWholeStateTest(TestCase):
     def setUp(self) -> None:
         domain = Domain.objects.create(name="Free loans")
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")
-        charity = Charity.objects.create(name="Keren L'Dugma")
+        charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
         charity.domains.add(domain)
         charity.locations.add(location)
         self.domain = domain
@@ -330,7 +331,7 @@ class EveryFormCarriesTheWholeStateTest(TestCase):
         """The page's forms, keyed by their class."""
         # More than one page of matches, so the jump form exists too.
         for index in range(2):
-            filler = Charity.objects.create(name=f"Keren Filler {index}")
+            filler = Charity.objects.create(is_visible=True, name=f"Keren Filler {index}")
             filler.domains.add(self.domain)
         body = self.client.get(
             self.url,

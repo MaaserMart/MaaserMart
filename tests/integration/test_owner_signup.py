@@ -258,11 +258,11 @@ def test_a_guest_is_sent_to_log_in(client):
     assert response.url.startswith("/accounts/login/")
 
 
-def test_add_a_charity_is_shown_but_disabled_until_that_page_exists(client):
+def test_add_a_charity_links_to_the_add_page_with_the_owner_box_ticked(client):
     client.force_login(applicant())
     page = client.get(CLAIM).content.decode()
-    assert "Add a charity" in page
-    assert "disabled" in page
+    assert 'href="/charity/add/?owner=1"' in page
+    assert "disabled" not in page
 
 
 def test_after_claiming_the_owner_is_a_member_with_a_my_application_tab(client):

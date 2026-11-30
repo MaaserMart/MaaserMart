@@ -848,9 +848,36 @@ body {
   text-decoration: underline;
 }
 
-.charity-page__report {
+.charity-page__actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* A quiet outlined button, so reporting sits beside Edit without shouting. */
+.charity-page__report-button {
+  border: 1px solid var(--brand-blue);
+  border-radius: 0.25rem;
+  color: var(--brand-blue);
   font-size: 0.9rem;
-  margin-top: 2rem;
+  padding: 0.25rem 0.6rem;
+  text-decoration: none;
+}
+
+.listing__title-row {
+  align-items: center;
+  display: flex;
+  flex-basis: 100%;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.listing__request {
+  font-size: 0.9rem;
+  padding: 0.3rem 0.7rem;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 /* Admin ticket queue (§7.3.10, D-073). */

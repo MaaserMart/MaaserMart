@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Add a charity · MaaserMart{% endblock %}
+{% block content %}
+<section class="auth">
+  <h1 class="auth__title">Add a charity</h1>
+  <p class="empty">Tell us about a charity that isn't on MaaserMart yet. An admin checks every request before the charity appears in the listing.</p>
+  {% if error %}<p class="auth__error" role="alert">{{ error }}</p>{% endif %}
+
+  {% if similar %}
+    {# §6.2.14.8: a warning, not a block; the person may still add it. #}
+    <div class="auth__error" role="alert">
+      <p>Did you mean one of these? They have the same name or the same website.</p>
+      <ul>
+        {% for charity in similar %}
+          <li><a href="{% url 'charities:detail' charity.id %}">{{ charity.name }}</a></li>
+        {% endfor %}
+      </ul>
+      <p>If yours is a different charity, check the details below and click "Add it anyway".</p>
+    </div>
+  {% endif %}
+
+  <form class="auth__form" method="post" action="{% url 'charities:add' %}" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      {% if field.name != "claim" %}{% include "charities/_request_field.html" %}{% endif %}
+    {% endfor %}
+    {% if offer_claim %}
+      <label class="auth__check">
+        <input type="checkbox" name="claim"{% if form.claim.value %} checked{% endif %}>
+        <span>{{ form.claim.label }}</span>
+      </label>
+      {% for e in form.claim.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
+    {% endif %}
+    {% if similar %}
+      <button class="filters__apply auth__submit" type="submit" name="add_anyway" value="1">Add it anyway</button>
+    {% else %}
+      <button class="filters__apply auth__submit" type="submit">Send request</button>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

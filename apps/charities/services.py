@@ -338,7 +338,7 @@ CHARITY_LOOKUP_LIMIT = 10
 def find_charities_by_name(
     term: str, limit: int = CHARITY_LOOKUP_LIMIT
 ) -> tuple[CharityChoice, ...]:
-    """Charities whose name contains `term`, case-insensitively, A to Z.
+    """Published charities whose name contains `term`, case-insensitively, A to Z.
 
     An empty or blank term matches nothing, so a pick list never dumps the table.
     """
@@ -346,17 +346,21 @@ def find_charities_by_name(
     if not term:
         return ()
     limit = max(1, min(limit, CHARITY_LOOKUP_LIMIT))
-    rows = Charity.objects.filter(name__icontains=term).only("id", "name").order_by("name", "id")
+    rows = (
+        Charity.objects.filter(is_visible=True, name__icontains=term)
+        .only("id", "name")
+        .order_by("name", "id")
+    )
     return tuple(CharityChoice(id=row.id, name=row.name) for row in rows[:limit])
 
 
 def get_charity_choice(charity_id) -> CharityChoice | None:
-    """One charity's id and name, or None when no row has that id."""
+    """One published charity's id and name, or None when there's none with that id."""
     try:
         charity_id = int(charity_id)
     except (TypeError, ValueError):
         return None
-    row = Charity.objects.filter(pk=charity_id).only("id", "name").first()
+    row = Charity.objects.filter(pk=charity_id, is_visible=True).only("id", "name").first()
     return None if row is None else CharityChoice(id=row.id, name=row.name)
 
 
@@ -446,8 +450,8 @@ def search_charities(
         return ()
     mechanism = next((m for m in MECHANISMS if m.value == sort), RATING)
     wanted = MAX_SEARCH_RESULTS if limit is None else max(1, min(limit, MAX_SEARCH_RESULTS))
-    # published_only follows the listing's view until D-042 flips it.
-    return DjangoCharityRepository(published_only=False).page(
+    # Only approved charities, like the listing (D-YOSEF-published-only).
+    return DjangoCharityRepository(published_only=True).page(
         offset=0,
         limit=wanted,
         filters=CharityFilters(domains=domains or (), locations=locations or ()),
@@ -462,7 +466,7 @@ def get_charity(charity_id) -> CharityPage | None:
         charity_id = int(charity_id)
     except (TypeError, ValueError):
         return None
-    return DjangoCharityRepository(published_only=False).detail(charity_id)
+    return DjangoCharityRepository(published_only=True).detail(charity_id)
 
 
 def domain_names() -> tuple[str, ...]:
@@ -591,8 +595,17 @@ def list_own_haskamas(user_id) -> tuple[OwnHaskama, ...]:
 
 
 def get_charity_name(charity_id) -> str | None:
-    """A charity's name, or None when no row has that id. For a page about one charity."""
+    """A charity's name, hidden or not, or None when no row has that id. For admin screens."""
     return Charity.objects.filter(pk=charity_id).values_list("name", flat=True).first()
+
+
+def get_published_charity_name(charity_id) -> str | None:
+    """A published charity's name, or None. For what a non-admin sees (D-YOSEF-published-only)."""
+    return (
+        Charity.objects.filter(pk=charity_id, is_visible=True)
+        .values_list("name", flat=True)
+        .first()
+    )
 
 
 def _check_haskama_values(verdict, importance) -> None:
@@ -615,7 +628,7 @@ def save_haskama(user_id, charity_id, verdict, importance=None, body=None) -> Ha
     body = (body or "").strip() or None  # "" and NULL would be two encodings (D-056).
     if not accounts.is_rabbi(user_id):
         return HaskamaOutcome.NOT_A_RABBI
-    if not Charity.objects.filter(pk=charity_id).exists():
+    if not Charity.objects.filter(pk=charity_id, is_visible=True).exists():
         return HaskamaOutcome.NO_SUCH_CHARITY
     # The (rabbi, charity) unique constraint makes this one row per pair even
     # when two submits race: update_or_create retries the lookup on conflict.
@@ -625,3 +638,127 @@ def save_haskama(user_id, charity_id, verdict, importance=None, body=None) -> Ha
         defaults={"verdict": verdict, "importance": importance, "body": body},
     )
     return HaskamaOutcome.CREATED if created else HaskamaOutcome.UPDATED
+
+
+# --- Charity addition (§6.2.14, D-YOSEF-charity-addition) -------------------
+
+LINK_KINDS = tuple(Link.Kind.values)
+
+SIMILAR_LIMIT = 10
+
+
+def create_charity(name, tagline=None, description=None, links=None) -> int:
+    """Save a requested charity, hidden until an admin approves it (D-038). Returns its id.
+
+    `links` maps a link kind ("website_donate", …) to a URL; empty ones are skipped.
+    Approvals calls this inside its own transaction, so the charity and its
+    request are saved together or not at all.
+    """
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("A charity needs a name")
+    links = links or {}
+    unknown = set(links) - set(LINK_KINDS)
+    if unknown:
+        raise ValueError(f"Not a link kind: {', '.join(sorted(unknown))}")
+    with transaction.atomic():
+        charity = Charity.objects.create(
+            name=name,
+            tagline=_clean_value("tagline", tagline),
+            description=_clean_value("description", description),
+        )
+        for kind, url in links.items():
+            url = (url or "").strip()
+            if url:
+                Link.objects.create(charity=charity, kind=kind, url=url)
+    return charity.pk
+
+
+def _link_key(url: str) -> str:
+    """A URL reduced to what a typo in the name can't change: no scheme, www. or end slash."""
+    url = (url or "").strip().lower()
+    for prefix in ("https://", "http://"):
+        if url.startswith(prefix):
+            url = url[len(prefix) :]
+    if url.startswith("www."):
+        url = url[len("www.") :]
+    return url.rstrip("/")
+
+
+def find_similar_charities(name, urls=()) -> tuple[CharityChoice, ...]:
+    """Published charities that may be the one being requested (§6.2.14, §8.13).
+
+    A match is the same name, ignoring capitals and spaces at the ends, or any of
+    the same links, ignoring http/https, "www." and a slash at the end (a
+    misspelled name still has the same website). Hidden charities are left out,
+    because the person asking can't see them.
+    """
+    ids = set()
+    name = (name or "").strip()
+    if name:
+        ids.update(
+            Charity.objects.filter(is_visible=True, name__iexact=name).values_list("pk", flat=True)
+        )
+    for url in urls:
+        key = _link_key(url)
+        if not key:
+            continue
+        candidates = Link.objects.filter(charity__is_visible=True, url__icontains=key)
+        ids.update(link.charity_id for link in candidates if _link_key(link.url) == key)
+    rows = Charity.objects.filter(pk__in=ids).only("id", "name").order_by("name", "id")
+    return tuple(CharityChoice(id=row.id, name=row.name) for row in rows[:SIMILAR_LIMIT])
+
+
+# --- Charity edits (§6.2.15, D-YOSEF-charity-edit) ---------------------------
+
+# The fields an edit request may change, as EDIT_REQUEST.field names them.
+EDIT_FIELDS = ("name", "tagline", "description", *LINK_KINDS)
+
+
+def can_edit(user, charity_id) -> bool:
+    """§6.2.15.5 has_permission_to_edit: an admin, or an owner of this published charity.
+
+    A hidden charity can't be edited by anyone here: its page doesn't exist yet.
+    """
+    if not user.is_authenticated:
+        return False
+    if not Charity.objects.filter(pk=charity_id, is_visible=True).exists():
+        return False
+    return user.is_admin or charity_id in accounts.owned_charity_ids(user.id)
+
+
+def edit_values(charity_id) -> dict[str, str] | None:
+    """The current value of every editable field ("" when empty), or None if not published."""
+    charity = Charity.objects.filter(pk=charity_id, is_visible=True).first()
+    if charity is None:
+        return None
+    values = {field: getattr(charity, field) or "" for field in ("name", "tagline", "description")}
+    links = dict(Link.objects.filter(charity=charity).values_list("kind", "url"))
+    values.update({kind: links.get(kind, "") for kind in LINK_KINDS})
+    return values
+
+
+def apply_charity_edit(charity_id, field, new_value, by_user_id=None) -> None:
+    """Save one approved edit (§6.1). An empty value clears the field or removes the link."""
+    if field not in EDIT_FIELDS:
+        raise ValueError(f"Not an editable charity field: {field}")
+    if field not in LINK_KINDS:
+        update_charity(charity_id, by_user_id, **{field: new_value})
+        return
+    url = (new_value or "").strip()
+    with transaction.atomic():
+        charity = Charity.objects.select_for_update().filter(pk=charity_id).first()
+        if charity is None:
+            raise Charity.DoesNotExist(f"No charity with id {charity_id}")
+        link = Link.objects.filter(charity=charity, kind=field).first()
+        if (link.url if link else "") == url:
+            return  # Nothing changes, so no event (D-041).
+        if not url:
+            link.delete()
+        elif link is None:
+            Link.objects.create(charity=charity, kind=field, url=url)
+        else:
+            link.url = url
+            link.save(update_fields=["url"])
+        # Every change to a charity is recorded as a charity_updated EVENT (D-052).
+        record_event(charity_id, "charity_updated", user_id=by_user_id)

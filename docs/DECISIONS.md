@@ -1078,6 +1078,16 @@ Rules for this file:
 - Why: Production sends `default-src 'self'`, which blocks `eval` and inline scripts. Alpine's regular build evaluates its attribute expressions with `eval`, so on the live site both widgets fell back to plain fields. Local settings send no CSP, so it never showed there. Any future Alpine use needs Alpine's CSP build (`@alpinejs/csp`) or plain script.
 - Where in code: `static/js/auth.js`, `templates/accounts/_password_input.html`, `templates/accounts/signup_verify.html`, `templates/base.html`, `static/css/site.css`
 
+## D-YOSEF-new-charity-email: A visitor who requests a new charity gives an email for the decision
+
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §5.2.6, §6.2.14
+- Decision: NEW_CHARITY_REQUEST gains `contact_email`, `EmailField(max_length=254)`, nullable. Anyone can request a new charity, a visitor who is not logged in included (§6.2.14 "Anyone can request"). A visitor must type an email address, and the approve or reject email goes there. A logged-in request leaves it NULL and the email goes to the account's address. The "visitor must give one" rule lives in the form and service, not the database: who submitted is on APPROVAL_REQUEST (`submitted_by`), another table, so a check constraint cannot see it.
+- Why: APPROVAL_REQUEST.submitted_by is already nullable, so a visitor's request could be stored, but it had no address to send the decision to.
+- Where in code: `apps/approvals/models.py` (`NewCharityRequest.contact_email`), `apps/approvals/migrations/0003_newcharityrequest_contact_email.py`
+
 ## Open questions
 
 - **2026-11-11: Which models get audit logging?** django-auditlog is installed (§4.15.1.2), but no models are registered with it. Deferred to Phase 1. Resolved on 2026-11-17 as D-063: the package is out of the app until a model registers; the question of *which* models remains Phase 1.
@@ -1111,3 +1121,52 @@ Rules for this file:
 - Decision: `/dashboard/` (`dashboards:dashboard`) is the router: it sends each signed-in user to their own page, and shows the chooser when they hold several roles. The member's page moves to `/dashboard/member/` (`dashboards:member`), beside the owner's, the rabbi's and the admin's. `accounts.login.dashboard_for` maps `member` to that name, and the member's own actions (`history/<id>/hide/`, `history/clear/`, `recommendations/<id>/reject/`) redirect back to it rather than through the router.
 - Why: The design doc gives one `/dashboard/` that resolves by role — "the view holds a mapping of user classes and their dashboards" — and lists four role dashboards. D-077 and D-YOSEF-dashboard-router both claimed `/dashboard/`; the later, CEO-made, design-doc-backed one wins, and D-077's page needs an address of its own under the same prefix (D-009). Keeping the member page at `/dashboard/` would have left no URL for the router to send members to.
 - Where in code: `apps/dashboards/urls.py`, `apps/dashboards/views.py`, `apps/accounts/login.py` (`DASHBOARD_URL_NAMES`), `templates/dashboards/`, `tests/unit/test_login_redirect.py`, `tests/integration/test_dashboard_router.py`, `tests/integration/test_member_dashboard.py`
+
+## D-YOSEF-published-only: The listing, search and charity page show only approved charities
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active. Carries out D-042's planned flip.
+- Design doc ref: §6.2.3, §6.2.14, D-038, D-042, D-059
+- Decision: Every `DjangoCharityRepository` call site passes `published_only=True`: the listing, the charity page, a link's redirect, `search_charities` (the owner claim search, the rabbi's haskama search and the chatbot) and `get_charity`. `find_charities_by_name` (the report form's lookup) also returns published charities only. A hidden charity's page is a 404 for everyone. Nothing a non-admin sees reaches a hidden charity by id either: the report form's `?charity=<id>` (`get_charity_choice`), an owner claim (`submit_owner_claim`), and a rabbi's haskama page and save (`get_published_charity_name`, `save_haskama`). Only admin screens (the approval and ticket queues) read hidden names, through `get_charity_name` and `get_charity_choices`. An owner claim can't be approved while its charity is hidden: the queue says to approve the charity first (Reviewer, PR #56). The test factory makes published charities by default, and the seed saves its pending charities hidden explicitly.
+- Why: D-042 kept every charity on show only until something could publish one. Once anyone can request a charity (D-YOSEF-charity-addition), a request would otherwise appear in the listing before an admin approves it. Yosef: "Yes, switch it."
+- Where in code: `apps/charities/views.py`, `apps/charities/services.py`, `tests/factories/charities.py`, `apps/dashboards/management/commands/seed.py`
+
+## D-YOSEF-charity-addition: Anyone asks for a new charity; an admin approves it; an owner may ask to own it in the same go
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.14, §8.13 (UC-11), §5.2.6, §5.2.9, §6.1
+- Decision:
+  - `/charity/add/` (D-027; §6.2.14 says `/charity-add/`) is open to anyone, logged in or not. The form asks for a name (required), tagline, description and the donate, about and contact links (optional). Image, domains and locations are left for later.
+  - On submit the page looks for published charities with the same name (ignoring capitals) or any of the same links (ignoring http/https, "www." and a trailing slash), because a misspelled name still has the same website. A match is a warning, not a block: the page lists them as "Did you mean…?" and offers "Add it anyway". This replaces §6.2.14.6's separate "search for duplicates" step with one check at submit.
+  - The charity is saved hidden (D-038) with a pending NEW_CHARITY request (a new `batch_id`). Approving it in `/admin/approvals/` publishes it in the same transaction and emails the requester; rejecting it keeps it hidden and emails them. Rejecting it also rejects an ownership request still waiting in the same batch, with the one email saying so, because that request could never be approved (Yosef chose "Reject both"). That rejected request still uses up the account's one role application (D-YOSEF-owner-signup), so they can't apply again. Yosef: "we dont want them to spam the apply even if they were rejected". An admin's own request is approved and published at once (§6.2.14.1). A visitor has no account, so the form asks a visitor (only) for an email address, and the decision goes there (D-YOSEF-new-charity-email); approvals queues that email itself (`apps/approvals/tasks.py`). The queue shows the visitor's address.
+  - A logged-in user who may still apply sees "I run this charity, and I'm asking to be its owner". Ticked, it files an OWNER_CLAIM on the new charity in the same batch, and the user goes to their application page. The owner signup page's "Add a charity" button links to `/charity/add/?owner=1`, which ticks the box. Yosef: a charity owner signing up "can either claim a existing charity or make a new one and then their charity needs to be approved as well as them being the charity owner".
+  - Asking for a charity is not a role application: the one-application-per-account rule (D-YOSEF-owner-signup, D-YOSEF-rabbi-signup) and the "My application" status count only rabbi and owner requests.
+  - charities' page calls `approvals.services` (`submit_new_charity`, `can_apply`). This is the same deliberate exception to §6.1 as accounts' signup pages (D-YOSEF-rabbi-signup): §6.2.14.5 has the charity page create the request. `charities.services` itself never imports approvals, so there is no import cycle.
+- Why: §6.2.14 and UC-11 let anyone request a charity, and the class demo needs the request → approve → listed path end to end.
+- Could add later: image, domains and locations on the form; a per-IP limit on visitor requests; showing a batch's two requests together in the queue; telling the admin which pending requests look alike.
+- Where in code: `apps/charities/views.py` (`add`, `add_sent`), `apps/charities/forms.py` (`CharityRequestForm`), `apps/charities/services.py` (`create_charity`, `find_similar_charities`), `apps/approvals/services.py` (`submit_new_charity`, `can_apply`, `decide_request`, `ROLE_KINDS`), `apps/accounts/views.py` (`_add_charity_url`), `apps/charities/templates/charities/add.html`, `tests/integration/test_charity_addition.py`
+
+## D-YOSEF-charity-edit: An owner or admin edits a charity; each changed field waits for an admin
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.15, §8.14 (UC-12), §5.2.8, D-014
+- Decision:
+  - `/charity/<id>/edit/` (D-027; §6.2.15.2 says `/charity-id/`) is the add form filled in with the charity's current name, tagline, description and donate/about/contact links. Image and location are left for later. Only an admin or an owner of that charity (a CHARITY_OWNER row) can open it, and only for a published charity. Anyone else who is logged in gets 404 for any id; a visitor is sent to log in. The charity page shows "Edit this charity", and the owner dashboard shows "Edit", only to those people.
+  - Each changed field becomes its own EDIT request (target "charity", with the old and new value), all from one submit in one batch. The admin approves or rejects each row in `/admin/approvals/`. Approving applies it through `charities.services.apply_charity_edit` (§6.1) in the same transaction and records a `charity_updated` event. An empty value clears the field or removes that link. The submitter is emailed each decision. An admin's own edits apply at once.
+  - ~~If a changed field already has a pending edit, the page shows the waiting value and asks "Send anyway" before filing another (§6.2.15.1, §6.2.15.8).~~ Changed 2026-11-29 by Yosef after the tour: "the already waiting should be replaced with an overide, the newest takes president". A new edit to a field closes any edit to that field of that charity still waiting, as rejected with no admin, and only the newest waits in the queue. Whoever sent the closed edit is emailed that a newer change replaced it, unless they replaced it themselves (Yosef chose "Email them"). Edits to one charity take turns (a lock per charity), so two sent at the same moment still leave only the later one waiting. This departs from §6.2.15.1/§6.2.15.8, which ask the user to confirm. Sending nothing changed is refused.
+  - Profile edits (a rabbi's title) stay undecidable in the queue until a screen files them.
+  - Yosef confirmed D-014 again: EDIT_REQUEST.charity may be empty, with the check that a charity edit names its charity.
+- Why: Yosef answered §6.2.15's open points: owners and admins only, warn on a waiting edit, one queue row per field ("sure"), same fields as adding. After the tour he replaced the warning with "the newest takes precedence" (above).
+- Could add later: approve a whole batch at once; image and location edits; an owner dashboard list of their pending edits.
+- Where in code: `apps/charities/views.py` (`edit`, `edit_sent`), `apps/charities/services.py` (`can_edit`, `edit_values`, `apply_charity_edit`), `apps/approvals/services.py` (`submit_edit`, `decide_request`), `apps/charities/templates/charities/edit.html`, `apps/charities/templates/charities/detail.html`, `templates/dashboards/owner.html`, `tests/integration/test_charity_edit.py`
+
+## D-YOSEF-charity-buttons: Requesting and reporting a charity are page buttons, not nav links
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active. Changes the CEO nav decision of 2026-11-14, which kept "Request a charity" in the nav.
+- Design doc ref: §7.2
+- Decision: The shared nav no longer lists "Request a charity" or "Report a charity". The Charities listing has a small blue "Request a charity +" button at the top right, beside the heading. Each charity's page has a "Report this charity" button under the name, beside "Edit this charity" for those who may edit; it opens the report form with that charity already chosen (D-072). The old "Report this charity" link at the foot of the charity page is gone.
+- Why: Yosef, on the tour: "request a charity shouldnt be on the universal nav bar maybe like a small blue square on the top right of the charity page" and "report charity should also not be universal … a button that says report this charity". He chose the listing page for the request button, and chose to change the nav in this PR although the nav is Shaul's.
+- Where in code: `apps/support/context_processors.py` (`NAV_DESTINATIONS`), `apps/charities/templates/charities/listing.html`, `apps/charities/templates/charities/detail.html`, `static/css/site.css`, `tests/integration/test_charity_addition.py`, `tests/unit/test_support_tickets.py`

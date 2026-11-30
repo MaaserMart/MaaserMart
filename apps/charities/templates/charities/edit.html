@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ charity_name }} · MaaserMart{% endblock %}
+{% block content %}
+<section class="auth">
+  <h1 class="auth__title">Edit {{ charity_name }}</h1>
+  <p class="empty">Change what you need and send it. An admin checks each change before it shows on the charity's page, and we'll email you the decision. If a field already has a change waiting, your new one replaces it.</p>
+  {% if error %}<p class="auth__error" role="alert">{{ error }}</p>{% endif %}
+
+  <form class="auth__form" method="post" action="{% url 'charities:edit' charity_id %}" novalidate>
+    {% csrf_token %}
+    {% for field in form %}{% include "charities/_request_field.html" %}{% endfor %}
+    <button class="filters__apply auth__submit" type="submit">Send changes</button>
+  </form>
+  <p><a href="{% url 'charities:detail' charity_id %}">Back to {{ charity_name }}</a></p>
+</section>
+{% endblock %}

@@ -19,7 +19,9 @@ class ListingPageTest(TestCase):
     def test_lists_charity_details(self) -> None:
         domain = Domain.objects.create(name="Free loans")
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")
-        charity = Charity.objects.create(name="Keren L'Dugma", tagline="Interest-free loans.")
+        charity = Charity.objects.create(
+            is_visible=True, name="Keren L'Dugma", tagline="Interest-free loans."
+        )
         charity.domains.add(domain)
         charity.locations.add(location)
 
@@ -37,7 +39,7 @@ class ListingPageTest(TestCase):
         self.assertContains(response, "No charities found.")
 
     def test_charity_without_tagline_still_renders(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url)
 
@@ -50,7 +52,7 @@ class ListingPageTest(TestCase):
 
     def test_page_parameter_selects_a_page(self) -> None:
         for index in range(1, 26):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         response = self.client.get(self.url, {"page": 2, "page_size": 10})
 
@@ -58,7 +60,7 @@ class ListingPageTest(TestCase):
         self.assertNotContains(response, "Charity 01")
 
     def test_nonsense_page_parameter_falls_back_to_the_first_page(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url, {"page": "abc", "page_size": "lots"})
 
@@ -66,14 +68,14 @@ class ListingPageTest(TestCase):
         self.assertContains(response, "Adas Chessed")
 
     def test_page_size_is_capped(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url, {"page_size": 99999})
 
         self.assertEqual(response.context["page"].page_size, 100)
 
     def test_pagination_links_appear_only_when_needed(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url)
 
@@ -81,7 +83,7 @@ class ListingPageTest(TestCase):
 
     def test_page_numbers_are_linked(self) -> None:
         for index in range(1, 26):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         response = self.client.get(self.url, {"page_size": 10})
 
@@ -89,7 +91,7 @@ class ListingPageTest(TestCase):
         self.assertContains(response, 'aria-current="page"')
 
     def test_page_size_input_shows_the_current_size(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url, {"page_size": 50})
 
@@ -98,7 +100,7 @@ class ListingPageTest(TestCase):
 
     def test_page_size_accepts_an_arbitrary_number(self) -> None:
         for index in range(1, 13):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         response = self.client.get(self.url, {"page_size": 7})
 
@@ -106,7 +108,7 @@ class ListingPageTest(TestCase):
 
     def test_jump_form_is_present(self) -> None:
         for index in range(1, 26):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         response = self.client.get(self.url, {"page_size": 10})
 
@@ -115,7 +117,7 @@ class ListingPageTest(TestCase):
     def test_divider_sits_between_domain_and_location_chips(self) -> None:
         domain = Domain.objects.create(name="Free loans")
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")
-        charity = Charity.objects.create(name="Keren L'Dugma")
+        charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
         charity.domains.add(domain)
         charity.locations.add(location)
 
@@ -133,7 +135,7 @@ class ListingPageTest(TestCase):
 
     def test_no_divider_when_a_charity_has_no_domains(self) -> None:
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")
-        charity = Charity.objects.create(name="Keren L'Dugma")
+        charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
         charity.locations.add(location)
 
         response = self.client.get(self.url)
@@ -141,7 +143,9 @@ class ListingPageTest(TestCase):
         self.assertNotContains(response, "chip-divider")
 
     def test_image_is_served_from_static(self) -> None:
-        Charity.objects.create(name="Keren L'Dugma", image="charities/img/charity-01.svg")
+        Charity.objects.create(
+            is_visible=True, name="Keren L'Dugma", image="charities/img/charity-01.svg"
+        )
 
         response = self.client.get(self.url)
 
@@ -150,7 +154,9 @@ class ListingPageTest(TestCase):
     @override_settings(CHARITY_IMAGE_HOSTS=["placehold.co"])
     def test_allowed_absolute_image_url_is_not_wrapped_in_static(self) -> None:
         # An allowlisted host is used verbatim; {% static %} would mangle it into a 404 (B8).
-        Charity.objects.create(name="Keren L'Dugma", image="https://placehold.co/600x400.png")
+        Charity.objects.create(
+            is_visible=True, name="Keren L'Dugma", image="https://placehold.co/600x400.png"
+        )
 
         response = self.client.get(self.url)
 
@@ -159,7 +165,9 @@ class ListingPageTest(TestCase):
 
     def test_unlisted_image_host_renders_no_image(self) -> None:
         """A card never loads an arbitrary third-party image (B8)."""
-        Charity.objects.create(name="Keren L'Dugma", image="https://tracker.example/pixel.png")
+        Charity.objects.create(
+            is_visible=True, name="Keren L'Dugma", image="https://tracker.example/pixel.png"
+        )
 
         response = self.client.get(self.url)
 
@@ -167,7 +175,9 @@ class ListingPageTest(TestCase):
         self.assertNotContains(response, "tracker.example")
 
     def test_path_that_leaves_static_renders_no_image(self) -> None:
-        Charity.objects.create(name="Keren L'Dugma", image="../../secret/pixel.png")
+        Charity.objects.create(
+            is_visible=True, name="Keren L'Dugma", image="../../secret/pixel.png"
+        )
 
         response = self.client.get(self.url)
 
@@ -176,7 +186,7 @@ class ListingPageTest(TestCase):
 
     def test_next_link_is_html_escaped(self) -> None:
         for index in range(1, 4):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         response = self.client.get(self.url, {"page_size": 2})
 
@@ -185,7 +195,7 @@ class ListingPageTest(TestCase):
 
     def test_first_page_has_next_but_no_previous_link(self) -> None:
         for index in range(1, 4):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         response = self.client.get(self.url, {"page_size": 2})
 
@@ -197,7 +207,7 @@ class ListingPageTest(TestCase):
 
     def test_last_page_has_previous_but_no_next_link(self) -> None:
         for index in range(1, 4):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         response = self.client.get(self.url, {"page": 2, "page_size": 2})
 

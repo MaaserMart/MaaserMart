@@ -19,6 +19,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def populated_charity():
     charity = Charity.objects.create(
+        is_visible=True,
         name="Keren L'Dugma",
         tagline="Interest-free loans.",
         description="A gemach lending at no interest, Lakewood NJ.",
