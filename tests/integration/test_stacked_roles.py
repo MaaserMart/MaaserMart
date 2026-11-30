@@ -201,3 +201,26 @@ def test_the_nav_tabs_cost_no_query_until_a_template_shows_them(
     with django_assert_num_queries(0):  # Worked out once per request.
         assert not context["account_tabs"]
         assert context["can_apply"]
+
+
+# --- who the signup and application pages send elsewhere ----------------------
+
+
+@pytest.mark.parametrize("kind", ["rabbi", "owner"])
+def test_a_logged_in_member_opening_a_role_signup_goes_to_its_application(client, kind):
+    client.force_login(member())
+    assert client.get(f"/accounts/{kind}-signup/").url == f"/accounts/{kind}-application/"
+
+
+def test_a_logged_in_member_opening_the_member_signup_is_not_sent_to_an_application(client):
+    client.force_login(member())
+    assert client.get("/accounts/signup/").url == "/dashboard/member/"
+
+
+@pytest.mark.parametrize("page", ["apply", "rabbi-application", "owner-application"])
+def test_an_account_without_member_is_sent_away_from_applying(client, page):
+    client.force_login(RoleAssignmentFactory(role=Role.RABBI).user)
+    here = f"/accounts/{page}/"
+    assert client.get(here).url == "/dashboard/rabbi/"
+    # Not bounced back here by its own ?next=.
+    assert client.get(here, {"next": here}).url == "/dashboard/rabbi/"
