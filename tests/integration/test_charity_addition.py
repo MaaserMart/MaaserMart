@@ -198,6 +198,43 @@ def test_rejecting_keeps_it_hidden_and_says_so(django_capture_on_commit_callback
     assert "wasn't approved" in mail.outbox[0].body
 
 
+def test_rejecting_a_charity_rejects_the_claim_sent_with_it_in_one_email(
+    django_capture_on_commit_callbacks,
+):
+    user, decider = member(), admin()
+    charity, _ = submit(user, claim=True)
+    other, _ = submit(member(), name="Other", claim=True)
+    with django_capture_on_commit_callbacks(execute=True):
+        approvals.decide_request(request_for(charity).pk, False, decider)
+    claim = OwnerClaimRequest.objects.get(charity=charity).approval_request
+    assert (claim.status, claim.decided_by) == ("rejected", decider)
+    assert claim.decided_at is not None
+    # Somebody else's claim is untouched.
+    assert OwnerClaimRequest.objects.get(charity=other).approval_request.status == "pending"
+    assert [m.to for m in mail.outbox] == [[user.email]]
+    assert "request to be its owner was closed" in mail.outbox[0].body
+
+
+def test_a_rejection_without_a_waiting_claim_does_not_mention_one(
+    django_capture_on_commit_callbacks,
+):
+    charity, _ = submit(member(), claim=True)
+    claim = OwnerClaimRequest.objects.get(charity=charity).approval_request
+    first, second = admin(), admin()
+    approvals.decide_request(claim.pk, False, first)
+    with django_capture_on_commit_callbacks(execute=True):
+        approvals.decide_request(request_for(charity).pk, False, second)
+    claim.refresh_from_db()
+    assert claim.decided_by == first
+    assert "owner" not in mail.outbox[-1].body
+
+
+def test_approving_a_charity_leaves_its_claim_waiting():
+    charity, _ = submit(member(), claim=True)
+    approvals.decide_request(request_for(charity).pk, True, admin())
+    assert OwnerClaimRequest.objects.get(charity=charity).approval_request.status == "pending"
+
+
 def test_a_visitor_is_emailed_at_the_address_they_gave(django_capture_on_commit_callbacks):
     from django.contrib.auth.models import AnonymousUser
 

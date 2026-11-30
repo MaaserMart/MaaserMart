@@ -434,6 +434,7 @@ def decide_request(request_id, approve, admin_user):
         charity_name = None
         field_label = None
         visitor_email = None
+        claim_closed = 0
         if request.kind == Kind.EDIT:
             edit = request.edit
             charity_name = charities.get_charity_name(edit.charity_id)
@@ -453,6 +454,16 @@ def decide_request(request_id, approve, admin_user):
                 # In the same transaction as the approval, so an approved charity
                 # is never left hidden (D-038).
                 charities.publish_charity(charity_id, by_user_id=admin_user.pk)
+            else:
+                # A claim on a charity that was never added could never be approved.
+                claim_closed = ApprovalRequest.objects.filter(
+                    kind=Kind.OWNER_CLAIM,
+                    status=Status.PENDING,
+                    batch_id=request.batch_id,
+                    owner_claim__charity_id=charity_id,
+                ).update(
+                    status=Status.REJECTED, decided_by=admin_user, decided_at=request.decided_at
+                )
         user_id = request.submitted_by_id
         if user_id is None and visitor_email:
             subject, message = decision_email(request.kind, approve, charity_name, field_label)
@@ -469,6 +480,8 @@ def decide_request(request_id, approve, admin_user):
                 claim = OwnerClaimRequest.objects.get(approval_request=request)
                 accounts.add_charity_owner(user_id, claim.charity_id)
             subject, message = decision_email(request.kind, approve, charity_name, field_label)
+            if claim_closed:
+                message += " Your request to be its owner was closed with it."
             # Only once the decision is saved, so a rolled-back decision sends nothing.
             transaction.on_commit(
                 lambda: emailed.append(accounts.notify_user(user_id, subject, message))
