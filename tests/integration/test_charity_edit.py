@@ -176,6 +176,32 @@ def test_an_admins_edit_closes_a_waiting_owner_edit_so_it_cannot_overwrite_later
     assert Charity.objects.get(pk=charity.pk).tagline == "Admin's"
 
 
+@pytest.mark.parametrize("replacer", ["owner", "admin"])
+def test_someone_else_replacing_an_edit_emails_its_sender(
+    replacer, django_capture_on_commit_callbacks
+):
+    charity = aish()
+    first = owner_of(charity)
+    second = owner_of(charity) if replacer == "owner" else admin()
+    approvals.submit_edit(first, charity.pk, {"tagline": ("Old tagline", "First try")})
+    with django_capture_on_commit_callbacks(execute=True):
+        approvals.submit_edit(second, charity.pk, {"tagline": ("Old tagline", "Second try")})
+    assert [m.to for m in mail.outbox] == [[first.email]]
+    assert "tagline of Aish was replaced by a newer change" in mail.outbox[0].body
+
+
+def test_replacing_your_own_edit_or_another_field_emails_nobody(
+    django_capture_on_commit_callbacks,
+):
+    charity = aish()
+    first, second = owner_of(charity), owner_of(charity)
+    with django_capture_on_commit_callbacks(execute=True):
+        approvals.submit_edit(first, charity.pk, {"tagline": ("Old tagline", "First try")})
+        approvals.submit_edit(first, charity.pk, {"tagline": ("Old tagline", "Second try")})
+        approvals.submit_edit(second, charity.pk, {"name": ("Aish", "Aish HaTorah")})
+    assert mail.outbox == []
+
+
 def test_an_edit_to_another_field_or_charity_is_not_replaced():
     charity, other = aish(), aish()
     owner = owner_of(charity)

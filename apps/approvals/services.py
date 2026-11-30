@@ -9,6 +9,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 
 from django.conf import settings
 from django.db import connection, transaction
@@ -76,6 +77,16 @@ def decision_email(kind, approved, charity_name=None, field_label=None):
             f"Your {role} application was approved. You can now log in to MaaserMart.",
         )
     return f"Your MaaserMart {role} application", rejected_message(role)
+
+
+def replaced_email(charity_name, field_label):
+    """The subject and body of the email to someone whose waiting edit was replaced."""
+    charity_name = " ".join((charity_name or "").split())
+    return (
+        f"Your edit to {charity_name} was replaced",
+        f"Your change to the {field_label.lower()} of {charity_name} "
+        "was replaced by a newer change.",
+    )
 
 
 def rejected_message(role):
@@ -241,8 +252,9 @@ def submit_edit(user, charity_id, changes):
     One EDIT request per field, all in one batch. The caller has checked
     `charities.can_edit`; this checks it again so no other caller can skip it.
     The newest edit to a field wins: one still waiting for the same field is
-    closed as rejected, without an email (D-YOSEF-charity-edit). An admin's
-    edits are approved and applied at once. Returns how many were filed.
+    closed as rejected, and whoever sent it is emailed unless they replaced it
+    themselves (D-YOSEF-charity-edit). An admin's edits are approved and
+    applied at once. Returns how many were filed.
     """
     if not charities.can_edit(user, charity_id):
         raise PermissionError("This user can't edit this charity")
@@ -252,15 +264,29 @@ def submit_edit(user, charity_id, changes):
     batch_id = uuid.uuid4()
     now = timezone.now()
     with transaction.atomic():
-        replaced = ApprovalRequest.objects.filter(
-            kind=Kind.EDIT,
-            status=Status.PENDING,
-            edit__target_type=EditRequest.TargetType.CHARITY,
-            edit__charity_id=charity_id,
-            edit__field__in=list(changes),
+        # Locked, so an admin can't decide a row between reading and closing it.
+        replaced = list(
+            ApprovalRequest.objects.select_for_update(of=("self",))
+            .filter(
+                kind=Kind.EDIT,
+                status=Status.PENDING,
+                edit__target_type=EditRequest.TargetType.CHARITY,
+                edit__charity_id=charity_id,
+                edit__field__in=list(changes),
+            )
+            .order_by("pk")
+            .values_list("pk", "submitted_by_id", "edit__field")
         )
         # decided_by stays empty: nobody rejected it, a newer edit replaced it.
-        replaced.update(status=Status.REJECTED, decided_at=now)
+        ApprovalRequest.objects.filter(pk__in=[pk for pk, _, _ in replaced]).update(
+            status=Status.REJECTED, decided_at=now
+        )
+        # Named before an admin's edit applies, so a rename doesn't change it.
+        charity_name = charities.get_charity_name(charity_id)
+        for _, sender_id, field in replaced:
+            if sender_id is not None and sender_id != user.pk:
+                subject, message = replaced_email(charity_name, EditField(field).label)
+                transaction.on_commit(partial(accounts.notify_user, sender_id, subject, message))
         for field, (old_value, new_value) in changes.items():
             request = ApprovalRequest.objects.create(
                 submitted_by=user, kind=Kind.EDIT, batch_id=batch_id
