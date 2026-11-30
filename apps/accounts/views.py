@@ -1,5 +1,6 @@
 """Login, logout, signup, role requests and the dashboard chooser (§6.2.1, §6.2.2)."""
 
+from django.conf import settings
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -93,6 +94,10 @@ APPLICATION_PAGES = {
     "rabbi": "accounts:rabbi_application",
     "owner": "accounts:owner_application",
 }
+
+
+# An application's role, as approvals words it, to the role it grants.
+APPLIED_ROLES = {"rabbi": RABBI, "charity owner": CHARITY_OWNER}
 
 
 def _signup_page(request, kind):
@@ -286,8 +291,15 @@ def pending_view(request):
     if status == approvals.Status.REJECTED:
         context["message"] = approvals.rejected_message(role)
     elif status == approvals.Status.APPROVED:
-        context["message"] = (
-            f"Your {role} application was approved. "
-            f"Your {role} dashboard is in the menu at the top."
-        )
+        # A request of another kind (a new charity) grants no role, so none can be missing.
+        if role not in APPLIED_ROLES or APPLIED_ROLES[role] in find_role(request.user):
+            context["message"] = (
+                f"Your {role} application was approved. "
+                f"Your {role} dashboard is in the menu at the top."
+            )
+        else:
+            context["message"] = (
+                f"Your {role} application was approved, but your account no longer has "
+                f"that role. If you think this is a mistake, please email {settings.SUPPORT_EMAIL}."
+            )
     return render(request, "accounts/pending.html", context)

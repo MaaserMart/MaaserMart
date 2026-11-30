@@ -6,7 +6,7 @@ from django.core.management import call_command
 from apps.accounts.models import RoleAssignment
 from apps.approvals import services as approvals
 from apps.approvals.models import ApprovalRequest
-from tests.factories import UserFactory
+from tests.factories import NewCharityRequestFactory, UserFactory
 from tests.factories.accounts import RabbiProfileFactory, RoleAssignmentFactory
 from tests.factories.charities import CharityFactory
 
@@ -150,3 +150,37 @@ def test_a_role_granted_while_the_form_was_open_goes_to_its_dashboard(
     client.force_login(member())
     body = {**RABBI_FORM, "charity_id": CharityFactory().pk}
     assert client.post(path, body).url == dashboard
+
+
+@pytest.mark.parametrize(
+    ("role", "words"), [(Role.RABBI, "rabbi"), (Role.CHARITY_OWNER, "charity owner")]
+)
+@pytest.mark.parametrize("held", [True, False], ids=["held", "taken away"])
+def test_the_approved_page_points_to_a_dashboard_only_while_the_role_is_held(
+    client, settings, role, words, held
+):
+    user = member()
+    if role == Role.RABBI:
+        approvals.submit_rabbi_request(user, "Moshe Cohen", "Rav")
+    else:
+        approvals.submit_owner_claim(user, CharityFactory().pk)
+    approvals.decide_request(ApprovalRequest.objects.get().pk, True, admin())
+    assert RoleAssignment.objects.filter(user=user, role=role).exists()
+    if not held:
+        RoleAssignment.objects.filter(user=user, role=role).delete()
+    client.force_login(user)
+    page = client.get("/accounts/pending/").content.decode()
+    assert (f"Your {words} dashboard is in the menu" in page) is held
+    assert (settings.SUPPORT_EMAIL in page) is not held
+
+
+def test_the_status_page_works_for_an_approved_request_that_grants_no_role(client):
+    """Seeded owners have these: approved new-charity requests."""
+    user = member()
+    NewCharityRequestFactory(
+        approval_request__submitted_by=user,
+        approval_request__status=ApprovalRequest.Status.APPROVED,
+    )
+    client.force_login(user)
+    page = client.get("/accounts/pending/").content.decode()
+    assert "no longer has" not in page
