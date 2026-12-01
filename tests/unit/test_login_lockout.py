@@ -5,13 +5,13 @@ from datetime import timedelta
 from unittest import mock
 
 import pytest
-from django.contrib.auth import SESSION_KEY
+from django.contrib.auth import SESSION_KEY, authenticate
 from django.contrib.sessions.backends.db import SessionStore
 from django.core.cache import caches
 from django.test import RequestFactory, override_settings
 from django.utils import timezone
 
-from apps.accounts.login import LoginResult, attempt_login, is_locked_out
+from apps.accounts.login import MAX_FAILURES, LoginResult, attempt_login, is_locked_out
 from apps.accounts.ratelimit import take_token
 from tests.factories import UserFactory
 from tests.factories.accounts import DEFAULT_PASSWORD
@@ -174,12 +174,12 @@ def test_blank_input_is_refused_before_any_other_work(yosef, username, password)
     with (
         mock.patch("apps.accounts.login.is_locked_out") as locked,
         mock.patch("apps.accounts.login.authenticate") as authenticate,
-        mock.patch("apps.accounts.login._record_failure") as record,
+        mock.patch("apps.accounts.login._reserve_try") as reserve,
     ):
         assert try_login(username, password) is LoginResult.MISSING_CREDENTIALS
     locked.assert_not_called()
     authenticate.assert_not_called()
-    record.assert_not_called()
+    reserve.assert_not_called()
 
 
 def test_blank_passwords_do_not_count_toward_the_lock(yosef):
@@ -224,3 +224,59 @@ def test_a_flood_of_other_usernames_failing_does_not_lift_a_lock(yosef):
         for n in range(100):
             try_login(f"stranger{n}", "wrong")
         assert try_login("yosef") is LOCKED
+
+
+def test_parallel_tries_are_all_counted_and_hashing_stops_at_the_limit():
+    """Real threads, each with its own connection, guessing at once (issue #67).
+
+    Before the count was taken under a lock and *before* the password check, eight
+    simultaneous requests each read the same old count and each got their password
+    hashed, so a burst bought more than five tries. Now the eighth request is
+    refused before it reaches `authenticate`.
+    """
+    import threading
+    import time
+
+    from django.core.cache.backends.db import DatabaseCache
+    from django.db import connections
+
+    # An unknown username is counted by its lowercased text, and `authenticate` is
+    # mocked below, so the threads need no row: a test's rows live in the main
+    # thread's transaction, which a second connection cannot see.
+    username = "no-such-racer"
+    attempts = 8
+    barrier = threading.Barrier(attempts)
+    hashed = []
+    results = []
+    real_get = DatabaseCache.get
+    real_authenticate = authenticate
+
+    def slow_get(self, *args, **kwargs):
+        value = real_get(self, *args, **kwargs)
+        time.sleep(0.05)  # widen the gap between reading and writing the count
+        return value
+
+    def cache_the_password_check(*args, **kwargs):
+        hashed.append(kwargs.get("username") or args[1])
+        return real_authenticate(*args, **kwargs)
+
+    def guess():
+        try:
+            barrier.wait()
+            results.append(try_login(username, "wrong"))
+        finally:
+            connections.close_all()
+
+    with (
+        mock.patch.object(DatabaseCache, "get", slow_get),
+        mock.patch("apps.accounts.login.authenticate", cache_the_password_check),
+    ):
+        threads = [threading.Thread(target=guess) for _ in range(attempts)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+    assert len(hashed) <= MAX_FAILURES, f"{len(hashed)} passwords were hashed"
+    assert results.count(LOCKED) >= attempts - MAX_FAILURES
+    assert is_locked_out(username)

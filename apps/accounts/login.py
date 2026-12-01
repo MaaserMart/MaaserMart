@@ -12,6 +12,7 @@ import hashlib
 
 from django.contrib.auth import authenticate, login
 from django.core.cache import caches
+from django.db import connection, transaction
 from django.urls import NoReverseMatch, reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -60,24 +61,34 @@ def is_locked_out(username):
     return _locked(_account(username))
 
 
-def _record_failure(account):
-    """Count one failed try. Return True if this try locks the account."""
+def _reserve_try(account):
+    """Count one try against `account` before the password is checked (issue #67).
+
+    The count is taken here, not after the password fails, so a burst of guesses
+    cannot all read the same old number and all get their password checked. The
+    PostgreSQL advisory lock makes simultaneous tries take turns, so the sixth
+    request is refused without hashing anything (D-079's pattern, `spend_try`).
+
+    Returns the count this try brings the account to, including itself.
+    """
     cache = _store()
     key = _key("failures", account)
-    cache.add(key, 0, timeout=FAILURE_WINDOW_SECONDS)
-    # Not atomic on DatabaseCache: failures that arrive together may count once,
-    # and requests already past the lock check still get their password checked.
-    # Either way the extra tries are bounded by how many requests run at once.
-    try:
-        failures = cache.incr(key)
-    except ValueError:  # The count expired between add() and incr(): this is the first.
-        cache.set(key, 1, timeout=FAILURE_WINDOW_SECONDS)
-        failures = 1
-    if failures < MAX_FAILURES:
-        return False
-    cache.set(_key("locked", account), True, timeout=LOCKOUT_SECONDS)
-    cache.delete(key)
-    return True
+    lock_id = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big", signed=True)
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
+        cache.add(key, 0, timeout=FAILURE_WINDOW_SECONDS)
+        try:
+            tries = cache.incr(key)
+        except ValueError:  # The count expired between add() and incr(): this is the first.
+            cache.set(key, 1, timeout=FAILURE_WINDOW_SECONDS)
+            tries = 1
+    return tries
+
+
+def _lock_account(account):
+    """Refuse this account for an hour and forget the attempts that got it there."""
+    _store().set(_key("locked", account), True, timeout=LOCKOUT_SECONDS)
+    _store().delete(_key("failures", account))
 
 
 def _clear_failures(account):
@@ -99,9 +110,16 @@ def attempt_login(request, username, password):
     account = _account(username)
     if _locked(account):
         return LoginResult.LOCKED_OUT, None
+    # Counted before the password is hashed, so parallel guesses cannot each be
+    # the first and get their password checked past the limit (issue #67).
+    tries = _reserve_try(account)
+    if tries > MAX_FAILURES:
+        _lock_account(account)
+        return LoginResult.LOCKED_OUT, None
     user = authenticate(request, username=username, password=password)
     if user is None:
-        if _record_failure(account):
+        if tries >= MAX_FAILURES:
+            _lock_account(account)
             return LoginResult.LOCKED_OUT, None
         return LoginResult.WRONG_CREDENTIALS, None
     _clear_failures(account)
