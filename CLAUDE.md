@@ -5,6 +5,7 @@ MaaserMart is a Django modular monolith: DTL templates, HTMX + Alpine, PostgreSQ
 ## Sources of truth
 - Decisions that override or fill gaps in the design doc are in docs/DECISIONS.md. Check it before following the doc.
 - `docs/CODEBASE-MAP.md` describes the tree. A change to the tree updates the map in the same commit, the same rule DECISIONS.md has (issue #63). `tests/unit/test_codebase_map.py` fails when a tracked file is missing from it, so the commit step cannot forget.
+- **Regenerating it is two commands**, not an edit: `uv run python scripts/gen_map.py` rewrites the tree and the reference (sections 4 and 5) from `git ls-files`, and `uv run python scripts/map_to_html.py` renders `artifacts/reference/codebase-map.html` from the markdown.
 - **The commit step runs the map.** Before any commit: run `uv run pytest tests/unit/test_codebase_map.py`. If it fails, a file was added, removed or renamed and the map's tree (§4) and reference (§5) are regenerated in the same commit as the change. This is not optional bookkeeping — a map that misses a file is trusted and wrong.
 - The design doc (docs/design.docx, docs/requirements.docx) is the customer's document. Never edit it, and never edit any .docx, without asking the human first. Record changes as a D-entry in docs/DECISIONS.md instead.
 - If `docs/design/INDEX.md` exists (local only, git-ignored), read it and open only the sections it lists for your piece. Never read the full design doc.

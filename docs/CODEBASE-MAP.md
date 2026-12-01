@@ -619,12 +619,15 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── PR-31-chatbot-providers.md  (934 lines)
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
-│   ├── CODEBASE-MAP.md  (2445 lines)
+│   ├── CODEBASE-MAP.md  (2513 lines)
 │   ├── DECISIONS.md  (1307 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
 │   ├── NOTES.md  (108 lines)
 │   └── requirements.docx  (binary)
+├── scripts/
+│   ├── gen_map.py  (378 lines)
+│   └── map_to_html.py  (443 lines)
 ├── static/
 │   ├── charities/
 │   │   └── img/
@@ -745,7 +748,7 @@ then the areas in the order the rest of this map reads them.
 ├── .env.example  (69 lines)
 ├── .gitignore  (33 lines)
 ├── .python-version  (1 lines)
-├── CLAUDE.md  (61 lines)
+├── CLAUDE.md  (62 lines)
 ├── CNAME  (1 lines)
 ├── dev.sh  (212 lines)
 ├── Dockerfile  (33 lines)
@@ -771,7 +774,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `.github/workflows/ci.yml` | yaml | 32 |  |
 | `.gitignore` | file | 33 |  |
 | `.python-version` | file | 1 |  |
-| `CLAUDE.md` | markdown | 61 |  |
+| `CLAUDE.md` | markdown | 62 |  |
 | `CNAME` | file | 1 |  |
 | `Dockerfile` | file | 33 |  |
 | `README.md` | markdown | 123 |  |
@@ -2406,7 +2409,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2423 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2513 |  |
 | `docs/DECISIONS.md` | markdown | 1307 |  |
 | `docs/NOTES.md` | markdown | 108 |  |
 | `docs/design.docx` | document | 0 |  |
@@ -2426,6 +2429,68 @@ objects, functions and tables each module defines, with the kind of each name.
 | `deploy/predeploy.sh` | shell script | 10 |  |
 | `deploy/start.sh` | shell script | 21 |  |
 
+### 5.18 scripts — the map's generator and the page's renderer
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `scripts/gen_map.py` | python | 378 | Regenerate the generated half of the codebase map: the tree (section 4) and the reference (section 5). |
+| `scripts/map_to_html.py` | python | 443 | Render `docs/CODEBASE-MAP.md` as one self-contained HTML page. |
+
+**`scripts/gen_map.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `tracked` | — | — |
+| `line_count` | path | — |
+| `html_summary` | path | — |
+| `first_sentence` | path | — |
+| `class_kind` | node | — |
+| `value_kind` | node | — |
+| `fields_of` | node | — |
+| `scan` | path | — |
+| `tree_lines` | paths | — |
+| `emit_tree` | files | — |
+| `area_of` | path | — |
+| `emit_reference` | files | — |
+| `generated` | files | str |
+| `splice` | text, section | str |
+| `main` | — | None |
+
+| Name | Kind |
+|---|---|
+| `ROOT` | expression |
+| `MAP` | expression |
+| `TREE_MARKER` | str |
+| `KEEP_MARKER` | str |
+| `KIND_BY_SUFFIX` | dict |
+| `BINARY` | tuple |
+| `NO_DOCSTRING` | dict |
+| `AREA_TITLES` | dict |
+
+**`scripts/map_to_html.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `inline` | text | str |
+| `badge` | kind | str | None |
+| `cells` | line | list[str] |
+| `slug` | text, seen | str |
+| `is_separator` | line | bool |
+| `render_table` | block, number | str |
+| `render_code` | block | str |
+| `render_list` | items | str |
+| `convert` | markdown | tuple[str, list[tuple[str, str, list[tuple[str, str]]]]] |
+| `page` | body, contents | str |
+| `main` | — | None |
+
+| Name | Kind |
+|---|---|
+| `ROOT` | expression |
+| `SOURCE` | expression |
+| `TARGET` | expression |
+| `KINDS` | list |
+| `CSS` | str |
+| `SCRIPT` | str |
 
 ---
 
@@ -2441,5 +2506,8 @@ objects, functions and tables each module defines, with the kind of each name.
   suite rather than by a reader.
 - **When a decision changes a rule described here**, name its D-ID in the sentence, so
   `grep D-068 docs/` finds both the decision and the explanation.
-- **The HTML page at `artifacts/reference/codebase-map.html`** was drawn from the same
-  reading of the tree. If only one is updated, this file is the source of truth.
+- **This file is the source of truth; the HTML page is rendered from it.**
+  `uv run python scripts/gen_map.py` rewrites sections 4 and 5 from `git ls-files`;
+  `uv run python scripts/map_to_html.py` renders `artifacts/reference/codebase-map.html`
+  (contents list, filter box, badges, diagrams kept verbatim). Never edit the HTML by
+  hand — edit the markdown or the two scripts.
