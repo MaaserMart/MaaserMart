@@ -128,13 +128,17 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Filter option lists are cached briefly so the sidebar does not read the whole
-# domain and location tables on every listing request (audit P1, D-061). LocMem is
-# per process, which is exactly the point: a multi-megabyte directory is read once
-# a minute per worker instead of once per page. The cache never stores users. It is
-# its own alias so the shared caches above stay shared (D-YOSEF-shared-cache).
+# domain and location tables on every listing request (audit P1, D-061). They live
+# in the shared database cache, not in a per-process one: a LocMem copy meant every
+# worker had its own sidebar, so a domain added a moment ago was missing on some
+# workers and a deleted one was still offered on others (issue #64). Its own key
+# prefix keeps the lists apart from the rate-limit buckets in the same table. The
+# cache never stores users.
 CACHES["options"] = {
-    "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-    "LOCATION": "maasermart-options",
+    "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+    "LOCATION": "django_cache",
+    "KEY_PREFIX": "options",
+    "OPTIONS": {"MAX_ENTRIES": 10_000},
 }
 
 # The RDS wake gate's last answer about the instance (D-070). Per process, never

@@ -270,17 +270,24 @@ class FilterOptionsRepositoryTest(TestCase):
 
         self.assertEqual(DjangoFilterOptionsRepository().rabbis(), ())
 
-    def test_the_option_lists_are_read_once_a_minute(self) -> None:
-        """P1: a busy listing stops re-reading the whole domain table per request."""
+    def test_the_option_lists_come_from_a_shared_cache(self) -> None:
+        """P1 and #64: the second read takes the cache, not the domain table.
+
+        The cache is the database-backed one every worker shares, so the assertion
+        is that the *table* is not read twice, not that no query runs at all: a
+        cache hit is one keyed row, a miss is the whole domain table.
+        """
+        from unittest import mock
+
         from apps.charities.repositories import DjangoFilterOptionsRepository
 
         Domain.objects.create(name="Education")
         options = DjangoFilterOptionsRepository()
+        first = options.domains()
 
-        with self.assertNumQueries(1):
-            options.domains()
-        with self.assertNumQueries(0):
-            options.domains()
+        with mock.patch("apps.charities.repositories.Domain.objects") as table:
+            table.order_by.side_effect = AssertionError("the domain table was read again")
+            self.assertEqual(options.domains(), first)
 
 
 class RatingClampTest(TestCase):

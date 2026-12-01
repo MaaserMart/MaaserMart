@@ -232,3 +232,40 @@ class ListingFilterPageTest(TestCase):
 
         self.assertContains(response, 'class="listing__sidebar"')
         self.assertContains(response, "Apply filters")
+
+
+class DroppedFilterNoteTest(TestCase):
+    """A ticked id whose row is gone is dropped, and the sidebar says so (#64).
+
+    Before this, the box came back unticked, the list came back wider, and nothing
+    explained either.
+    """
+
+    def setUp(self) -> None:
+        self.url = reverse("charities:listing")
+        self.domain = Domain.objects.create(name="Food Security")
+        self.charity = Charity.objects.create(is_visible=True, name="Pantry")
+        self.charity.domains.add(self.domain)
+
+    def test_a_ticked_domain_that_still_exists_keeps_its_box_and_says_nothing(self) -> None:
+        response = self.client.get(self.url, {"domain": self.domain.id})
+
+        self.assertContains(response, f'value="{self.domain.id}"')
+        self.assertNotContains(response, "no longer exist")
+
+    def test_a_ticked_domain_that_no_longer_exists_is_reported(self) -> None:
+        gone = self.domain.id + 1000
+
+        response = self.client.get(self.url, {"domain": gone})
+
+        self.assertContains(response, "Domains no longer exist and were ignored")
+        # The filter did not narrow anything: the page shows the charity.
+        self.assertContains(response, "Pantry")
+
+    def test_the_note_names_only_the_groups_that_dropped_something(self) -> None:
+        gone_domain = self.domain.id + 1000
+        gone_rabbi = 4242
+
+        response = self.client.get(self.url, {"domain": gone_domain, "haskama_rabbi": gone_rabbi})
+
+        self.assertContains(response, "Domains and Haskamos no longer exist and were ignored")

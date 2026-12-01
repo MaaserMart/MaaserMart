@@ -37,8 +37,8 @@ class DjangoCharityRepositoryTest(TestCase):
     def test_maps_domains_and_locations(self) -> None:
         domain = Domain.objects.create(name="Free loans")
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")
-        charity = Charity.objects.create(is_visible=True, 
-            name="Keren L'Dugma", tagline="Interest-free loans.", image="a.svg"
+        charity = Charity.objects.create(
+            is_visible=True, name="Keren L'Dugma", tagline="Interest-free loans.", image="a.svg"
         )
         charity.domains.add(domain)
         charity.locations.add(location)

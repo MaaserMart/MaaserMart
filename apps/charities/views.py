@@ -16,7 +16,7 @@ from apps.accounts import services as accounts
 from apps.approvals import services as approvals
 from apps.events.services import record_event
 
-from .filters import keep_known_ids, requested_numbers
+from .filters import keep_known_ids, requested_numbers, unknown_ids
 from .forms import CharityEditForm, CharityRequestForm, ReviewForm
 from .repositories import DjangoCharityRepository, DjangoFilterOptionsRepository
 from .search import search_form
@@ -56,6 +56,9 @@ def listing(request: HttpRequest) -> HttpResponse:
     }
     # A ticked id that names no row is not a filter (D-045), so the lists are
     # read before the filters are settled rather than after the page is counted.
+    # What was dropped is remembered, so the sidebar can say why the page is wider
+    # than the boxes suggest (issue #64).
+    dropped = unknown_ids(state.filters, options)
     state = state.replaced(filters=keep_known_ids(state.filters, options))
     page: Page = list_charities(
         # Only approved charities, now that the approval queue publishes them
@@ -73,6 +76,8 @@ def listing(request: HttpRequest) -> HttpResponse:
                 options,
                 # Passed so the sidebar can say when a value was clamped into range.
                 requested=requested_numbers(request.GET),
+                # And when a ticked value named no row and was ignored.
+                dropped=dropped,
             ),
             "sort_form": sort_form(page.state.sort),
             "search_form": search_form(page.state.search),

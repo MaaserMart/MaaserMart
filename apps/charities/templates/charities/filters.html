@@ -17,6 +17,12 @@ and the browser's Back button works (UC-03's implementation constraints).
   <input type="hidden" name="page_size" value="{{ page.page_size }}">
   {% include "charities/state.html" with skip="filters" %}
 
+  {% comment %}A ticked value whose row is gone is dropped, not rejected (D-045);
+  saying so is the difference between a narrower list and a mystery (issue #64).{% endcomment %}
+  {% if form.dropped_note %}
+    <p class="filters__adjusted" role="status">{{ form.dropped_note }}</p>
+  {% endif %}
+
   {% comment %}Each group is an open panel like Amazon's. <details> needs no
   JavaScript and keeps the page working if Alpine fails to load.{% endcomment %}
   {% for group in form.groups %}

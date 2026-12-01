@@ -23,7 +23,7 @@ from .contracts import (
     OwnHaskama,
     RabbiOption,
 )
-from .filters import CharityFilters, FilterForm, sidebar_groups
+from .filters import CharityFilters, FilterForm, dropped_note, sidebar_groups
 from .models import Charity, Haskama, Link, Review
 from .repositories import (
     CharityRepository,
@@ -401,9 +401,18 @@ def filter_form(
     filters: CharityFilters,
     options: dict[str, tuple],
     requested: dict[str, int | None] | None = None,
+    dropped: dict[str, tuple[int, ...]] | None = None,
 ) -> FilterForm:
-    """Assemble the sidebar from the chosen filters and the option lists."""
-    return FilterForm(filters=filters, groups=sidebar_groups(filters, options, requested or {}))
+    """Assemble the sidebar from the chosen filters and the option lists.
+
+    `dropped` holds the ticked ids that named no row: the sidebar says so instead
+    of quietly answering a different question than the reader asked (issue #64).
+    """
+    return FilterForm(
+        filters=filters,
+        groups=sidebar_groups(filters, options, requested or {}),
+        dropped_note=dropped_note(dropped or {}),
+    )
 
 
 # --- Lookups for the chatbot ---------------------------------------------------

@@ -160,6 +160,37 @@ def keep_known_ids(filters: CharityFilters, options: dict[str, tuple]) -> Charit
     return replace(filters, **changes) if changes else filters
 
 
+def unknown_ids(filters: CharityFilters, options: dict[str, tuple]) -> dict[str, tuple[int, ...]]:
+    """The ticked ids that name no row, keyed by their group's parameter (issue #64).
+
+    `keep_known_ids` drops these so the page does not empty itself over a filter no
+    box offers. Dropping them silently was the problem: the reader saw a wider list
+    and no reason. The view builds a sentence from this and the sidebar prints it,
+    the way `adjusted_note` already explains a clamped number.
+    """
+    unknown: dict[str, tuple[int, ...]] = {}
+    for group in GROUPS:
+        if not group.repeatable:
+            continue
+        chosen = getattr(filters, group.attribute)
+        if not chosen:
+            continue
+        known = {option.id for option in options.get(OPTION_SOURCES[group.parameter], ())}
+        missing = tuple(value for value in chosen if value not in known)
+        if missing:
+            unknown[group.parameter] = missing
+    return unknown
+
+
+def dropped_note(unknown: dict[str, tuple[int, ...]]) -> str:
+    """One sentence naming the groups whose ticked values no longer exist."""
+    if not unknown:
+        return ""
+    legends = [LEGENDS[parameter] for parameter in unknown]
+    listed = f"{', '.join(legends[:-1])} and {legends[-1]}" if len(legends) > 1 else legends[0]
+    return f"{listed} no longer exist and were ignored. Refresh the page to see the current list."
+
+
 def clamp_number(parameter: str, value: int | None) -> int | None:
     """Hold one numeric group inside the bounds its meaning allows (D-046, audit B4).
 
@@ -232,6 +263,9 @@ class FilterForm:
 
     filters: CharityFilters
     groups: tuple[FilterGroup, ...] = ()
+    # Set when a ticked id named no row and was dropped, so the reader is told why
+    # the list is wider than the boxes suggest (issue #64).
+    dropped_note: str = ""
 
     @property
     def is_active(self) -> bool:
