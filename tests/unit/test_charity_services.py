@@ -191,3 +191,35 @@ def test_an_over_long_term_is_no_search_in_either():
 
     assert find_charities_by_name(term) == ()
     assert search_charities(term) == ()
+
+
+class FakeListingRepository:
+    """A test double that implements only the listing's three methods (#82)."""
+
+    def __init__(self):
+        self.asked = []
+
+    def page_and_count(self, offset, limit, filters=None, sort=None, search=None):
+        self.asked.append(("page_and_count", offset, limit))
+        return (), 0
+
+    def page(self, offset, limit, filters=None, sort=None, search=None):
+        self.asked.append(("page", offset, limit))
+        return ()
+
+    def count(self, filters=None, search=None):
+        return 0
+
+
+def test_a_listing_repository_double_needs_only_the_lister_methods():
+    """`CharityLister` is three methods, so the listing runs without `detail`."""
+    from apps.charities.services import list_charities
+    from apps.charities.state import PageState
+
+    repository = FakeListingRepository()
+    page = list_charities(repository, PageState(page=5))
+
+    assert page.total == 0
+    assert page.items == ()
+    assert not hasattr(repository, "detail")
+    assert repository.asked, "the listing never asked the repository for a page"

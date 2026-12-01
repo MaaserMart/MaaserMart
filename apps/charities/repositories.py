@@ -113,8 +113,13 @@ def _search_condition(search: Search | None) -> Q | None:
     return condition
 
 
-class CharityRepository(Protocol):
-    """Read access to charities, in the terms the listing needs."""
+class CharityLister(Protocol):
+    """The listing's read access: a window of the filtered set, and how big it is.
+
+    Split from `CharityReader` so a test double for the listing implements three
+    methods rather than five it never calls (issue #82). `CharityRepository` is the
+    union, and is what a caller that needs both should name.
+    """
 
     def page(
         self,
@@ -142,6 +147,10 @@ class CharityRepository(Protocol):
         """Return a page and the total it came from, read as one snapshot."""
         ...
 
+
+class CharityReader(Protocol):
+    """One charity's page and one link's target, for the charity page and its links."""
+
     def detail(self, charity_id: int) -> CharityPage | None:
         """Return everything the charity page shows for one charity, or None."""
         ...
@@ -149,6 +158,10 @@ class CharityRepository(Protocol):
     def link_url(self, charity_id: int, link_id: int) -> str | None:
         """Return the outbound URL of one of a charity's links, or None."""
         ...
+
+
+class CharityRepository(CharityLister, CharityReader, Protocol):
+    """Both halves of the read surface: what the listing needs and what a page needs."""
 
 
 class DjangoCharityRepository:

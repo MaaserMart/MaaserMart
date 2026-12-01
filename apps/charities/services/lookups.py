@@ -11,12 +11,22 @@ from urllib.parse import urlsplit
 from ..contracts import CharityCard, CharityPage
 from ..filters import CharityFilters
 from ..models import Charity, Link
-from ..repositories import DjangoCharityRepository, DjangoFilterOptionsRepository
+from ..repositories import (
+    CharityRepository,
+    DjangoCharityRepository,
+    DjangoFilterOptionsRepository,
+    FilterOptionsRepository,
+)
 from ..search import MAX_TERM_LENGTH, Search
 from ..sorting import MECHANISMS, RATING, CharitySort
 
 # Small reads other apps need without a whole listing page: support's report form
 # picks a charity by name (D-072). They return `CharityChoice`, never a model row.
+#
+# The two that read through a repository take one as an argument (issue #79): a test
+# hands in a fake, and the default is built here rather than inside each function, so
+# there is one place that decides which implementation a read uses. Apps that may not
+# import charities' internals call these without the argument, as they always have.
 
 
 @dataclass(frozen=True)
@@ -104,6 +114,8 @@ def search_charities(
     location: str = "",
     sort: str = RATING.value,
     limit: int | None = None,
+    repository: CharityRepository | None = None,
+    options_repository: FilterOptionsRepository | None = None,
 ) -> tuple[CharityCard, ...]:
     """Up to `limit` charities matching a name, a domain and a location, best first.
 
@@ -116,7 +128,7 @@ def search_charities(
     term = " ".join((term or "").split())
     if len(term) > MAX_TERM_LENGTH:
         return ()
-    options = DjangoFilterOptionsRepository()
+    options = options_repository or DjangoFilterOptionsRepository()
     domains = _matching_ids(options.domains(), domain)
     locations = _matching_ids(options.locations(), location)
     if domains == () or locations == ():
@@ -126,7 +138,7 @@ def search_charities(
     mechanism = next((m for m in MECHANISMS if m.value == sort), RATING)
     wanted = MAX_SEARCH_RESULTS if limit is None else max(1, min(limit, MAX_SEARCH_RESULTS))
     # Only approved charities, like the listing (D-YOSEF-published-only).
-    return DjangoCharityRepository().page(
+    return (repository or DjangoCharityRepository()).page(
         offset=0,
         limit=wanted,
         filters=CharityFilters(domains=domains or (), locations=locations or ()),
@@ -135,18 +147,19 @@ def search_charities(
     )
 
 
-def get_charity(charity_id) -> CharityPage | None:
+def get_charity(charity_id, repository: CharityRepository | None = None) -> CharityPage | None:
     """One charity in full, as its page shows it, or None."""
     try:
         charity_id = int(charity_id)
     except (TypeError, ValueError):
         return None
-    return DjangoCharityRepository().detail(charity_id)
+    return (repository or DjangoCharityRepository()).detail(charity_id)
 
 
-def domain_names() -> tuple[str, ...]:
+def domain_names(options_repository: FilterOptionsRepository | None = None) -> tuple[str, ...]:
     """Every domain's name, as the Domain filter offers them."""
-    return tuple(o.name for o in DjangoFilterOptionsRepository().domains())
+    options = options_repository or DjangoFilterOptionsRepository()
+    return tuple(option.name for option in options.domains())
 
 
 @dataclass(frozen=True)
