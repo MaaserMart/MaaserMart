@@ -1,1021 +1,2445 @@
-# MaaserMart codebase map
+# MaaserMart — the codebase map
 
-**Last refreshed:** branch `shaul`, after commit `32fcb1f` (D-079, the shared
-verification code). Everything below was checked against the tree, not remembered.
+One page for the whole tree: what every file is, what kind of thing every object and
+function is, and how the data moves between them. Read the first two minutes, then
+jump to the diagram or the file you need.
 
-**How to tell if this map is stale:** if `git ls-files` lists a file you cannot
-find here, or a file here no longer exists, the map is behind. The quickest
-check is the appendix in §6 against `git ls-files`.
+Written for someone opening this repository for the first time and for someone who
+has been here a while and needs to know where a change belongs. Every claim names a
+file, and the tables in §5 are generated from the tree, not typed by hand.
 
-This file is written for a person who has just opened the repo and needs to know
-what is where and *why*. The diagrams at the end (§5) are the fast path if you
-already know Django.
+**The map is part of the commit.** A change to the tree updates this file in the same
+commit (CLAUDE.md, issue #63). `tests/unit/test_codebase_map.py` fails when a tracked
+file is not in the tree below, so the map cannot silently rot.
 
 ---
 
-## 1. Read this first (two minutes)
+## 1. Read this first
 
-### What the product is
+MaaserMart is a directory of charities with a maaser (tithe) calculator, member
+accounts, approvals for rabbis and charity owners, support tickets and a chatbot.
+It is a **Django modular monolith**: one deployable, nine apps, each app private behind
+its `services.py`.
 
-MaaserMart helps a person give *maaser* (a tenth of income, a Jewish charitable
-obligation) to charities they trust, and helps charities be found by those
-people. There is no money movement: it is a directory, a set of small tools, and
-a queue of admin decisions.
+The stack is fixed by the customer's design document: Django 5.2 templates (DTL),
+HTMX + Alpine served from `static/vendor/` (never a CDN), PostgreSQL, Celery over SQS,
+SES for email, Caddy + Gunicorn in one container. Python 3.13, pinned by `uv`.
 
-Four kinds of people use it, and each gets their own dashboard:
+### The vocabulary this map uses
 
-| Role | Wants to | Lands on |
+| Word | What it means here |
+| --- | --- |
+| **App** | A folder under `apps/`. Nine of them. Each owns tables and pages; its insides are private. |
+| **Service** | A public function in `apps/<app>/services.py` — or, in charities, in one of the modules of `apps/charities/services/`, re-exported by its `__init__.py`. The only way another app may touch this one (D-006). |
+| **Repository** | `apps/charities/repositories.py`: the only code that writes queries for charities, behind a `Protocol` so a test can hand in a fake. |
+| **Contract** | `apps/<app>/contracts.py` or a dataclass beside a service: a plain value that crosses a boundary — no model, no lazy query. |
+| **Template** | An HTML file in `apps/<app>/templates/<app>/`; only `base.html`, the error pages and the Django admin override live in `templates/`. |
+| **Migration** | A file under `apps/<app>/migrations/`. Only the Platform Lead writes them (D-007), and a merged one is never edited. |
+
+### The kind of every object, in the tables below
+
+Each name in §3 and §5 is followed by what it **is**, so nothing has to be guessed
+from its name:
+
+| Kind | What it is | Example |
+| --- | --- | --- |
+| `model` | A Django model: one table, saved through the ORM. | `Charity` |
+| `frozen dataclass` | An immutable value object: fields only, no behaviour beyond small properties. Safe to pass between layers and to cache. | `CharityCard`, `PageState` |
+| `dataclass` | A mutable record built once and read. | `Job` (chatbot) |
+| `enum` | A closed set of values; the outcome of a service call. | `DecideOutcome` |
+| `protocol` | An interface: the shape a collaborator must have, so a fake can stand in. | `CharityLister` |
+| `dict` | A plain mapping, used as a lookup table or a bucket of values. | `CLAMPS`, `DASHBOARD_URL_NAMES` |
+| `tuple` | A fixed sequence of module-level definitions, read by iterating. | `GROUPS`, `MECHANISMS` |
+| `set` | A membership test over a small closed list. | `DECIDABLE_KINDS` |
+| `Callable`, `Expression`, `QuerySet` | What a function returns: a function, a database expression, a lazily evaluated query. | `event_count()` returns `Expression` |
+| `form` | A Django form: validation and cleaned data. | `ReviewForm` |
+| `template` | An HTML file rendered by a view. | `charities/listing.html` |
+| `context processor` | A function Django calls per request to add template variables. | `support.nav` |
+| `middleware` | A callable Django runs around every request. | `DatabaseWakeMiddleware` |
+| `management command` | `manage.py <name>`. | `seed`, `give_member_role`, `wake_db` |
+
+---
+
+## 2. The nine apps, one card each
+
+Each card says what the app is for, the **models** it owns, the **objects** its
+services hand out, the **functions** other apps may call, the **tables/dicts** that
+drive it, and the **pages** it renders.
+
+### accounts — who people are, and how they get in
+- **Purpose**: one signup for everyone; roles stack on top of `member` (D-YOSEF-stacked-roles). Login with a per-network rate limit and a five-try lockout (§6.2.1.8).
+- **Models**: `User` (email and username unique ignoring case), `RoleAssignment`, `RabbiProfile`, `CharityOwner`.
+- **Objects**: `LoginResult` (enum), `SignupResult` (enum), `SignupOutcome` (enum), `AccountTab` (frozen dataclass).
+- **Functions**: `find_role`, `dashboard_for`, `regular_dashboard_for`, `applicable_roles`, `is_member`/`is_rabbi`/`is_charity_owner`, `grant_role`, `add_charity_owner`, `save_rabbi_profile`, `search_rabbis`, `usernames`, `emails`, `notify_user`, `submit_member_signup`, `submit_applicant_signup`, `enqueue_signup_code`.
+- **Tables/dicts**: `DASHBOARD_URL_NAMES` (dict: role → URL name), `ROLE_WORDS`, `APPLIED_ROLES`.
+- **Pages**: `/accounts/login/`, `/accounts/signup/`, `/accounts/signup/verify/`, the rabbi and owner signup/application pages, `/accounts/pending/`, `/accounts/choose-dashboard/`.
+- **Reads**: `User`, `RoleAssignment`; calls `approvals.services` for applications.
+
+### charities — the directory, and the biggest app
+- **Purpose**: the listing (search, seven filter groups, seven orders, paging), one charity's page with reviews, haskamos, links and the click counter, adding a charity and editing it through approval.
+- **Models**: `Charity`, `Location`, `Domain`, `CharityDomain`, `CharityLocation`, `Link`, `Review`, `Haskama`.
+- **Objects**: `CharityCard`, `CharityPage`, `ReviewSummary`, `ActivitySummary`, `DomainTag`, `LocationTag`, `Page`, `CharityFilters`, `FilterForm`/`FilterGroup`/`FilterOption`, `Search`/`SearchForm`/`SearchOption`, `CharitySort`/`Mechanism`/`SortForm`/`SortOption`, `PageState`, `CharityChoice`, `RecommendationCharity`, `HistoryLink`, `OwnHaskama`, `HaskamaOutcome` (enum), `DomainOption`/`LocationOption`/`RabbiOption` — all frozen dataclasses unless marked.
+- **Functions**: `list_charities`, `get_charity_page`, `save_review`, `save_haskama`, `get_haskama`, `list_own_haskamas`, `publish_charity`, `hide_charity`, `update_charity`, `create_charity`, `find_similar_charities`, `can_edit`, `edit_values`, `apply_charity_edit`, `search_charities`, `get_charity`, `domain_names`, `find_charities_by_name`, `get_charity_choice(s)`, `charity_names`, `history_links`, `recommendation_charities`, `get_charity_name`, `get_published_charity_name`.
+- **Tables/dicts**: `GROUPS` (tuple of `Group`: parameter, attribute, repeatable), `LEGENDS`, `NUMBER_LABELS`, `CLAMPS` (dict: parameter → (low, high)), `OPTION_SOURCES`, `MECHANISMS` (tuple of `Mechanism`), `ORDER_KEYS` (dict: mechanism → `OrderKey`), `OPTIONS` (search options), `EDIT_FIELDS`, `LINK_KINDS`.
+- **Pages**: `/charity/` (listing), `/charity/<id>/`, `/charity/add/`, `/charity/<id>/edit/`, their "sent" pages, `/charity/<id>/link/<id>/` (counts a click and redirects).
+- **Reads**: through `repositories.py` only; calls `accounts.services` (to show a rabbi his haskama action) and `events.services` (`record_event`, and the sort expressions). Its **views** also call `approvals.services` when a visitor asks for a new charity or an edit — never its services (D-YOSEF-charity-addition).
+
+### events — the activity log
+- **Purpose**: one row per thing that happened to a charity; the listing's "trending", "most events" and "last changed" orders read it, and the member's history is its rows.
+- **Models**: `Event` (charity, action, link, user, created, hidden_by_user).
+- **Objects**: `HistoryEvent` (frozen dataclass).
+- **Functions**: `record_event`, `get_history`, `hide_history`, `hide_all_history`, `recommendation_signals`, and the query expressions `event_count`, `trending_score`, `last_changed` that other apps annotate with.
+- **Tables/dicts**: `HISTORY_ACTIONS` (tuple), `TRENDING_WEEK_WEIGHT` / `TRENDING_MONTH_WEIGHT` (ints).
+- **Pages**: none of its own.
+
+### approvals — the admin's decision queue
+- **Purpose**: rabbi applications, owner claims, new-charity requests and edits, each decided by an admin, each decision emailed.
+- **Models**: `ApprovalRequest` (kind, status, batch), `OwnerClaimRequest`, `NewCharityRequest`, `EditRequest`.
+- **Objects**: `QueueItem` (dataclass), `SubmitOutcome` (enum), `DecideOutcome` (enum), `Kind`/`Status` (aliases of the model's enums).
+- **Functions**: `submit_rabbi_request`, `submit_owner_claim`, `submit_new_charity`, `submit_edit`, `latest_application`, `pending_count`, `get_requests`, `decide_request`, `role_words`, `decision_email`.
+- **Tables/dicts**: `DECIDABLE_KINDS`, `ROLE_KINDS` (sets), `ROLE_WORDS` (dict).
+- **Pages**: `/admin/approvals/`, `/admin/approvals/<id>/decide/`.
+- **Writes**: takes a row lock on the request (`select_for_update`) and a per-user advisory lock on a submission.
+
+### support — help, reports, and the ticket queue
+- **Purpose**: a visitor files a help request or a report (email verified with a code), an admin answers or closes it, and the sitewide nav.
+- **Models**: `Ticket`.
+- **Objects**: `TicketCard` (frozen dataclass), `CheckResult` (frozen dataclass), `NavDestination` (frozen dataclass), `DatabaseState` (enum).
+- **Functions**: `submit_help`, `submit_report`, `get_tickets`, `count_open_tickets`, `resolve_ticket`, `role_words`, `nav`, and verification's `start` / `confirm` / `pending_email` / `verified_email`.
+- **Tables/dicts**: `NAV_DESTINATIONS` (tuple of (URL name, label)), `STATUS_RANK`, `MAX_SENDS_PER_EMAIL_PER_HOUR` and its neighbours (ints), the session's pending-code **dict**.
+- **Pages**: `/support/help/`, `/support/report/`, `/admin/tickets/`, `/admin/tickets/<id>/`.
+- **Also owns**: `rds.py` (the wake gate) and `middleware.py` (the 503 page while the database wakes).
+- **Calls**: `charities.services` for the charity a report names.
+
+### tools — the maaser calculator
+- **Purpose**: a member records income and donations and sees what maaser is owed (10% of income less donations).
+- **Models**: `Transaction`.
+- **Objects**: `Entry` (frozen dataclass), `MaaserSummary` (frozen dataclass), `TransactionError` (exception).
+- **Functions**: `add_transaction`, `list_transactions`, `delete_transaction`, `maaser_summary`, `maaser_owed`.
+- **Tables/dicts**: `MAASER_RATE`, `MAX_AMOUNT`, `CENT` (Decimal constants).
+- **Pages**: `/tools/`, `/tools/income/`, `/tools/donations/`, `/tools/maaser/`.
+- **Rule**: every function takes the member's id first and touches only that member's rows.
+
+### recommendations — ranking, no storage
+- **Purpose**: suggest charities from the member's own history, by sharing domains and locations with what they looked at.
+- **Models**: none.
+- **Objects**: `Recommendation` (frozen dataclass).
+- **Functions**: `recommend_for(user_id)` — a pure function of charities plus the events' signals.
+- **Tables/dicts**: `RECOMMENDATIONS_MIN_HISTORY`, `RECOMMENDATIONS_THRESHOLD`, the two offsets (settings).
+- **Pages**: none of its own; the member dashboard renders its list.
+
+### chatbot — the panel in the corner
+- **Purpose**: a member asks a question; a Celery task asks an LLM (with read-only tools that go through other apps' services) and the panel polls for the answer.
+- **Models**: none. Its job state is a **dict in the shared cache**.
+- **Objects**: `Job` (dataclass), `Status` (frozen dataclass), `ChatbotError` (exception) and its two subclasses.
+- **Functions**: `enqueue_question`, `poll_status`, `clean_question`, plus `jobs.create` / `get` / `answer` / `fail` / `uses_today` / `count_use`, and the tool table in `lookups.py`.
+- **Tables/dicts**: `TOOLS` (tuple of `Tool`/`ToolFunction`), `_PURPOSES` in `common`; the cache keys `chatbot:job:<id>` and `chatbot:uses:<user>:<date>`.
+- **Pages**: `/chatbot/` panel, `/chatbot/ask/`, `/chatbot/status/<id>/` (all HTMX fragments).
+
+### dashboards — the landing pages, the only app allowed everywhere
+- **Purpose**: send each user to their own page; render the member (tools, history, recommendations), owner, rabbi (haskamas) and admin dashboards; write a haskama; hide history; reject a recommendation.
+- **Models**: none.
+- **Objects**: none of its own — it hands other apps' dataclasses to templates.
+- **Functions**: `dashboard` (the router), `owner_dashboard_view`, `admin_dashboard_view`, `rabbi_dashboard_view`, `rabbi_haskama_view`, `hide`, `clear_history`, `reject`.
+- **Tables/dicts**: none; its data comes from six apps' services.
+- **Pages**: `/dashboard/`, `/dashboard/member/`, `/dashboard/owner/`, `/dashboard/admin/`, `/dashboard/rabbi/`, `/dashboard/rabbi/haskama/<id>/`.
+
+---
+
+## 3. Diagrams
+
+Six pictures, in the order a reader usually needs them: one request end to end, the
+objects a page holds, the layers inside an app, who is allowed to call whom, what each
+write locks, and what the numbers kept outside the database are. Kinds are named in the
+boxes, so a box is never a mystery.
+
+### 3.1 One request, end to end — the listing
+
+The busiest page, and the one that shows every layer. Read it top to bottom: each
+arrow is a function call, each box names the kind of value that travels along it.
+
+```
+GET /charity/?q=adas&domain=3&page=2
+  │
+  ▼  config/urls.py: path("charity/", include("apps.charities.urls"))
+charities.urls ──► charities.views.listing(request)                       view (function)
+  │
+  ├─ PageState.from_query(request.GET) ───────────────► PageState         frozen dataclass
+  │      ├─ search.from_query(QueryDict)  ────────────► Search           frozen dataclass
+  │      ├─ filters.from_query(QueryDict) ────────────► CharityFilters   frozen dataclass
+  │      │      └─ clamp_number(param, value) via CLAMPS                  dict lookup
+  │      └─ sorting.from_query(QueryDict) ────────────► CharitySort      frozen dataclass
+  │                                                     └─ Mechanism    frozen dataclass
+  │
+  ├─ DjangoFilterOptionsRepository()                                      class
+  │      ├─ list_domains(   repo) ─── cache hit? shared cache : SELECT    tuple[DomainOption, ...]
+  │      ├─ list_locations(repo) ─── same                                tuple[LocationOption, ...]
+  │      └─ list_rabbis(   repo) ─── accounts.services.search_rabbis()    tuple[RabbiOption, ...]
+  │
+  ├─ filters.unknown_ids(filters, options) ───────────► dict[str, tuple[int, ...]]
+  ├─ filters.keep_known_ids(filters, options) ────────► CharityFilters    (ids that name no row dropped)
+  │
+  ├─ services.listing.list_charities(DjangoCharityRepository(), state) ──► Page  (in listing.py)
+  │      │
+  │      └─ repository.page_and_count(offset, limit, filters, sort, search)
+  │             ├─ _narrowed(...)   ──► QuerySet[Charity]   one EXISTS per filter group (OR inside)
+  │             ├─ _annotated(...)  ──► QuerySet[Charity]   counts, averages, events subqueries
+  │             ├─ _ordered(...)    ──► QuerySet[Charity]   ORDER_KEYS[mechanism]
+  │             └─ _to_card(row)    ──► CharityCard        frozen dataclass
+  │      └─ Page(items: tuple[CharityCard, ...], total: int, state: PageState)
+  │
+  ├─ views._canonical_page_address(request, page) ─────► str | None → 302 when the page was clamped
+  │
+  └─ render("charities/listing.html", context: dict)
+         ├─ page:        Page
+         ├─ form:        FilterForm   (groups: tuple[FilterGroup, ...])
+         ├─ sort_form:   SortForm
+         └─ search_form: SearchForm
+```
+
+What the template does with them: `page.items` renders one `CharityCard` per `<li>`;
+`form.groups` renders either checkboxes (`FilterGroup.kind == "checkboxes"`, with
+`options: tuple[FilterOption, ...]`) or one number input; `page.numbers()` gives
+`list[tuple[int, str]]` — the page number and its query string — so every link is
+built by `PageState.query_string()` and two addresses for one listing are identical.
+
+### 3.2 The objects one listing page holds
+
+Composition, not inheritance: everything is a small frozen value, and nothing lazily
+queries the database when a template touches it.
+
+```
+Page                                     frozen dataclass
+├── items: tuple[CharityCard, ...]        frozen dataclass, one per row
+│     ├── id: int
+│     ├── name: str
+│     ├── tagline: str
+│     ├── image: str
+│     ├── domains:   tuple[DomainTag, ...]        DomainTag(name: str)
+│     ├── locations: tuple[LocationTag, ...]      LocationTag(name, region, country)
+│     ├── reviews:   ReviewSummary                (count: int, average: float | None)
+│     └── activity:  ActivitySummary              (events, approving_haskamas, last_changed: datetime)
+├── total: int
+└── state: PageState                      frozen dataclass — the address, as one value
+      ├── search:    Search               (term: str, whole_words: bool, tagline: bool)
+      ├── filters:   CharityFilters       (domains/locations/haskama_rabbis: tuple[int, ...];
+      │                                    min_rating/min_reviews/...: int | None)
+      ├── sort:      CharitySort          (mechanism: Mechanism, direction: str)
+      └── page: int, page_size: int
+```
+
+The same shape holds for the other pages: `CharityPage` for one charity, `TicketCard`
+for one ticket, `QueueItem` for one approval, `Entry`/`MaaserSummary` for the tools,
+`Recommendation` for a suggestion, `Status`/`Job` for a chatbot question. In every
+case the view passes **only** these values to the template — never a model row.
+
+### 3.3 The layers inside an app, and where a change goes
+
+Every app has the same stack. Only charities adds the repository, because only its
+queries are big enough to need swapping in tests.
+
+```
+        template            apps/<app>/templates/<app>/*.html
+           ▲                  reads dataclasses, never a model
+           │
+        view                apps/<app>/views.py
+           ▲                  HTTP in, HTTP out; the composition root: builds repositories
+           │
+        service             apps/<app>/services.py  (charities: services/ package)
+           ▲                  the only public surface; other apps call only this
+           │
+     repository             apps/charities/repositories.py  (charities only)
+           ▲                  Protocol + Django implementation; the only SQL for charities
+           │
+        model               apps/<app>/models.py
+                               tables, constraints, small properties
+```
+
+A change belongs in the lowest layer that can hold it: a new column is a model and a
+migration; a new query shape is the repository; a new rule is the service; a new
+control is the view and the template. Cross-app reads go through the other app's
+service, never its models (D-006) — the one exception is the dev seed command and the
+test factories (D-022).
+
+### 3.4 Who may call whom
+
+`A ──► B` means "A calls functions in B's `services.py`", and nothing else is allowed:
+no model imports, no queries against another app's tables (D-006). This is the whole
+matrix as the code has it — one arrow per pair that exists.
+
+```
+accounts        ──► approvals     an application becomes an ApprovalRequest
+accounts        ──► charities     the owner signup looks a charity up by name
+approvals       ──► accounts      approving grants the role
+approvals       ──► charities     approving a new charity or an edit applies it
+charities       ──► accounts      a rabbi's own haskama; the sidebar's rabbi list
+charities       ──► events        record_event on view and click; the sort expressions
+charities       ──► approvals     only from views: the add and edit pages file a request
+chatbot         ──► charities     its read-only tools
+chatbot         ──► tools         its read-only tools, for maaser figures
+recommendations ──► charities     the candidates it ranks
+recommendations ──► events        the member's own history, as signals
+support         ──► charities     a report names a charity; the admin queue links it
+dashboards      ──► accounts, approvals, charities, events, recommendations, tools
+events          ──► nothing
+tools           ──► nothing
+```
+
+Two arrows run both ways and both are deliberate, not accidents:
+
+- **accounts ⟷ approvals.** §6.2.2.5 has the signup page call `submit_rabbi_request`,
+  while approving calls `grant_role` (D-YOSEF-rabbi-signup). Each side calls only
+  services, so there is no import cycle.
+- **charities ⟶ approvals** exists only in `apps/charities/views.py`, never in
+  `charities.services`. The view files the request; the services stay free of
+  approvals, which is what keeps the pair acyclic below the view layer
+  (D-YOSEF-charity-addition).
+
+`dashboards` is the one app §6.1 lets depend on everything, and the seed command is the
+one place that writes other apps' tables directly (D-022).
+
+### 3.5 What each write locks, and what it costs when two arrive at once
+
+Every write path, the lock it takes, and the comment or decision that says why. Rows
+are exact because of these locks; the counters in §3.6 are best effort on purpose
+(D-080).
+
+```
+write                                      lock taken                                 where
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+update_charity / publish / hide            SELECT … FOR UPDATE on the row             charities/services/writes.py
+apply_charity_edit                         row lock on the charity, then on its link  charities/services/edits.py
+submit_rabbi / owner / edit / new charity  per-user advisory lock                     approvals/services.py
+decide_request                             row lock, then a status check              approvals/services.py
+resolve_ticket                             row lock, then a status check              support/services.py
+count a code try (signup, support)         pg_advisory_xact_lock, then incr           common/verification.py
+count a login failure                      pg_advisory_xact_lock, before the hash     accounts/login.py
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+```
+
+### 3.6 The numbers kept outside the rows they describe
+
+Thirteen keys carry state between requests, plus the pending code in the session. None
+of them is a column on the row it is about, so none is covered by that row's lock. Four
+are counted under an advisory lock and are exact; the rest are best effort on purpose,
+and D-080 says what each failure costs. Since D-YOSEF-shared-cache every cache is a
+**database table** (`django_cache`, `login_cache`), so these keys survive a restart —
+which is why they are listed here rather than called "in memory".
+
+```
+key                                kind         written by                 alias      exact?
+─────────────────────────────────────────────────────────────────────────────────────────────────────
+login:failures:<sha256(account)>   int          accounts/login.py          login      yes (lock)
+login:locked:<sha256(account)>     bool         accounts/login.py          login      yes (lock)
+signup:tries:<code id>             int          accounts/signup.py         login      yes (lock)
+support:tries:<code id>            int          common/verification.py     login      yes (lock)
+login:<sha256(client network)>     (float,int)  accounts/ratelimit.py      ratelimit  no (bucket)
+support:email-code-sends:<sha>     int          support/verification.py    default    no (incr)
+support:email-code-sends-ip:<sha>  int          support/verification.py    default    no (incr)
+support:code-tries-ip:<sha>        int          support/verification.py    default    no (incr)
+chatbot:job:<job id>               dict         chatbot/jobs.py            default    no (read+write)
+chatbot:uses:<user>:<date>         int          chatbot/jobs.py            default    no (incr)
+filter-options:domains             tuple        charities/repositories.py  options    cached 60s
+filter-options:locations           tuple        charities/repositories.py  options    cached 60s
+rds-state:<identifier>             str          support/rds.py             default    per process
+─────────────────────────────────────────────────────────────────────────────────────────────────────
+```
+
+The four exact ones run `pg_advisory_xact_lock` and then bump the count inside the same
+transaction, so two guesses cannot read the same old value (D-079). The rest are spam
+limits, per-day caps and a job record: two racing requests can each spend the last unit,
+which over-reports a user's usage rather than letting them through (D-080).
+
+---
+
+## 4. The tree
+
+Every tracked file, with its line count. `manage.py` and the root files come first,
+then the areas in the order the rest of this map reads them.
+
+```
+├── .github/
+│   └── workflows/
+│       └── ci.yml  (32 lines)
+├── apps/
+│   ├── accounts/
+│   │   ├── management/
+│   │   │   ├── commands/
+│   │   │   │   ├── __init__.py  (0 lines)
+│   │   │   │   └── give_member_role.py  (20 lines)
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── migrations/
+│   │   │   ├── 0001_initial.py  (62 lines)
+│   │   │   ├── 0002_initial.py  (55 lines)
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── templates/
+│   │   │   └── accounts/
+│   │   │       ├── _owner_charity_results.html  (16 lines)
+│   │   │       ├── _password_input.html  (12 lines)
+│   │   │       ├── choose_application.html  (10 lines)
+│   │   │       ├── choose_dashboard.html  (15 lines)
+│   │   │       ├── login.html  (24 lines)
+│   │   │       ├── owner_application.html  (29 lines)
+│   │   │       ├── owner_signup.html  (39 lines)
+│   │   │       ├── pending.html  (16 lines)
+│   │   │       ├── rabbi_application.html  (31 lines)
+│   │   │       ├── rabbi_signup.html  (39 lines)
+│   │   │       ├── signup.html  (40 lines)
+│   │   │       └── signup_verify.html  (26 lines)
+│   │   ├── __init__.py  (1 lines)
+│   │   ├── admin.py  (7 lines)
+│   │   ├── apps.py  (7 lines)
+│   │   ├── backends.py  (45 lines)
+│   │   ├── context_processors.py  (50 lines)
+│   │   ├── forms.py  (13 lines)
+│   │   ├── login.py  (170 lines)
+│   │   ├── models.py  (77 lines)
+│   │   ├── ratelimit.py  (37 lines)
+│   │   ├── routing.py  (70 lines)
+│   │   ├── services.py  (286 lines)
+│   │   ├── signup.py  (264 lines)
+│   │   ├── tasks.py  (22 lines)
+│   │   ├── urls.py  (19 lines)
+│   │   └── views.py  (311 lines)
+│   ├── approvals/
+│   │   ├── migrations/
+│   │   │   ├── 0001_initial.py  (68 lines)
+│   │   │   ├── 0002_approvalrequest_approval_batch_status.py  (19 lines)
+│   │   │   ├── 0003_newcharityrequest_contact_email.py  (18 lines)
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── templates/
+│   │   │   └── approvals/
+│   │   │       └── queue.html  (50 lines)
+│   │   ├── __init__.py  (1 lines)
+│   │   ├── admin.py  (30 lines)
+│   │   ├── apps.py  (7 lines)
+│   │   ├── models.py  (117 lines)
+│   │   ├── services.py  (500 lines)
+│   │   ├── tasks.py  (10 lines)
+│   │   ├── urls.py  (10 lines)
+│   │   └── views.py  (57 lines)
+│   ├── charities/
+│   │   ├── migrations/
+│   │   │   ├── 0001_initial.py  (134 lines)
+│   │   │   ├── 0002_charity_charity_name_idx_charity_charity_created_idx_and_more.py  (27 lines)
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── services/
+│   │   │   ├── __init__.py  (111 lines)
+│   │   │   ├── addition.py  (73 lines)
+│   │   │   ├── edits.py  (62 lines)
+│   │   │   ├── haskama.py  (102 lines)
+│   │   │   ├── listing.py  (135 lines)
+│   │   │   ├── lookups.py  (232 lines)
+│   │   │   ├── page.py  (42 lines)
+│   │   │   ├── sidebar.py  (43 lines)
+│   │   │   └── writes.py  (131 lines)
+│   │   ├── templates/
+│   │   │   └── charities/
+│   │   │       ├── _request_field.html  (11 lines)
+│   │   │       ├── add.html  (41 lines)
+│   │   │       ├── add_done.html  (9 lines)
+│   │   │       ├── detail.html  (167 lines)
+│   │   │       ├── edit.html  (16 lines)
+│   │   │       ├── edit_sent.html  (9 lines)
+│   │   │       ├── filters.html  (81 lines)
+│   │   │       ├── listing.html  (175 lines)
+│   │   │       ├── search.html  (45 lines)
+│   │   │       ├── sort.html  (43 lines)
+│   │   │       └── state.html  (15 lines)
+│   │   ├── templatetags/
+│   │   │   ├── __init__.py  (0 lines)
+│   │   │   └── charity_images.py  (26 lines)
+│   │   ├── __init__.py  (1 lines)
+│   │   ├── admin.py  (67 lines)
+│   │   ├── apps.py  (7 lines)
+│   │   ├── contracts.py  (187 lines)
+│   │   ├── filters.py  (408 lines)
+│   │   ├── forms.py  (75 lines)
+│   │   ├── models.py  (162 lines)
+│   │   ├── repositories.py  (586 lines)
+│   │   ├── search.py  (211 lines)
+│   │   ├── sorting.py  (188 lines)
+│   │   ├── state.py  (159 lines)
+│   │   ├── urls.py  (21 lines)
+│   │   └── views.py  (314 lines)
+│   ├── chatbot/
+│   │   ├── migrations/
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── providers/
+│   │   │   ├── __init__.py  (84 lines)
+│   │   │   ├── base.py  (108 lines)
+│   │   │   ├── fake.py  (33 lines)
+│   │   │   └── openai_compat.py  (140 lines)
+│   │   ├── templates/
+│   │   │   └── chatbot/
+│   │   │       ├── _exchange.html  (3 lines)
+│   │   │       ├── _notice.html  (2 lines)
+│   │   │       ├── _pending.html  (2 lines)
+│   │   │       ├── _reply.html  (3 lines)
+│   │   │       └── panel.html  (24 lines)
+│   │   ├── templatetags/
+│   │   │   ├── __init__.py  (0 lines)
+│   │   │   └── chat_text.py  (39 lines)
+│   │   ├── __init__.py  (1 lines)
+│   │   ├── admin.py  (1 lines)
+│   │   ├── apps.py  (7 lines)
+│   │   ├── jobs.py  (101 lines)
+│   │   ├── lookups.py  (146 lines)
+│   │   ├── loop.py  (129 lines)
+│   │   ├── models.py  (1 lines)
+│   │   ├── prompt.py  (38 lines)
+│   │   ├── services.py  (95 lines)
+│   │   ├── tasks.py  (54 lines)
+│   │   ├── urls.py  (14 lines)
+│   │   └── views.py  (62 lines)
+│   ├── dashboards/
+│   │   ├── management/
+│   │   │   ├── commands/
+│   │   │   │   ├── __init__.py  (0 lines)
+│   │   │   │   └── seed.py  (399 lines)
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── migrations/
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── templates/
+│   │   │   └── dashboards/
+│   │   │       ├── _charity_results.html  (9 lines)
+│   │   │       ├── admin.html  (34 lines)
+│   │   │       ├── dashboard.html  (48 lines)
+│   │   │       ├── haskama_form.html  (34 lines)
+│   │   │       ├── owner.html  (24 lines)
+│   │   │       └── rabbi.html  (51 lines)
+│   │   ├── __init__.py  (1 lines)
+│   │   ├── admin.py  (1 lines)
+│   │   ├── apps.py  (7 lines)
+│   │   ├── forms.py  (27 lines)
+│   │   ├── models.py  (1 lines)
+│   │   ├── urls.py  (27 lines)
+│   │   └── views.py  (217 lines)
+│   ├── events/
+│   │   ├── migrations/
+│   │   │   ├── 0001_initial.py  (33 lines)
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── __init__.py  (1 lines)
+│   │   ├── admin.py  (5 lines)
+│   │   ├── apps.py  (7 lines)
+│   │   ├── models.py  (34 lines)
+│   │   └── services.py  (229 lines)
+│   ├── recommendations/
+│   │   ├── migrations/
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── __init__.py  (1 lines)
+│   │   ├── admin.py  (1 lines)
+│   │   ├── apps.py  (7 lines)
+│   │   ├── models.py  (1 lines)
+│   │   └── services.py  (91 lines)
+│   ├── support/
+│   │   ├── management/
+│   │   │   ├── commands/
+│   │   │   │   ├── __init__.py  (0 lines)
+│   │   │   │   └── wake_db.py  (102 lines)
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── migrations/
+│   │   │   ├── 0001_initial.py  (35 lines)
+│   │   │   ├── 0002_ticket_email_response.py  (28 lines)
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── templates/
+│   │   │   └── support/
+│   │   │       ├── _guest_email.html  (24 lines)
+│   │   │       ├── _messages.html  (2 lines)
+│   │   │       ├── help.html  (22 lines)
+│   │   │       ├── report.html  (55 lines)
+│   │   │       ├── sent.html  (16 lines)
+│   │   │       └── ticket_queue.html  (79 lines)
+│   │   ├── __init__.py  (1 lines)
+│   │   ├── admin.py  (30 lines)
+│   │   ├── admin_urls.py  (15 lines)
+│   │   ├── apps.py  (7 lines)
+│   │   ├── context_processors.py  (74 lines)
+│   │   ├── contracts.py  (31 lines)
+│   │   ├── middleware.py  (137 lines)
+│   │   ├── models.py  (49 lines)
+│   │   ├── rds.py  (235 lines)
+│   │   ├── services.py  (186 lines)
+│   │   ├── tasks.py  (50 lines)
+│   │   ├── urls.py  (12 lines)
+│   │   ├── verification.py  (202 lines)
+│   │   └── views.py  (195 lines)
+│   ├── tools/
+│   │   ├── migrations/
+│   │   │   ├── 0001_initial.py  (34 lines)
+│   │   │   ├── 0002_alter_transaction_date_and_more.py  (26 lines)
+│   │   │   └── __init__.py  (0 lines)
+│   │   ├── templates/
+│   │   │   └── tools/
+│   │   │       ├── _nav.html  (5 lines)
+│   │   │       ├── index.html  (20 lines)
+│   │   │       ├── ledger.html  (58 lines)
+│   │   │       └── maaser.html  (29 lines)
+│   │   ├── __init__.py  (1 lines)
+│   │   ├── admin.py  (5 lines)
+│   │   ├── apps.py  (7 lines)
+│   │   ├── models.py  (35 lines)
+│   │   ├── services.py  (154 lines)
+│   │   ├── urls.py  (15 lines)
+│   │   └── views.py  (113 lines)
+│   └── __init__.py  (0 lines)
+├── common/
+│   ├── __init__.py  (5 lines)
+│   ├── clients.py  (35 lines)
+│   └── verification.py  (79 lines)
+├── config/
+│   ├── settings/
+│   │   ├── __init__.py  (0 lines)
+│   │   ├── base.py  (221 lines)
+│   │   ├── local.py  (20 lines)
+│   │   ├── prod.py  (104 lines)
+│   │   └── test.py  (22 lines)
+│   ├── __init__.py  (3 lines)
+│   ├── celery.py  (9 lines)
+│   ├── urls.py  (22 lines)
+│   └── wsgi.py  (16 lines)
+├── deploy/
+│   ├── Caddyfile  (32 lines)
+│   ├── predeploy.sh  (10 lines)
+│   └── start.sh  (21 lines)
+├── dilbert/
+│   ├── charity-list.md  (1158 lines)
+│   ├── filter.md  (3195 lines)
+│   ├── pr-17-search.md  (1380 lines)
+│   ├── pr-18-schema-and-writes.md  (1368 lines)
+│   ├── pr-19-charity-page.md  (1175 lines)
+│   ├── pr-20-defects.md  (1023 lines)
+│   ├── pr-21-url-state.md  (797 lines)
+│   └── sort.md  (2140 lines)
+├── docs/
+│   ├── dilbert/
+│   │   ├── PR-28-help-report.md  (1374 lines)
+│   │   ├── PR-29-ticket-queue.md  (927 lines)
+│   │   ├── PR-30-maaser-tools.md  (864 lines)
+│   │   ├── PR-31-chatbot-providers.md  (934 lines)
+│   │   └── PR-32-chatbot-panel.md  (1503 lines)
+│   ├── AUDIT-2026-11-17.md  (712 lines)
+│   ├── CODEBASE-MAP.md  (2445 lines)
+│   ├── DECISIONS.md  (1307 lines)
+│   ├── design.docx  (binary)
+│   ├── member-dashboard-plan.md  (17 lines)
+│   ├── NOTES.md  (108 lines)
+│   └── requirements.docx  (binary)
+├── static/
+│   ├── charities/
+│   │   └── img/
+│   │       ├── charity-01.svg  (7 lines)
+│   │       ├── charity-02.svg  (7 lines)
+│   │       ├── charity-03.svg  (7 lines)
+│   │       ├── charity-04.svg  (7 lines)
+│   │       ├── charity-05.svg  (7 lines)
+│   │       ├── charity-06.svg  (7 lines)
+│   │       ├── charity-07.svg  (7 lines)
+│   │       ├── charity-08.svg  (7 lines)
+│   │       ├── charity-09.svg  (7 lines)
+│   │       ├── charity-10.svg  (7 lines)
+│   │       ├── charity-11.svg  (7 lines)
+│   │       └── charity-12.svg  (7 lines)
+│   ├── css/
+│   │   ├── auth.css  (35 lines)
+│   │   └── site.css  (1377 lines)
+│   ├── js/
+│   │   ├── auth.js  (125 lines)
+│   │   ├── chat.js  (32 lines)
+│   │   ├── retry.js  (57 lines)
+│   │   └── sort.js  (33 lines)
+│   └── vendor/
+│       ├── alpinejs-3.14.8.min.js  (5 lines)
+│       └── htmx-2.0.4.min.js  (1 lines)
+├── templates/
+│   ├── admin/
+│   │   └── index.html  (12 lines)
+│   ├── 403.html  (11 lines)
+│   ├── 404.html  (11 lines)
+│   ├── 500.html  (12 lines)
+│   ├── 503.html  (20 lines)
+│   └── base.html  (67 lines)
+├── tests/
+│   ├── factories/
+│   │   ├── __init__.py  (43 lines)
+│   │   ├── accounts.py  (59 lines)
+│   │   ├── approvals.py  (26 lines)
+│   │   ├── charities.py  (91 lines)
+│   │   ├── events.py  (14 lines)
+│   │   └── tools.py  (15 lines)
+│   ├── integration/
+│   │   ├── __init__.py  (0 lines)
+│   │   ├── test_account_pages.py  (57 lines)
+│   │   ├── test_base_template.py  (98 lines)
+│   │   ├── test_charity_addition.py  (505 lines)
+│   │   ├── test_charity_admin.py  (97 lines)
+│   │   ├── test_charity_edit.py  (348 lines)
+│   │   ├── test_dashboard_router.py  (158 lines)
+│   │   ├── test_login_pages.py  (177 lines)
+│   │   ├── test_member_dashboard.py  (125 lines)
+│   │   ├── test_member_role_check.py  (99 lines)
+│   │   ├── test_owner_signup.py  (334 lines)
+│   │   ├── test_rabbi_haskama.py  (293 lines)
+│   │   ├── test_rabbi_request.py  (581 lines)
+│   │   ├── test_seed.py  (78 lines)
+│   │   ├── test_signup.py  (584 lines)
+│   │   └── test_stacked_roles.py  (226 lines)
+│   ├── support/
+│   │   ├── __init__.py  (0 lines)
+│   │   ├── css.py  (85 lines)
+│   │   └── rds.py  (71 lines)
+│   ├── unit/
+│   │   ├── urlconfs/
+│   │   │   ├── __init__.py  (0 lines)
+│   │   │   └── dashboards_stub.py  (27 lines)
+│   │   ├── __init__.py  (0 lines)
+│   │   ├── test_auth_backend.py  (83 lines)
+│   │   ├── test_cache.py  (55 lines)
+│   │   ├── test_charity_page.py  (200 lines)
+│   │   ├── test_charity_services.py  (225 lines)
+│   │   ├── test_chatbot_panel.py  (371 lines)
+│   │   ├── test_chatbot_providers.py  (342 lines)
+│   │   ├── test_codebase_map.py  (61 lines)
+│   │   ├── test_css_helper.py  (55 lines)
+│   │   ├── test_dashboard_guards.py  (106 lines)
+│   │   ├── test_database_settings.py  (22 lines)
+│   │   ├── test_database_wake.py  (144 lines)
+│   │   ├── test_decisions_log.py  (45 lines)
+│   │   ├── test_event_services.py  (30 lines)
+│   │   ├── test_filter_repository.py  (333 lines)
+│   │   ├── test_filter_service.py  (421 lines)
+│   │   ├── test_find_role.py  (127 lines)
+│   │   ├── test_login_lockout.py  (288 lines)
+│   │   ├── test_login_redirect.py  (154 lines)
+│   │   ├── test_maaser_tools.py  (229 lines)
+│   │   ├── test_member_history.py  (83 lines)
+│   │   ├── test_models.py  (118 lines)
+│   │   ├── test_page_state.py  (162 lines)
+│   │   ├── test_prod_settings.py  (157 lines)
+│   │   ├── test_ratelimit.py  (202 lines)
+│   │   ├── test_rds_wake.py  (203 lines)
+│   │   ├── test_recommendation_audit_logging.py  (64 lines)
+│   │   ├── test_recommendations.py  (110 lines)
+│   │   ├── test_repositories.py  (227 lines)
+│   │   ├── test_reviews.py  (124 lines)
+│   │   ├── test_search.py  (181 lines)
+│   │   ├── test_search_rabbis.py  (51 lines)
+│   │   ├── test_search_repository.py  (151 lines)
+│   │   ├── test_services.py  (304 lines)
+│   │   ├── test_sort_repository.py  (404 lines)
+│   │   ├── test_sorting.py  (143 lines)
+│   │   ├── test_support_tickets.py  (368 lines)
+│   │   ├── test_template_contract.py  (379 lines)
+│   │   ├── test_ticket_queue.py  (253 lines)
+│   │   ├── test_verification_helper.py  (42 lines)
+│   │   ├── test_views.py  (11 lines)
+│   │   ├── test_views_clamp.py  (42 lines)
+│   │   ├── test_views_filter.py  (271 lines)
+│   │   ├── test_views_listing.py  (277 lines)
+│   │   ├── test_views_search.py  (177 lines)
+│   │   ├── test_views_sort.py  (150 lines)
+│   │   └── test_wake_db_command.py  (103 lines)
+│   ├── __init__.py  (0 lines)
+│   └── conftest.py  (45 lines)
+├── .dockerignore  (17 lines)
+├── .env.example  (69 lines)
+├── .gitignore  (33 lines)
+├── .python-version  (1 lines)
+├── CLAUDE.md  (61 lines)
+├── CNAME  (1 lines)
+├── dev.sh  (212 lines)
+├── Dockerfile  (33 lines)
+├── index.html  (95 lines)
+├── manage.py  (23 lines)
+├── pyproject.toml  (58 lines)
+├── railway.json  (12 lines)
+├── README.md  (123 lines)
+└── uv.lock  (597 lines)
+```
+
+## 5. Reference: every file, with what kind of thing it is
+
+One table per area: the file, what kind it is, how long, and what it is for. Then the
+objects, functions and tables each module defines, with the kind of each name.
+
+### 5.1 the repository root
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `.dockerignore` | file | 17 |  |
+| `.env.example` | example | 69 |  |
+| `.github/workflows/ci.yml` | yaml | 32 |  |
+| `.gitignore` | file | 33 |  |
+| `.python-version` | file | 1 |  |
+| `CLAUDE.md` | markdown | 61 |  |
+| `CNAME` | file | 1 |  |
+| `Dockerfile` | file | 33 |  |
+| `README.md` | markdown | 123 |  |
+| `dev.sh` | shell script | 212 |  |
+| `dilbert/charity-list.md` | markdown | 1158 |  |
+| `dilbert/filter.md` | markdown | 3195 |  |
+| `dilbert/pr-17-search.md` | markdown | 1380 |  |
+| `dilbert/pr-18-schema-and-writes.md` | markdown | 1368 |  |
+| `dilbert/pr-19-charity-page.md` | markdown | 1175 |  |
+| `dilbert/pr-20-defects.md` | markdown | 1023 |  |
+| `dilbert/pr-21-url-state.md` | markdown | 797 |  |
+| `dilbert/sort.md` | markdown | 2140 |  |
+| `index.html` | template | 95 | template |
+| `manage.py` | python | 23 | Django's command-line utility for administrative tasks. |
+| `pyproject.toml` | config | 58 |  |
+| `railway.json` | json | 12 |  |
+| `uv.lock` | lockfile | 597 |  |
+
+**`manage.py`**
+
+| Function | Takes | Returns |
 |---|---|---|
-| **Member** | find charities, track giving, get recommendations | `/dashboard/member/` |
-| **Charity owner** | claim their charity, keep its page right | `/dashboard/owner/` |
-| **Rabbi** | vouch for charities (write *haskamos*), collect his own | `/dashboard/rabbi/` |
-| **Admin** | approve requests, answer tickets | `/dashboard/admin/` |
+| `main` | — | — |
 
-Everyone starts at `/charity/`, the public directory.
+### 5.2 accounts — people and login
 
-### The one architectural rule that explains everything else
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `apps/accounts/__init__.py` | python (package marker) | 1 | Users, role assignments and charity ownership; signup, login, password reset. |
+| `apps/accounts/admin.py` | python | 7 | Django admin registration for this app's tables. |
+| `apps/accounts/apps.py` | python | 7 | Django's app configuration for this app. |
+| `apps/accounts/backends.py` | python | 45 | Login that ignores username case (D-032, D-YOSEF-accounts-login). |
+| `apps/accounts/context_processors.py` | python | 50 | Nav tabs that depend on the logged-in user's roles (D-YOSEF-stacked-roles). |
+| `apps/accounts/forms.py` | python | 13 | The rabbi application, filled in after signup (D-YOSEF-rabbi-signup). |
+| `apps/accounts/login.py` | python | 170 | Logging in, with the 5-tries lockout (§6.2.1.8, D-YOSEF-accounts-login). |
+| `apps/accounts/management/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/accounts/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/accounts/management/commands/give_member_role.py` | python | 20 | Give the member role to every account that lacks it (D-YOSEF-stacked-roles). |
+| `apps/accounts/migrations/0001_initial.py` | python | 62 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/accounts/migrations/0002_initial.py` | python | 55 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/accounts/migrations/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/accounts/models.py` | python | 77 | Tables owned by accounts (design doc §5.2.1-5.2.4). |
+| `apps/accounts/ratelimit.py` | python | 37 | Per-client rate limiting with a token bucket (D-YOSEF-accounts-login). |
+| `apps/accounts/routing.py` | python | 70 | Where each role's dashboard lives, and which one a stack of roles lands on (#84). |
+| `apps/accounts/services.py` | python | 286 | Public interface of the accounts app. |
+| `apps/accounts/signup.py` | python | 264 | Member signup with an emailed 6-digit code (§6.2.2, D-YOSEF-member-signup). |
+| `apps/accounts/tasks.py` | python | 22 | Emails accounts sends, through Celery (§4.14). |
+| `apps/accounts/templates/accounts/_owner_charity_results.html` | template | 16 | template |
+| `apps/accounts/templates/accounts/_password_input.html` | template | 12 | A password box with an eye button that shows or hides what was typed. Without JavaScript the button stays hidden and the box stays a password box. Use |
+| `apps/accounts/templates/accounts/choose_application.html` | template | 10 | page: Apply · MaaserMart |
+| `apps/accounts/templates/accounts/choose_dashboard.html` | template | 15 | page: Choose a dashboard · MaaserMart |
+| `apps/accounts/templates/accounts/login.html` | template | 24 | page: Log in · MaaserMart |
+| `apps/accounts/templates/accounts/owner_application.html` | template | 29 | page: Claim your charity · MaaserMart |
+| `apps/accounts/templates/accounts/owner_signup.html` | template | 39 | page: Sign up as a charity owner · MaaserMart |
+| `apps/accounts/templates/accounts/pending.html` | template | 16 | page: Your application · MaaserMart |
+| `apps/accounts/templates/accounts/rabbi_application.html` | template | 31 | page: Rabbi application · MaaserMart |
+| `apps/accounts/templates/accounts/rabbi_signup.html` | template | 39 | page: Sign up as a rabbi · MaaserMart |
+| `apps/accounts/templates/accounts/signup.html` | template | 40 | page: Sign up · MaaserMart |
+| `apps/accounts/templates/accounts/signup_verify.html` | template | 26 | page: Enter your code · MaaserMart |
+| `apps/accounts/urls.py` | python | 19 |  |
+| `apps/accounts/views.py` | python | 311 | Login, logout, signup, role requests and the dashboard chooser (§6.2.1, §6.2.2). |
 
-**An app never reaches into another app's database tables.** It calls that app's
-`services.py` and gets plain values back. (D-006)
+**`apps/accounts/apps.py`**
 
-That is why you will see, in almost every app folder, both a `models.py` and a
-`services.py`, and why some apps have a `contracts.py`: a model is the app's
-private business, a service function is its public face, and a contract is the
-plain value it hands out.
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `AccountsConfig` | class |  |
 
-```
-       what an app owns              what an app publishes
-       ─────────────────             ──────────────────────
-       models.py  (tables)           services.py (functions)
-       repositories.py (queries)     contracts.py (plain read-only values)
-```
+**`apps/accounts/backends.py`**
 
-So if you are looking for "how do I get a charity's name from over here", the
-answer is never `SELECT` — it is a function in `apps/charities/services/`.
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `CaseInsensitiveModelBackend` | class |  |
 
-### Seven words you need, if you are new
+| Function | Takes | Returns |
+|---|---|---|
+| `find_user` | username | — |
 
-| Word | In this repo it means |
+**`apps/accounts/context_processors.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `AccountTab` | dataclass | `label: str`, `url: str` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `account_tabs` | request | dict |
+
+**`apps/accounts/forms.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `RabbiApplicationForm` | form |  |
+
+**`apps/accounts/login.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `LoginResult` | enum |  |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `is_locked_out` | username | — |
+| `attempt_login` | request, username, password | — |
+| `safe_next_url` | request | — |
+| `redirect_after_login` | request, user | — |
+| `dashboard_for` | user | — |
+| `regular_dashboard_for` | user | — |
+
+| Name | Kind |
 |---|---|
-| **App** | One folder under `apps/`. Nine of them. Each owns some tables and some pages, and keeps its insides private. |
-| **Service** | A function in `apps/<app>/services.py` — or, in charities, in one of the modules of `apps/charities/services/`, which `__init__.py` re-exports. The only way another app is allowed to touch this one. |
-| **Repository** | `apps/charities/repositories.py`. The one place that writes actual SQL/ORM queries for charities, kept behind an interface so tests can swap in a dictionary. |
-| **View** | A function in `views.py` that receives a request and returns a page. Named after the URL, one per page. |
-| **Template** | An HTML file. The site-wide ones are in `templates/`; the ones only one app uses live in `apps/<app>/templates/<app>/`. All of them extend `templates/base.html`. |
-| **Migration** | A Python file under `apps/<app>/migrations/` that changes the database schema. Only the Platform Lead writes these (D-007), and a merged one is never edited. |
-| **Contract** | A plain dataclass (no database object) handed to a template, so templates cannot accidentally trigger a query or reach into a table. |
+| `RATE_CAPACITY` | int |
+| `RATE_REFILL_SECONDS` | int |
+| `MAX_FAILURES` | int |
+| `LOCKOUT_SECONDS` | int |
+| `FAILURE_WINDOW_SECONDS` | int |
+| `DASHBOARD_URL_NAMES` | expression |
+| `CHOOSER_URL_NAME` | expression |
 
-Also worth knowing up front:
+**`apps/accounts/management/commands/give_member_role.py`**
 
-- **HTMX** and **Alpine.js** are vendored into `static/vendor/`, never a CDN
-  (D-029). HTMX swaps small HTML fragments in place; Alpine does the little
-  bits of state (a dropdown, a password eye).
-- **Celery** runs anything slow (email, the chatbot's model call) in the
-  background, through SQS in production and inline in development.
-- Times are UTC (D-010).
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Command` | command |  |
 
-### Where to look for what
+**`apps/accounts/migrations/0001_initial.py`**
 
-| You want | Go to |
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/accounts/migrations/0002_initial.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/accounts/models.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `User` | model |  |
+| `RoleAssignment` | model |  |
+| `RabbiProfile` | model |  |
+| `CharityOwner` | model |  |
+
+**`apps/accounts/ratelimit.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `take_token` | key, capacity, refill_seconds | — |
+
+**`apps/accounts/routing.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `url_or_home` | name | str |
+| `dashboard_url` | role | str |
+| `dashboard_for_roles` | roles | str |
+| `regular_dashboard_for_roles` | roles | str |
+
+| Name | Kind |
 |---|---|
-| A page's URL | `config/urls.py`, then that app's `urls.py` |
-| Why a rule exists | `docs/DECISIONS.md` — search the `D-0xx` quoted in the code comment |
-| What the customer asked for | `docs/design.docx` (§ numbers quoted everywhere come from here). Read-only, never edit. |
-| How to run it | `README.md` |
-| The rules you must follow | `CLAUDE.md` |
-| Known bugs and audit findings | `docs/AUDIT-2026-11-17.md` |
+| `DASHBOARD_URL_NAMES` | dict |
+| `CHOOSER_URL_NAME` | str |
+| `HOME_URL_NAME` | str |
+| `MEMBER_ROLE` | str |
+
+**`apps/accounts/services.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `RabbiIdentity` | dataclass | `user_id: int`, `display_name: str`, `title: str | None` |
+| `SignupOutcome` | enum |  |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `search_rabbis` | term | tuple[RabbiIdentity, ...] |
+| `rabbi_identities` | user_ids | dict[int, RabbiIdentity] |
+| `emails` | user_ids | dict[int, str] |
+| `usernames` | user_ids | dict[int, str] |
+| `find_role` | user | — |
+| `is_rabbi` | user_id | bool |
+| `submit_member_signup` | username, email, password_hash | — |
+| `enqueue_signup_code` | email, code | — |
+| `grant_role` | user_id, role | — |
+| `add_charity_owner` | user_id, charity_id | — |
+| `dashboard_for` | user | — |
+| `regular_dashboard_for` | user | — |
+| `applicable_roles` | user | — |
+| `role_tabs` | user | — |
+| `is_member` | user_id | bool |
+| `is_charity_owner` | user_id | bool |
+| `owned_charity_ids` | user_id | list[int] |
+| `save_rabbi_profile` | user_id, display_name, title | — |
+| `notify_user` | user_id, subject, message | — |
+
+| Name | Kind |
+|---|---|
+| `ADMIN` | str |
+| `MEMBER` | expression |
+| `RABBI` | expression |
+| `CHARITY_OWNER` | expression |
+| `_ROLE_ORDER` | list |
+| `ROLE_TAB_LABELS` | dict |
+
+**`apps/accounts/signup.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `SignupResult` | enum |  |
+| `SignupForm` | form |  |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `email_taken` | email | — |
+| `mailbox` | email | — |
+| `start_signup` | request, form, next_url, applying_for | — |
+| `pending_signup` | request | — |
+| `resend_code` | request | — |
+| `verify_signup` | request, code | — |
+| `tries_left` | request | — |
+| `masked_email` | email | — |
+
+| Name | Kind |
+|---|---|
+| `SESSION_KEY` | str |
+| `SIGNUP_CAPACITY` | int |
+| `SIGNUP_REFILL_SECONDS` | int |
+| `EMAIL_CAPACITY` | int |
+| `EMAIL_REFILL_SECONDS` | int |
+| `VERIFY_CAPACITY` | int |
+| `VERIFY_REFILL_SECONDS` | int |
+| `BACKEND` | str |
+
+**`apps/accounts/tasks.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `send_signup_code` | email, code | — |
+| `send_notice` | user_id, subject, message | — |
+
+**`apps/accounts/views.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `role_label` | role | — |
+| `login_view` | request | — |
+| `logout_view` | request | — |
+| `choose_dashboard_view` | request | — |
+| `signup_view` | request | — |
+| `rabbi_signup_view` | request | — |
+| `owner_signup_view` | request | — |
+| `signup_verify_view` | request | — |
+| `rabbi_application_view` | request | — |
+| `owner_application_view` | request | — |
+| `apply_view` | request | — |
+| `pending_view` | request | — |
+
+| Name | Kind |
+|---|---|
+| `MESSAGES` | dict |
+| `SIGNUP_MESSAGES` | dict |
+| `SIGNUP_PAGES` | dict |
+| `APPLICATION_PAGES` | dict |
+| `APPLIED_ROLES` | dict |
+| `CLAIM_ERRORS` | dict |
+
+### 5.3 charities — the directory
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `apps/charities/__init__.py` | python (package marker) | 1 | Charities, locations, domains, links, reviews and haskamas; public read queries. |
+| `apps/charities/admin.py` | python | 67 | Django admin registration for this app's tables. |
+| `apps/charities/apps.py` | python | 7 | Django's app configuration for this app. |
+| `apps/charities/contracts.py` | python | 187 | Read models for the charity listing. |
+| `apps/charities/filters.py` | python | 408 | The listing's filter groups, as §6.2.4 defines them (D-045). |
+| `apps/charities/forms.py` | python | 75 | Forms for the charity page. |
+| `apps/charities/migrations/0001_initial.py` | python | 134 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/charities/migrations/0002_charity_charity_name_idx_charity_charity_created_idx_and_more.py` | python | 27 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/charities/migrations/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/charities/models.py` | python | 162 | Tables owned by charities (design doc §5.2.9-5.2.16). |
+| `apps/charities/repositories.py` | python | 586 | Data access for the charity listing. |
+| `apps/charities/search.py` | python | 211 | The listing's search, as §6.2.6 defines it (D-054). |
+| `apps/charities/services/__init__.py` | python (package marker) | 111 | Public interface of the charities app, one module per concern (#77). |
+| `apps/charities/services/addition.py` | python | 73 | Adding a charity and spotting one that is already there (§6.2.14). |
+| `apps/charities/services/edits.py` | python | 62 | Editing a charity, one approved field at a time (§6.2.15). |
+| `apps/charities/services/haskama.py` | python | 102 | A rabbi's haskama on a charity (§6.2.9). |
+| `apps/charities/services/listing.py` | python | 135 | The listing: one page of charities, narrowed, searched and ordered (§6.2.4-§6.2.6). |
+| `apps/charities/services/lookups.py` | python | 232 | The small reads other apps need, without their own query (D-006, D-072). |
+| `apps/charities/services/page.py` | python | 42 | The charity page and its reviews (§6.2.7). |
+| `apps/charities/services/sidebar.py` | python | 43 | The filter sidebar: the groups and their option lists (D-045). |
+| `apps/charities/services/writes.py` | python | 131 | Charity writes: creating a value shape and recording every save (D-039, D-052). |
+| `apps/charities/sorting.py` | python | 188 | The listing's sort orders, as §6.2.5 defines them (D-048). |
+| `apps/charities/state.py` | python | 159 | The listing's whole URL state, in one value (audit S1, S7; D-068). |
+| `apps/charities/templates/charities/_request_field.html` | template | 11 | template |
+| `apps/charities/templates/charities/add.html` | template | 41 | page: Add a charity · MaaserMart |
+| `apps/charities/templates/charities/add_done.html` | template | 9 | page: Request sent · MaaserMart |
+| `apps/charities/templates/charities/detail.html` | template | 167 | page: {{ charity.name }} &middot; MaaserMart |
+| `apps/charities/templates/charities/edit.html` | template | 16 | page: Edit {{ charity_name }} · MaaserMart |
+| `apps/charities/templates/charities/edit_sent.html` | template | 9 | page: Changes sent · MaaserMart |
+| `apps/charities/templates/charities/filters.html` | template | 81 | The listing's filter sidebar (§6.2.4, D-045). Amazon-style: groups on the left, results on the right. Everything is a plain GET form, so filters live  |
+| `apps/charities/templates/charities/listing.html` | template | 175 | page: Charities &middot; MaaserMart |
+| `apps/charities/templates/charities/search.html` | template | 45 | The listing's search bar (§6.2.6, D-054). A plain GET form, like the sort and filter controls, so the term lives in the URL and the browser's Back but |
+| `apps/charities/templates/charities/sort.html` | template | 43 | The listing's sort control (§6.2.5, D-048): one dropdown and two direction buttons, all in a plain GET form, so the order lives in the URL like the re |
+| `apps/charities/templates/charities/state.html` | template | 15 | Every parameter that describes the current result set — the search, the filters and the order — as hidden inputs, so a form that changes one of them c |
+| `apps/charities/templatetags/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/charities/templatetags/charity_images.py` | python | 26 | The one place that turns a stored `Charity.image` into a safe `src` (audit B8). |
+| `apps/charities/urls.py` | python | 21 | URL table for the charities app. |
+| `apps/charities/views.py` | python | 314 | Page logic for the charities app. |
+
+**`apps/charities/admin.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `CharityAdminUnappliedFieldError` | class |  |
+| `CharityAdmin` | admin |  |
+
+**`apps/charities/apps.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `CharitiesConfig` | class |  |
+
+**`apps/charities/contracts.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `DomainTag` | dataclass | `name: str` |
+| `LocationTag` | dataclass | `name: str`, `region: str`, `country: str` |
+| `ReviewSummary` | dataclass | `count: int`, `average: float | None` |
+| `ActivitySummary` | dataclass | `events: int`, `approving_haskamas: int`, `last_changed: datetime` |
+| `CharityCard` | dataclass | `id: int`, `name: str`, `tagline: str`, `image: str`, `domains: tuple[DomainTag, ...]`, `locations: tuple[LocationTag, ...]`, `reviews: ReviewSummary`, `activity: ActivitySummary` |
+| `DomainOption` | dataclass | `id: int`, `name: str` |
+| `LocationOption` | dataclass | `id: int`, `name: str`, `region: str`, `country: str` |
+| `RabbiOption` | dataclass | `id: int`, `display_name: str`, `title: str | None` |
+| `CharityLink` | dataclass | `id: int`, `kind: str`, `label: str`, `url: str` |
+| `ReviewEntry` | dataclass | `author: str`, `rating: int`, `body: str`, `created: datetime` |
+| `HaskamaEntry` | dataclass | `rabbi: str`, `approving: bool`, `importance: int | None`, `body: str`, `updated: datetime` |
+| `CharityPage` | dataclass | `id: int`, `name: str`, `tagline: str | None`, `description: str | None`, `image: str | None`, `domains: tuple[DomainTag, ...]`, `locations: tuple[LocationTag, ...]`, `links: tuple[CharityLink, ...]`, `reviews: tuple[ReviewEntry, ...]`, `review_summary: ReviewSummary`, `haskamas: tuple[HaskamaEntry, ...]`, `approving_haskamas: int`, `disapproving_haskamas: int`, `activity: ActivitySummary`, `is_visible: bool` |
+| `OwnHaskama` | dataclass | `charity_id: int`, `charity_name: str`, `verdict: str`, `importance: int | None`, `body: str`, `updated: datetime` |
+
+**`apps/charities/filters.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Group` | dataclass | `parameter: str`, `attribute: str`, `repeatable: bool` |
+| `CharityFilters` | dataclass | `domains: tuple[int, ...]`, `locations: tuple[int, ...]`, `haskama_rabbis: tuple[int, ...]`, `min_rating: int | None`, `min_reviews: int | None`, `min_approving_haskamas: int | None`, `max_disapproving_haskamas: int | None` |
+| `FilterForm` | dataclass | `filters: CharityFilters`, `groups: tuple[FilterGroup, ...]`, `dropped_note: str` |
+| `FilterOption` | dataclass | `id: int`, `label: str` |
+| `FilterGroup` | dataclass | `parameter: str`, `legend: str`, `kind: str`, `options: tuple[FilterOption, ...]`, `selected: tuple[int, ...]`, `value: int | None`, `is_set: bool`, `label: str`, `min: int | None`, `max: int | None`, `empty_note: str`, `none_note: str`, `adjusted_note: str` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `query_pairs` | filters | tuple[tuple[str, object], ...] |
+| `from_query` | query | CharityFilters |
+| `keep_known_ids` | filters, options | CharityFilters |
+| `unknown_ids` | filters, options | dict[str, tuple[int, ...]] |
+| `dropped_note` | unknown | str |
+| `clamp_number` | parameter, value | int | None |
+| `requested_numbers` | query | dict[str, int | None] |
+| `sidebar_groups` | filters, options, requested | tuple[FilterGroup, ...] |
+
+| Name | Kind |
+|---|---|
+| `GROUPS` | tuple |
+| `OPTION_SOURCES` | dict |
+| `CLAMPS` | dict |
+| `LEGENDS` | dict |
+| `NUMBER_LABELS` | dict |
+| `NONE_NOTES` | dict |
+| `EMPTY_NOTES` | dict |
+
+**`apps/charities/forms.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ReviewForm` | form |  |
+| `CharityDetailsForm` | form |  |
+| `CharityEditForm` | form |  |
+| `CharityRequestForm` | form |  |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `one_line` | value | — |
+
+**`apps/charities/migrations/0001_initial.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/charities/migrations/0002_charity_charity_name_idx_charity_charity_created_idx_and_more.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/charities/models.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Location` | model |  |
+| `Domain` | model |  |
+| `Charity` | model |  |
+| `CharityDomain` | model |  |
+| `CharityLocation` | model |  |
+| `Link` | model |  |
+| `Review` | model |  |
+| `Haskama` | model |  |
+
+**`apps/charities/repositories.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `OrderKey` | dataclass | `column: str`, `tiebreak: tuple[str, ...]`, `nulls_last: bool` |
+| `CharityLister` | protocol |  |
+| `CharityReader` | protocol |  |
+| `CharityRepository` | protocol |  |
+| `DjangoCharityRepository` | class |  |
+| `FilterOptionsRepository` | protocol |  |
+| `DjangoFilterOptionsRepository` | class |  |
+
+| Name | Kind |
+|---|---|
+| `LINK_LABELS` | dict |
+
+**`apps/charities/search.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Option` | dataclass | `parameter: str`, `attribute: str`, `label: str`, `note: str` |
+| `Search` | dataclass | `term: str`, `whole_words: bool`, `tagline: bool` |
+| `SearchOption` | dataclass | `parameter: str`, `label: str`, `note: str`, `checked: bool` |
+| `SearchForm` | dataclass | `term: str`, `options: tuple[SearchOption, ...]`, `is_advanced: bool`, `parameter: str`, `label: str`, `placeholder: str`, `submit_label: str`, `advanced_label: str` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `from_query` | query | Search |
+| `query_pairs` | search | tuple[tuple[str, str], ...] |
+| `search_form` | search | SearchForm |
+
+| Name | Kind |
+|---|---|
+| `TERM_PARAMETER` | str |
+| `MAX_TERM_LENGTH` | int |
+| `OPTIONS` | tuple |
+
+**`apps/charities/services/addition.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `create_charity` | name, tagline, description, links | int |
+| `find_similar_charities` | name, urls | tuple[CharityChoice, ...] |
+
+| Name | Kind |
+|---|---|
+| `LINK_KINDS` | tuple |
+| `SIMILAR_LIMIT` | int |
+
+**`apps/charities/services/edits.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `can_edit` | user, charity_id | bool |
+| `edit_values` | charity_id | dict[str, str] | None |
+| `apply_charity_edit` | charity_id, field, new_value, by_user_id | None |
+
+| Name | Kind |
+|---|---|
+| `EDIT_FIELDS` | tuple |
+
+**`apps/charities/services/haskama.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `HaskamaOutcome` | enum |  |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `get_haskama` | user_id, charity_id | OwnHaskama | None |
+| `list_own_haskamas` | user_id | tuple[OwnHaskama, ...] |
+| `get_charity_name` | charity_id | str | None |
+| `get_published_charity_name` | charity_id | str | None |
+| `save_haskama` | user_id, charity_id, verdict, importance, body | HaskamaOutcome |
+
+| Name | Kind |
+|---|---|
+| `HASKAMA_VERDICTS` | tuple |
+| `HASKAMA_IMPORTANCE_RANGE` | tuple |
+
+**`apps/charities/services/listing.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Page` | dataclass | `items: tuple[CharityCard, ...]`, `total: int`, `state: PageState` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `list_charities` | repository, state | Page |
+
+**`apps/charities/services/lookups.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `CharityChoice` | dataclass | `id: int`, `name: str` |
+| `RecommendationCharity` | dataclass | `id: int`, `name: str`, `tagline: str | None`, `is_visible: bool`, `domain_ids: frozenset[int]`, `location_ids: frozenset[int]` |
+| `HistoryLink` | dataclass | `label: str`, `url: str` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `find_charities_by_name` | term, limit | tuple[CharityChoice, ...] |
+| `get_charity_choice` | charity_id | CharityChoice | None |
+| `get_charity_choices` | charity_ids | dict[int, CharityChoice] |
+| `search_charities` | term | tuple[CharityCard, ...] |
+| `get_charity` | charity_id, repository | CharityPage | None |
+| `domain_names` | options_repository | tuple[str, ...] |
+| `recommendation_charities` | history_ids | tuple[RecommendationCharity, ...] |
+| `charity_names` | charity_ids | dict[int, str] |
+| `history_links` | link_ids | dict[tuple[int, int], HistoryLink] |
+
+| Name | Kind |
+|---|---|
+| `CHARITY_LOOKUP_LIMIT` | int |
+| `CHAT_RESULT_LIMIT` | int |
+| `MAX_SEARCH_RESULTS` | int |
+
+**`apps/charities/services/page.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `get_charity_page` | repository, charity_id | CharityPage | None |
+| `get_link_url` | repository, charity_id, link_id | str | None |
+| `get_user_review` | user, charity_id | Review | None |
+| `save_review` | user, charity_id, rating, body | None |
+
+**`apps/charities/services/sidebar.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `list_domains` | repository | tuple[DomainOption, ...] |
+| `list_locations` | repository | tuple[LocationOption, ...] |
+| `list_rabbis` | repository | tuple[RabbiOption, ...] |
+| `filter_form` | filters, options, requested, dropped | FilterForm |
+
+**`apps/charities/services/writes.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `validate_image` | value | str | None |
+| `publish_charity` | charity_id, by_user_id | — |
+| `hide_charity` | charity_id, by_user_id | — |
+| `update_charity` | charity_id, by_user_id | — |
+
+| Name | Kind |
+|---|---|
+| `EDITABLE_FIELDS` | tuple |
+| `NULLABLE_FIELDS` | tuple |
+| `IMAGE_SCHEMES` | tuple |
+
+**`apps/charities/sorting.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Mechanism` | dataclass | `value: str`, `label: str`, `descending_by_default: bool`, `low_label: str`, `high_label: str` |
+| `CharitySort` | dataclass | `mechanism: Mechanism`, `descending: bool` |
+| `SortOption` | dataclass | `value: str`, `label: str` |
+| `SortForm` | dataclass | `options: tuple[SortOption, ...]`, `selected: str`, `descending: bool`, `low_label: str`, `high_label: str`, `parameter: str`, `direction_parameter: str`, `ascending_value: str`, `descending_value: str` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `from_query` | query | CharitySort |
+| `query_pairs` | sort | tuple[tuple[str, str], ...] |
+| `sort_form` | sort | SortForm |
+
+| Name | Kind |
+|---|---|
+| `SORT_PARAMETER` | str |
+| `DIRECTION_PARAMETER` | str |
+| `ASCENDING` | str |
+| `DESCENDING` | str |
+| `DIRECTIONS` | tuple |
+| `ALPHABETICAL` | mechanism |
+| `TRENDING` | mechanism |
+| `POPULAR` | mechanism |
+| `RATING` | mechanism |
+| `HASKAMOS` | mechanism |
+| `NEWEST` | mechanism |
+| `UPDATED` | mechanism |
+| `MECHANISMS` | tuple |
+| `DEFAULT_MECHANISM` | expression |
+| `DEFAULT_SORT` | charitysort |
+
+**`apps/charities/state.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Part` | dataclass | `name: str`, `read: Callable[[Any], Any]`, `write: Callable[[Any], tuple[tuple[str, object], ...]]` |
+| `PageState` | dataclass | `search: Search`, `filters: CharityFilters`, `sort: CharitySort`, `page: int`, `page_size: int` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `clamp_page_size` | requested | int |
+| `page_count` | total, page_size | int |
+
+| Name | Kind |
+|---|---|
+| `DEFAULT_PAGE_SIZE` | int |
+| `MAX_PAGE_SIZE` | int |
+| `PAGE_PARAMETER` | str |
+| `PAGE_SIZE_PARAMETER` | str |
+| `PARTS` | tuple |
+| `SKIPPABLE` | tuple |
+
+**`apps/charities/templatetags/charity_images.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `image_src` | value | str |
+
+**`apps/charities/views.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `listing` | request | HttpResponse |
+| `detail` | request, charity_id | HttpResponse |
+| `review` | request, charity_id | HttpResponse |
+| `link_redirect` | request, charity_id, link_id | HttpResponse |
+| `add` | request | HttpResponse |
+| `add_sent` | request | HttpResponse |
+| `edit` | request, charity_id | HttpResponse |
+| `edit_sent` | request, charity_id | HttpResponse |
+
+| Name | Kind |
+|---|---|
+| `CLAIM_REFUSED` | dict |
+
+### 5.4 events — the activity log
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `apps/events/__init__.py` | python (package marker) | 1 | The EVENT log: records clicks and changes and answers member history queries. |
+| `apps/events/admin.py` | python | 5 | Django admin registration for this app's tables. |
+| `apps/events/apps.py` | python | 7 | Django's app configuration for this app. |
+| `apps/events/migrations/0001_initial.py` | python | 33 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/events/migrations/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/events/models.py` | python | 34 | Tables owned by events (design doc §5.2.17). |
+| `apps/events/services.py` | python | 229 | Public interface of the events app. |
+
+**`apps/events/apps.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `EventsConfig` | class |  |
+
+**`apps/events/migrations/0001_initial.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/events/models.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Event` | model |  |
+
+**`apps/events/services.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `HistoryEvent` | dataclass | `id: int`, `charity_id: int`, `link_id: int | None`, `action: str`, `created: datetime` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `get_history` | user_id | tuple[HistoryEvent, ...] |
+| `hide_history` | user_id, event_id | bool |
+| `hide_all_history` | user_id | int |
+| `recommendation_signals` | user_id | tuple[int, dict[int, int], set[int]] |
+| `record_event` | charity_id, action, link_id, user_id | — |
+| `event_count` | charity_ref | Expression |
+| `trending_score` | charity_ref | Expression |
+| `last_changed` | charity_ref | Expression |
+
+| Name | Kind |
+|---|---|
+| `HISTORY_ACTIONS` | tuple |
+| `TRENDING_WEEK_WEIGHT` | int |
+| `TRENDING_MONTH_WEIGHT` | int |
+| `TRENDING_WEEK` | timedelta |
+| `TRENDING_MONTH` | timedelta |
+
+### 5.5 approvals — the decision queue
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `apps/approvals/__init__.py` | python (package marker) | 1 | Approval requests (new charity, owner claim, edit) and the admin pending queue. |
+| `apps/approvals/admin.py` | python | 30 | Django admin registration for this app's tables. |
+| `apps/approvals/apps.py` | python | 7 | Django's app configuration for this app. |
+| `apps/approvals/migrations/0001_initial.py` | python | 68 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/approvals/migrations/0002_approvalrequest_approval_batch_status.py` | python | 19 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/approvals/migrations/0003_newcharityrequest_contact_email.py` | python | 18 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/approvals/migrations/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/approvals/models.py` | python | 117 | Tables owned by approvals (design doc §5.2.5-5.2.8). |
+| `apps/approvals/services.py` | python | 500 | Public interface of the approvals app. |
+| `apps/approvals/tasks.py` | python | 10 | Emails approvals sends itself, through Celery (§4.14). |
+| `apps/approvals/templates/approvals/queue.html` | template | 50 | template |
+| `apps/approvals/urls.py` | python | 10 |  |
+| `apps/approvals/views.py` | python | 57 | The admin approval queue (§6.2.13, §7.1.6). |
+
+**`apps/approvals/admin.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ViewOnlyAdmin` | admin |  |
+| `ApprovalRequestAdmin` | class |  |
+
+**`apps/approvals/apps.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ApprovalsConfig` | class |  |
+
+**`apps/approvals/migrations/0001_initial.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/approvals/migrations/0002_approvalrequest_approval_batch_status.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/approvals/migrations/0003_newcharityrequest_contact_email.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/approvals/models.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ApprovalRequest` | model |  |
+| `NewCharityRequest` | model |  |
+| `OwnerClaimRequest` | model |  |
+| `EditRequest` | model |  |
+
+**`apps/approvals/services.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `SubmitOutcome` | enum |  |
+| `DecideOutcome` | enum |  |
+| `QueueItem` | dataclass | `id: int`, `kind: str`, `kind_label: str`, `submitted_at: datetime`, `batch_id: uuid.UUID`, `username: str | None`, `email: str | None`, `detail: str`, `decidable: bool` |
+| `NewCharityOutcome` | dataclass | `outcome: SubmitOutcome`, `charity_id: int | None`, `published: bool` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `role_words` | kind | — |
+| `decision_email` | kind, approved, charity_name, field_label | — |
+| `replaced_email` | charity_name, field_label | — |
+| `rejected_message` | role | — |
+| `submit_rabbi_request` | user, display_name, title | — |
+| `submit_owner_claim` | user, charity_id | — |
+| `can_apply` | user | — |
+| `submit_new_charity` | user, name, tagline, description, links, claim, contact_email | — |
+| `submit_edit` | user, charity_id, changes | — |
+| `latest_application` | user | — |
+| `pending_count` | — | — |
+| `get_requests` | — | — |
+| `decide_request` | request_id, approve, admin_user | — |
+
+| Name | Kind |
+|---|---|
+| `DECIDABLE_KINDS` | set |
+| `ROLE_KINDS` | set |
+| `ROLE_WORDS` | dict |
+
+**`apps/approvals/tasks.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `send_to_address` | email, subject, message | — |
+
+**`apps/approvals/views.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `queue_view` | request | — |
+| `decide_view` | request, request_id | — |
+
+| Name | Kind |
+|---|---|
+| `DECIDE_MESSAGES` | dict |
+
+### 5.6 support — help, reports, tickets, the nav
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `apps/support/__init__.py` | python (package marker) | 1 | Help and report tickets and the admin ticket queue. |
+| `apps/support/admin.py` | python | 30 | The Django admin's view of a Ticket: read only, like the approval requests. |
+| `apps/support/admin_urls.py` | python | 15 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-027). |
+| `apps/support/apps.py` | python | 7 | Django's app configuration for this app. |
+| `apps/support/context_processors.py` | python | 74 | The nav bar's links, so the template cannot advertise a page that 404s. |
+| `apps/support/contracts.py` | python | 31 | Values support hands to its own templates (D-073). |
+| `apps/support/management/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/support/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/support/management/commands/wake_db.py` | python | 102 | Start the RDS instance from the command line, where waiting is fine (D-070). |
+| `apps/support/middleware.py` | python | 137 | Cross-cutting HTTP behaviour that no single domain app owns. |
+| `apps/support/migrations/0001_initial.py` | python | 35 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/support/migrations/0002_ticket_email_response.py` | python | 28 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/support/migrations/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/support/models.py` | python | 49 | Tables owned by support (design doc §5.2.19). |
+| `apps/support/rds.py` | python | 235 | Wake the RDS instance the database lives on, through the AWS API (D-070). |
+| `apps/support/services.py` | python | 186 | Public interface of the support app. |
+| `apps/support/tasks.py` | python | 50 | Emails support sends, queued through Celery (§4.14: email goes out through SES). |
+| `apps/support/templates/support/_guest_email.html` | template | 24 | template |
+| `apps/support/templates/support/_messages.html` | template | 2 | template |
+| `apps/support/templates/support/help.html` | template | 22 | page: Help &middot; MaaserMart |
+| `apps/support/templates/support/report.html` | template | 55 | page: Report a charity &middot; MaaserMart |
+| `apps/support/templates/support/sent.html` | template | 16 | page: Sent &middot; MaaserMart |
+| `apps/support/templates/support/ticket_queue.html` | template | 79 | Page through the open tickets rather than one long page (issue #34); Prev and Next are enough for a queue somebody works through. |
+| `apps/support/urls.py` | python | 12 | Support's pages under /support/ (D-026). |
+| `apps/support/verification.py` | python | 202 | A guest proves they own an email address before filing a ticket (§6.3 Tickets, D-072). |
+| `apps/support/views.py` | python | 195 | The help and report pages (§6.2, SRS FR 18 and FR 19, D-072). |
+
+**`apps/support/admin.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `TicketAdmin` | admin |  |
+
+**`apps/support/apps.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `SupportConfig` | class |  |
+
+**`apps/support/context_processors.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `NavDestination` | dataclass | `label: str`, `url: str` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `nav` | request | dict |
+
+| Name | Kind |
+|---|---|
+| `NAV_DESTINATIONS` | tuple |
+| `LOGIN_URL_NAME` | str |
+| `SIGNUP_URL_NAME` | str |
+| `LOGOUT_URL_NAME` | str |
+| `CHATBOT_URL_NAME` | str |
+
+**`apps/support/contracts.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `TicketCard` | dataclass | `id: int`, `kind: str`, `kind_label: str`, `body: str`, `email: str | None`, `from_member: bool`, `charity_id: int | None`, `charity_name: str | None`, `status: str`, `status_label: str`, `response: str | None`, `responded: datetime | None`, `created: datetime` |
+
+**`apps/support/management/commands/wake_db.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Command` | command |  |
+
+| Name | Kind |
+|---|---|
+| `LABELS` | dict |
+
+**`apps/support/middleware.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ContentSecurityPolicyMiddleware` | class |  |
+| `DatabaseWakeMiddleware` | class |  |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `waking_response` | request | HttpResponse |
+
+| Name | Kind |
+|---|---|
+| `SITE_POLICY` | str |
+| `NO_POLICY_PREFIXES` | tuple |
+
+**`apps/support/migrations/0001_initial.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/support/migrations/0002_ticket_email_response.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/support/models.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Ticket` | model |  |
+
+**`apps/support/rds.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `DatabaseState` | enum |  |
+| `RdsConfigurationError` | class |  |
+| `RdsInstance` | class |  |
+
+| Name | Kind |
+|---|---|
+| `STOPPED_STATUSES` | frozenset |
+| `WAKING_STATUSES` | frozenset |
+| `_NOT_FOUND_CODES` | frozenset |
+| `_ALREADY_STARTING_CODES` | frozenset |
+
+**`apps/support/services.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `TicketError` | class |  |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `submit_help` | body | int |
+| `submit_report` | body, charity_id | int |
+| `count_open_tickets` | — | int |
+| `get_tickets` | offset, limit | list[TicketCard] |
+| `resolve_ticket` | ticket_id, user_id, text, action | None |
+
+| Name | Kind |
+|---|---|
+| `MAX_BODY_LENGTH` | int |
+| `STATUS_RANK` | dict |
+| `UNRANKED` | int |
+| `QUEUE_PAGE_SIZE` | int |
+| `RESPOND` | str |
+| `CLOSE` | str |
+
+**`apps/support/tasks.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `send_ticket_email_code` | email, code | None |
+| `send_ticket_reply` | ticket_id | None |
+
+| Name | Kind |
+|---|---|
+| `REPLY_MAX_RETRIES` | int |
+
+**`apps/support/verification.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `CheckResult` | dataclass | `ok: bool`, `message: str` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `start` | session, email, network | CheckResult |
+| `confirm` | session, code, network | CheckResult |
+| `pending_email` | session | str | None |
+| `verified_email` | session | str | None |
+
+| Name | Kind |
+|---|---|
+| `PENDING_KEY` | str |
+| `VERIFIED_KEY` | str |
+| `MAX_TRIES` | expression |
+| `MAX_SENDS_PER_EMAIL_PER_HOUR` | int |
+| `MAX_SENDS_PER_IP_PER_HOUR` | int |
+| `MAX_TRIES_PER_NETWORK_PER_HOUR` | int |
+| `LIMIT_WINDOW_SECONDS` | int |
+
+**`apps/support/views.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `help_page` | request | HttpResponse |
+| `report_page` | request | HttpResponse |
+| `ticket_queue` | request | HttpResponse |
+| `resolve` | request, ticket_id | HttpResponse |
+
+### 5.7 tools — the maaser calculator
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `apps/tools/__init__.py` | python (package marker) | 1 | Maaser tools: income and donation transactions and the maaser calculation. |
+| `apps/tools/admin.py` | python | 5 | Django admin registration for this app's tables. |
+| `apps/tools/apps.py` | python | 7 | Django's app configuration for this app. |
+| `apps/tools/migrations/0001_initial.py` | python | 34 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/tools/migrations/0002_alter_transaction_date_and_more.py` | python | 26 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/tools/migrations/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/tools/models.py` | python | 35 | Tables owned by tools (design doc §5.2.18). |
+| `apps/tools/services.py` | python | 154 | Public interface of the tools app (§6.1: income and donation CRUD, maaser calculation). |
+| `apps/tools/templates/tools/_nav.html` | template | 5 | template |
+| `apps/tools/templates/tools/index.html` | template | 20 | page: Maaser tools &middot; MaaserMart |
+| `apps/tools/templates/tools/ledger.html` | template | 58 | page: {{ ledger.title }} &middot; MaaserMart |
+| `apps/tools/templates/tools/maaser.html` | template | 29 | page: Maaser calculator &middot; MaaserMart |
+| `apps/tools/urls.py` | python | 15 | The maaser tools pages under /tools/ (D-026, D-027). |
+| `apps/tools/views.py` | python | 113 | The maaser tools pages under /tools/ (§6.3.1, SRS FR 20–22, D-027, D-074). |
+
+**`apps/tools/apps.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ToolsConfig` | class |  |
+
+**`apps/tools/migrations/0001_initial.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/tools/migrations/0002_alter_transaction_date_and_more.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
+**`apps/tools/models.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Transaction` | model |  |
+
+**`apps/tools/services.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `TransactionError` | class |  |
+| `Entry` | dataclass | `id: int`, `type: str`, `amount: Decimal`, `date: datetime.date`, `note: str` |
+| `MaaserSummary` | dataclass | `income: Decimal`, `donations: Decimal`, `due: Decimal`, `owed: Decimal`, `given_beyond: Decimal` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `add_transaction` | user_id, type, amount, date, note | int |
+| `list_transactions` | user_id, type | list[Entry] |
+| `delete_transaction` | user_id, transaction_id | bool |
+| `maaser_summary` | user_id | MaaserSummary |
+| `maaser_owed` | user_id | Decimal |
+
+| Name | Kind |
+|---|---|
+| `INCOME` | expression |
+| `DONATION` | expression |
+| `MAX_AMOUNT` | decimal |
+| `MAX_NOTE_LENGTH` | int |
+| `MAASER_RATE` | decimal |
+| `CENT` | decimal |
+
+**`apps/tools/views.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `index` | request | HttpResponse |
+| `maaser` | request | HttpResponse |
+| `income` | request | HttpResponse |
+| `donations` | request | HttpResponse |
+| `delete` | request, type, transaction_id | HttpResponse |
+
+| Name | Kind |
+|---|---|
+| `LEDGERS` | dict |
+
+### 5.8 recommendations — ranking
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `apps/recommendations/__init__.py` | python (package marker) | 1 | Ranked charity recommendations for a member. |
+| `apps/recommendations/admin.py` | python | 1 | Django admin registration for this app's tables. |
+| `apps/recommendations/apps.py` | python | 7 | Django's app configuration for this app. |
+| `apps/recommendations/migrations/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/recommendations/models.py` | python | 1 |  |
+| `apps/recommendations/services.py` | python | 91 | Rank recommendations from a member's activity (§6.2.11). |
+
+**`apps/recommendations/apps.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `RecommendationsConfig` | class |  |
+
+**`apps/recommendations/services.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Recommendation` | dataclass | `id: int`, `name: str`, `tagline: str | None` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `recommend_for` | user_id | tuple[Recommendation, ...] |
+
+### 5.9 chatbot — the panel, the tools, the provider
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `apps/chatbot/__init__.py` | python (package marker) | 1 | Chatbot questions queued through Celery. |
+| `apps/chatbot/admin.py` | python | 1 | Django admin registration for this app's tables. |
+| `apps/chatbot/apps.py` | python | 7 | Django's app configuration for this app. |
+| `apps/chatbot/jobs.py` | python | 101 | Where a question waits for its answer, and the daily usage count (D-076). |
+| `apps/chatbot/lookups.py` | python | 146 | What the model may look up, and how (D-076). |
+| `apps/chatbot/loop.py` | python | 129 | The tool-calling loop: the model decides what to look up, and we look it up (D-075). |
+| `apps/chatbot/migrations/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/chatbot/models.py` | python | 1 |  |
+| `apps/chatbot/prompt.py` | python | 38 | The chatbot's system prompt: its scope, its tone and its sources (§6.3.2, D-076). |
+| `apps/chatbot/providers/__init__.py` | python (package marker) | 84 | Pick the chat model from settings (D-075). |
+| `apps/chatbot/providers/base.py` | python | 108 | The provider-neutral shapes every chat model speaks through (D-075). |
+| `apps/chatbot/providers/fake.py` | python | 33 | A provider that needs no network: for tests and for local work without a key (D-075). |
+| `apps/chatbot/providers/openai_compat.py` | python | 140 | Providers that speak the OpenAI Chat Completions API: OpenAI and DeepSeek (D-075). |
+| `apps/chatbot/services.py` | python | 95 | Public interface of the chatbot app. |
+| `apps/chatbot/tasks.py` | python | 54 | The Celery task that asks the model (§6.3.2, D-076). |
+| `apps/chatbot/templates/chatbot/_exchange.html` | template | 3 | template |
+| `apps/chatbot/templates/chatbot/_notice.html` | template | 2 | template |
+| `apps/chatbot/templates/chatbot/_pending.html` | template | 2 | template |
+| `apps/chatbot/templates/chatbot/_reply.html` | template | 3 | template |
+| `apps/chatbot/templates/chatbot/panel.html` | template | 24 | template |
+| `apps/chatbot/templatetags/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/chatbot/templatetags/chat_text.py` | python | 39 | Render a chatbot answer safely (D-076). |
+| `apps/chatbot/urls.py` | python | 14 | The chatbot panel's endpoints. |
+| `apps/chatbot/views.py` | python | 62 | The chatbot panel's HTMX endpoints (§6.3.2, §7: a panel, not a page). |
+
+**`apps/chatbot/apps.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ChatbotConfig` | class |  |
+
+**`apps/chatbot/jobs.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Job` | dataclass | `user_id: int`, `question: str`, `state: str`, `answer: str`, `created: float` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `create` | user_id, question | str |
+| `get` | job_id | Job | None |
+| `answer` | job_id, text | None |
+| `fail` | job_id | None |
+| `delete` | job_id | None |
+| `uses_today` | user_id | int |
+| `count_use` | user_id | int |
+
+| Name | Kind |
+|---|---|
+| `PENDING` | str |
+| `ANSWERED` | str |
+| `FAILED` | str |
+| `JOB_SECONDS` | int |
+| `DAY_SECONDS` | int |
+
+**`apps/chatbot/lookups.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `search_charities` | query, domain, location, sort | — |
+| `get_charity` | charity_id | — |
+| `list_domains` | — | — |
+| `functions_for` | user_id | list[ToolFunction] |
+
+| Name | Kind |
+|---|---|
+| `DESCRIPTION_CHARS` | int |
+| `REVIEW_CHARS` | int |
+| `REVIEWS_SHOWN` | int |
+| `SORTS` | list |
+| `_SEARCH` | tool |
+| `_GET` | tool |
+| `_DOMAINS` | tool |
+| `_MAASER` | tool |
+
+**`apps/chatbot/loop.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ToolError` | class |  |
+| `ToolFunction` | dataclass | `tool: Tool`, `run: Callable[..., Any]` |
+| `Outcome` | dataclass | `text: str`, `rounds: int`, `tools_called: list[str]`, `prompt_tokens: int`, `completion_tokens: int` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `converse` | provider, messages, functions | Outcome |
+
+| Name | Kind |
+|---|---|
+| `MAX_ROUNDS` | int |
+| `MAX_RESULT_CHARS` | int |
+
+**`apps/chatbot/prompt.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `system_prompt` | — | str |
+
+| Name | Kind |
+|---|---|
+| `SYSTEM_PROMPT` | str |
+
+**`apps/chatbot/providers/base.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ToolCall` | dataclass | `id: str`, `name: str`, `arguments: dict[str, Any] | None` |
+| `Message` | dataclass | `role: Role`, `content: str`, `tool_calls: tuple[ToolCall, ...]`, `tool_call_id: str | None` |
+| `Tool` | dataclass | `name: str`, `description: str`, `parameters: dict[str, Any]` |
+| `Usage` | dataclass | `prompt_tokens: int`, `completion_tokens: int` |
+| `Reply` | dataclass | `text: str`, `tool_calls: tuple[ToolCall, ...]`, `usage: Usage | None` |
+| `ProviderError` | class |  |
+| `ProviderConfigError` | class |  |
+| `ChatProvider` | class |  |
+
+**`apps/chatbot/providers/fake.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `FakeProvider` | class |  |
+
+**`apps/chatbot/providers/openai_compat.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `OpenAICompatibleProvider` | class |  |
+| `OpenAIProvider` | class |  |
+| `DeepSeekProvider` | class |  |
+
+**`apps/chatbot/services.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `ChatbotError` | class |  |
+| `LimitReached` | class |  |
+| `SubmitFailed` | class |  |
+| `Status` | dataclass | `state: str`, `question: str`, `answer: str` |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `clean_question` | text | str |
+| `enqueue_question` | user_id, question, history | str |
+| `poll_status` | user_id, task_id | Status | None |
+
+| Name | Kind |
+|---|---|
+| `MAX_QUESTION_CHARS` | int |
+
+**`apps/chatbot/tasks.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `answer_question` | job_id, user_id, history | None |
+
+| Name | Kind |
+|---|---|
+| `MAX_RETRIES` | int |
+
+**`apps/chatbot/templatetags/chat_text.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `chat_text` | value | str |
+
+| Name | Kind |
+|---|---|
+| `_LINK` | compile |
+
+**`apps/chatbot/views.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `panel` | request | HttpResponse |
+| `ask` | request | HttpResponse |
+| `status` | request, task_id | HttpResponse |
+| `clear` | request | HttpResponse |
+
+| Name | Kind |
+|---|---|
+| `HISTORY_KEY` | str |
+| `HISTORY_TURNS` | int |
+
+### 5.10 dashboards — the landing pages
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `apps/dashboards/__init__.py` | python (package marker) | 1 | The four role landing pages (member, owner, rabbi, admin). |
+| `apps/dashboards/admin.py` | python | 1 | Django admin registration for this app's tables. |
+| `apps/dashboards/apps.py` | python | 7 | Django's app configuration for this app. |
+| `apps/dashboards/forms.py` | python | 27 | The haskama box on the rabbi dashboard (§6.2.9, UC-06). |
+| `apps/dashboards/management/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/dashboards/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/dashboards/management/commands/seed.py` | python | 399 | Fill an empty local database from a small directory of real charities. |
+| `apps/dashboards/migrations/__init__.py` | python (package marker) | 0 | package marker. |
+| `apps/dashboards/models.py` | python | 1 |  |
+| `apps/dashboards/templates/dashboards/_charity_results.html` | template | 9 | template |
+| `apps/dashboards/templates/dashboards/admin.html` | template | 34 | template |
+| `apps/dashboards/templates/dashboards/dashboard.html` | template | 48 | page: Your dashboard &middot; MaaserMart |
+| `apps/dashboards/templates/dashboards/haskama_form.html` | template | 34 | page: Haskama for {{ charity_name }} · MaaserMart |
+| `apps/dashboards/templates/dashboards/owner.html` | template | 24 | page: Charity owner dashboard · MaaserMart |
+| `apps/dashboards/templates/dashboards/rabbi.html` | template | 51 | page: Rabbi dashboard · MaaserMart |
+| `apps/dashboards/urls.py` | python | 27 | Role dashboards and the member dashboard (§6.2.1, D-YOSEF-dashboard-router). |
+| `apps/dashboards/views.py` | python | 217 | Role dashboards (§6.2.1): the admin's, the rabbi's and the charity owner's so far. |
+
+**`apps/dashboards/apps.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `DashboardsConfig` | class |  |
+
+**`apps/dashboards/forms.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `HaskamaForm` | form |  |
+
+| Name | Kind |
+|---|---|
+| `BODY_MAX_LENGTH` | int |
+
+**`apps/dashboards/management/commands/seed.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `SeedCharity` | class |  |
+| `Command` | command |  |
+
+| Name | Kind |
+|---|---|
+| `DOMAINS` | list |
+| `LOCATIONS` | list |
+| `REAL_CHARITIES` | tuple |
+| `IMAGE_PATHS` | expression |
+| `PENDING` | int |
+| `APPROVED` | len |
+| `BATCH_SIZE` | int |
+| `EVENTS` | int |
+
+**`apps/dashboards/views.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `dashboard_view` | request | — |
+| `owner_dashboard_view` | request | — |
+| `admin_dashboard_view` | request | — |
+| `rabbi_dashboard_view` | request | — |
+| `rabbi_haskama_view` | request, charity_id | — |
+| `member_required` | view | — |
+| `dashboard` | request | HttpResponse |
+| `hide` | request, event_id | HttpResponse |
+| `clear_history` | request | HttpResponse |
+| `reject` | request, charity_id | HttpResponse |
+
+| Name | Kind |
+|---|---|
+| `FROM_CHARITY` | str |
+
+### 5.11 common — the two pieces two apps share
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `common/__init__.py` | python (package marker) | 5 | Primitives shared by apps that may not import each other (§6.1, D-006). |
+| `common/clients.py` | python | 35 | Visitor addresses used for rate limits (D-079). |
+| `common/verification.py` | python | 79 | Verification codes shared by signup and guest support (D-079). |
+
+**`common/clients.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `client_ip` | request | str |
+| `client_network` | request | str |
+
+**`common/verification.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `new_code` | — | str |
+| `spend_try` | key | int |
+| `exhaust_tries` | key | None |
+| `send_verification_code` | email, code, purpose | None |
+
+| Name | Kind |
+|---|---|
+| `CODE_LENGTH` | int |
+| `CODE_LIFETIME_SECONDS` | int |
+| `MAX_CODE_TRIES` | int |
+| `_TRIES_TIMEOUT` | expression |
+| `_LIFETIME_MINUTES` | expression |
+| `_PURPOSES` | dict |
+
+### 5.12 config — settings, URLs, Celery, WSGI
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `config/__init__.py` | python (package marker) | 3 | package marker. |
+| `config/celery.py` | python | 9 |  |
+| `config/settings/__init__.py` | python (package marker) | 0 | package marker. |
+| `config/settings/base.py` | python | 221 | Settings shared by every environment. |
+| `config/settings/local.py` | python | 20 | Local development: DEBUG on, console email unless SES is asked for, Celery inline. |
+| `config/settings/prod.py` | python | 104 | Production: behind Caddy + Gunicorn, Postgres on RDS, SQS for Celery, SES for email. |
+| `config/settings/test.py` | python | 22 | Test runs: fast hashing, in-memory email, Celery inline. |
+| `config/urls.py` | python | 22 | Root URLconf. |
+| `config/wsgi.py` | python | 16 | WSGI config for config project. |
+
+**`config/settings/base.py`**
+
+| Name | Kind |
+|---|---|
+| `BASE_DIR` | expression |
+| `SECRET_KEY` | env |
+| `ADMIN_SEED_PASSWORD` | env |
+| `DEBUG` | bool |
+| `ALLOWED_HOSTS` | list |
+| `INSTALLED_APPS` | list |
+| `MIDDLEWARE` | list |
+| `ROOT_URLCONF` | str |
+| `WSGI_APPLICATION` | str |
+| `TEMPLATES` | list |
+| `DATABASES` | dict |
+| `CACHES` | dict |
+| `TRUSTED_PROXY_IPS` | list |
+| `AUTH_USER_MODEL` | str |
+| `AUTHENTICATION_BACKENDS` | list |
+| `AUTH_PASSWORD_VALIDATORS` | list |
+| `LANGUAGE_CODE` | str |
+| `TIME_ZONE` | str |
+| `USE_I18N` | bool |
+| `USE_TZ` | bool |
+| `STATIC_URL` | str |
+| `STATICFILES_DIRS` | list |
+| `STATIC_ROOT` | expression |
+| `RDS_INSTANCE_ID` | env |
+| `AWS_REGION` | env |
+| `DATABASE_WAKE_AVAILABLE_TTL` | int |
+| `DATABASE_WAKE_WAKING_TTL` | int |
+| `DATABASE_WAKE_RETRY_AFTER` | int |
+| `CHARITY_IMAGE_HOSTS` | list |
+| `DEFAULT_AUTO_FIELD` | str |
+| `CELERY_BROKER_URL` | env |
+| `CELERY_TASK_ALWAYS_EAGER` | bool |
+| `DEFAULT_FROM_EMAIL` | env |
+| `CHATBOT_PROVIDER` | env |
+| `CHATBOT_MODEL` | env |
+| `CHATBOT_TIMEOUT_SECONDS` | int |
+| `OPENAI_API_KEY` | env |
+| `DEEPSEEK_API_KEY` | env |
+| `CHATBOT_DAILY_LIMIT` | int |
+| `CHATBOT_ANSWER_SECONDS` | int |
+| `RECOMMENDATIONS_MIN_HISTORY` | int |
+| `RECOMMENDATIONS_THRESHOLD` | float |
+| `RECOMMENDATIONS_SINGLE_OFFSET` | float |
+| `RECOMMENDATIONS_PAIR_OFFSET` | float |
+| `LOGGING` | dict |
+| `SUPPORT_EMAIL` | env |
+
+**`config/settings/local.py`**
+
+| Name | Kind |
+|---|---|
+| `DEBUG` | bool |
+| `ALLOWED_HOSTS` | list |
+| `CELERY_TASK_ALWAYS_EAGER` | bool |
+
+**`config/settings/prod.py`**
+
+| Name | Kind |
+|---|---|
+| `DEBUG` | bool |
+| `_INSECURE_KEY` | str |
+| `CONTENT_SECURITY_POLICY` | str |
+| `SECURE_PROXY_SSL_HEADER` | tuple |
+| `SECURE_SSL_REDIRECT` | bool |
+| `SESSION_COOKIE_SECURE` | bool |
+| `CSRF_COOKIE_SECURE` | bool |
+| `SECURE_HSTS_SECONDS` | int |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS` | bool |
+| `SECURE_HSTS_PRELOAD` | bool |
+| `SECURE_CONTENT_TYPE_NOSNIFF` | bool |
+| `CSRF_TRUSTED_ORIGINS` | list |
+| `STORAGES` | dict |
+| `EMAIL_BACKEND` | str |
+| `EMAIL_HOST` | env |
+| `EMAIL_PORT` | int |
+| `EMAIL_HOST_USER` | env |
+| `EMAIL_HOST_PASSWORD` | env |
+| `EMAIL_USE_TLS` | bool |
+| `CELERY_BROKER_URL` | env |
+| `CELERY_BROKER_TRANSPORT_OPTIONS` | dict |
+| `CELERY_TASK_ALWAYS_EAGER` | bool |
+| `CHATBOT_PROVIDER` | env |
+| `LOG_DIR` | path |
+| `LOGGING` | dict |
+
+**`config/settings/test.py`**
+
+| Name | Kind |
+|---|---|
+| `DEBUG` | bool |
+| `PASSWORD_HASHERS` | list |
+| `EMAIL_BACKEND` | str |
+| `CELERY_TASK_ALWAYS_EAGER` | bool |
+| `CELERY_BROKER_URL` | str |
+| `RDS_INSTANCE_ID` | str |
+| `MIDDLEWARE` | expression |
+| `CHATBOT_PROVIDER` | str |
+| `CHATBOT_MODEL` | str |
+| `OPENAI_API_KEY` | str |
+| `DEEPSEEK_API_KEY` | str |
+
+### 5.13 templates — the files no app owns
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `templates/403.html` | template | 11 | page: Not allowed &middot; MaaserMart |
+| `templates/404.html` | template | 11 | page: Page not found &middot; MaaserMart |
+| `templates/500.html` | template | 12 | page: Something went wrong &middot; MaaserMart |
+| `templates/503.html` | template | 20 | page: The database is waking up |
+| `templates/admin/index.html` | template | 12 | template |
+| `templates/base.html` | template | 67 | page: MaaserMart |
+
+### 5.14 static — CSS, JS, vendor, images
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `static/charities/img/charity-01.svg` | image | 7 |  |
+| `static/charities/img/charity-02.svg` | image | 7 |  |
+| `static/charities/img/charity-03.svg` | image | 7 |  |
+| `static/charities/img/charity-04.svg` | image | 7 |  |
+| `static/charities/img/charity-05.svg` | image | 7 |  |
+| `static/charities/img/charity-06.svg` | image | 7 |  |
+| `static/charities/img/charity-07.svg` | image | 7 |  |
+| `static/charities/img/charity-08.svg` | image | 7 |  |
+| `static/charities/img/charity-09.svg` | image | 7 |  |
+| `static/charities/img/charity-10.svg` | image | 7 |  |
+| `static/charities/img/charity-11.svg` | image | 7 |  |
+| `static/charities/img/charity-12.svg` | image | 7 |  |
+| `static/css/auth.css` | stylesheet | 35 |  |
+| `static/css/site.css` | stylesheet | 1377 |  |
+| `static/js/auth.js` | javascript | 125 |  |
+| `static/js/chat.js` | javascript | 32 |  |
+| `static/js/retry.js` | javascript | 57 |  |
+| `static/js/sort.js` | javascript | 33 |  |
+| `static/vendor/alpinejs-3.14.8.min.js` | javascript | 5 |  |
+| `static/vendor/htmx-2.0.4.min.js` | javascript | 1 |  |
+
+### 5.15 tests — unit, integration, factories, support
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `tests/__init__.py` | python (package marker) | 0 | package marker. |
+| `tests/conftest.py` | python | 45 | Test-wide fixtures. |
+| `tests/factories/__init__.py` | python (package marker) | 43 | Shared factory_boy factories for tests and the dev seed command. |
+| `tests/factories/accounts.py` | python | 59 |  |
+| `tests/factories/approvals.py` | python | 26 |  |
+| `tests/factories/charities.py` | python | 91 |  |
+| `tests/factories/events.py` | python | 14 |  |
+| `tests/factories/tools.py` | python | 15 |  |
+| `tests/integration/__init__.py` | python (package marker) | 0 | package marker. |
+| `tests/integration/test_account_pages.py` | python | 57 | Existing members can sign in safely and reach their dashboard. |
+| `tests/integration/test_base_template.py` | python | 98 | The base template and nav bar (design doc §7.2, D-026, D-029, D-037, audit B1, A3). |
+| `tests/integration/test_charity_addition.py` | python | 505 | Adding a charity: anyone asks, an admin approves (§6.2.14, D-YOSEF-charity-addition). |
+| `tests/integration/test_charity_admin.py` | python | 97 | Django admin changes charity visibility only through the services (D-038, D-039). |
+| `tests/integration/test_charity_edit.py` | python | 348 | Editing a charity: an owner asks, an admin approves each change (D-YOSEF-charity-edit). |
+| `tests/integration/test_dashboard_router.py` | python | 158 | The nav's Dashboard link and the charity owner dashboard (D-YOSEF-dashboard-router). |
+| `tests/integration/test_login_pages.py` | python | 177 | Login, logout and chooser pages (§6.2.1, D-YOSEF-accounts-login). |
+| `tests/integration/test_member_dashboard.py` | python | 125 | Member dashboard: private activity, recommendation actions, and navigation. |
+| `tests/integration/test_member_role_check.py` | python | 99 | The member dashboard and its actions are for the member role (D-YOSEF-member-check). |
+| `tests/integration/test_owner_signup.py` | python | 334 | Charity owner signup: claiming a charity and the admin deciding it (D-YOSEF-owner-signup). |
+| `tests/integration/test_rabbi_haskama.py` | python | 293 | The rabbi dashboard and writing a haskama (§6.2.9, UC-06). |
+| `tests/integration/test_rabbi_request.py` | python | 581 | Rabbi signup, the application, its status page and the admin queue (D-YOSEF-rabbi-signup). |
+| `tests/integration/test_seed.py` | python | 78 | The dev seed command every developer runs after setup (D-022, D-030, D-038). |
+| `tests/integration/test_signup.py` | python | 584 | Member signup with an emailed code (§6.2.2, D-YOSEF-member-signup). |
+| `tests/integration/test_stacked_roles.py` | python | 226 | Roles stack on member: nav tabs and the command for older accounts (D-YOSEF-stacked-roles). |
+| `tests/support/__init__.py` | python (package marker) | 0 | package marker. |
+| `tests/support/css.py` | python | 85 | Read the stylesheet the way a browser resolves it, as far as text can. |
+| `tests/support/rds.py` | python | 71 | Fakes for the AWS calls the wake gate makes (D-070). |
+| `tests/unit/__init__.py` | python (package marker) | 0 | package marker. |
+| `tests/unit/test_auth_backend.py` | python | 83 | Case-insensitive login through CaseInsensitiveModelBackend (D-032, D-YOSEF-accounts-login). |
+| `tests/unit/test_cache.py` | python | 55 | The rate-limit cache is shared through PostgreSQL (D-YOSEF-shared-cache). |
+| `tests/unit/test_charity_page.py` | python | 200 | The charity page (§6.2.7, D-057) and the events it writes (audit M4). |
+| `tests/unit/test_charity_services.py` | python | 225 | Charity visibility through the charities services (D-038, D-039). |
+| `tests/unit/test_chatbot_panel.py` | python | 371 | The chatbot panel: job store, services, task, lookups and views (§6.3.2, §7, D-076). |
+| `tests/unit/test_chatbot_providers.py` | python | 342 | The chatbot's provider layer and tool loop (D-075). |
+| `tests/unit/test_codebase_map.py` | python | 61 | The map lists every tracked file (#63). |
+| `tests/unit/test_css_helper.py` | python | 55 | `tests/support/css.py` answers the question the contract tests ask it (audit T2). |
+| `tests/unit/test_dashboard_guards.py` | python | 106 | Each dashboard checks its own role on the server, on every request (issue #88). |
+| `tests/unit/test_database_settings.py` | python | 22 | The connection settings a database that gets stopped needs (D-070). |
+| `tests/unit/test_database_wake.py` | python | 144 | The wake gate where it meets a request (D-070). |
+| `tests/unit/test_decisions_log.py` | python | 45 | The decisions log has one entry per ID (#90, #91). |
+| `tests/unit/test_event_services.py` | python | 30 | The events app's public interface (§6.1). |
+| `tests/unit/test_filter_repository.py` | python | 333 | The §6.2.4 filter groups, applied to real rows by DjangoCharityRepository. |
+| `tests/unit/test_filter_service.py` | python | 421 | Tests for the filter rules of §6.2.4 (D-045), using a stand-in repository. |
+| `tests/unit/test_find_role.py` | python | 127 | accounts.services.find_role and User.is_admin (§6.2.1.5, D-YOSEF-admin-superuser). |
+| `tests/unit/test_login_lockout.py` | python | 288 | attempt_login and the 5-tries, 1-hour lockout (§6.2.1.8, D-YOSEF-accounts-login). |
+| `tests/unit/test_login_redirect.py` | python | 154 | Where a user goes after login (§6.2.1.6, D-YOSEF-accounts-login). |
+| `tests/unit/test_maaser_tools.py` | python | 229 | Maaser tools: income, donations and the calculator (§6.3.1, §6.4, SRS FR 20–22, D-074). |
+| `tests/unit/test_member_history.py` | python | 83 | A member's history and recommendation inputs stay private and scoped. |
+| `tests/unit/test_models.py` | python | 118 | Database constraints that the schema relies on (design doc §5.2, D-014, D-019). |
+| `tests/unit/test_page_state.py` | python | 162 | The listing's whole URL state (audit S1, S7; D-068). |
+| `tests/unit/test_prod_settings.py` | python | 157 | Production settings and the Celery wiring (audit T4). |
+| `tests/unit/test_ratelimit.py` | python | 202 | Token-bucket rate limit and the client IP behind Caddy (D-YOSEF-accounts-login). |
+| `tests/unit/test_rds_wake.py` | python | 203 | The wake gate's conversation with the AWS API, against a fake client (D-070). |
+| `tests/unit/test_recommendation_audit_logging.py` | python | 64 | Personal recommendation signals stay out of ordinary application logs. |
+| `tests/unit/test_recommendations.py` | python | 110 | Recommendation ranking, privacy and activity semantics (§6.2.11). |
+| `tests/unit/test_repositories.py` | python | 227 | Tests for the Postgres-backed repository. |
+| `tests/unit/test_reviews.py` | python | 124 | Members can write and edit one review; everyone can read it. |
+| `tests/unit/test_search.py` | python | 181 | The §6.2.6 search vocabulary and the URL it reads (D-054). |
+| `tests/unit/test_search_rabbis.py` | python | 51 | search_rabbis lists only approved rabbis (D-YOSEF-rabbi-request). |
+| `tests/unit/test_search_repository.py` | python | 151 | §6.2.6 search, applied to real rows (D-054). |
+| `tests/unit/test_services.py` | python | 304 | Tests for the listing rules, using a stand-in repository. |
+| `tests/unit/test_sort_repository.py` | python | 404 | Every §6.2.5 sort order, applied to real rows (D-048). |
+| `tests/unit/test_sorting.py` | python | 143 | The §6.2.5 sort vocabulary and the URL it reads (D-048). |
+| `tests/unit/test_support_tickets.py` | python | 368 | Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072). |
+| `tests/unit/test_template_contract.py` | python | 379 | Contract tests between the listing template and the values it receives. |
+| `tests/unit/test_ticket_queue.py` | python | 253 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-073). |
+| `tests/unit/test_verification_helper.py` | python | 42 | The verification plumbing shared by accounts and support (D-079). |
+| `tests/unit/test_views.py` | python | 11 | Black-box page contracts for the listing (design doc §6.2.x). |
+| `tests/unit/test_views_clamp.py` | python | 42 | Black-box page contracts: out-of-range numbers being clamped visibly (D-046). |
+| `tests/unit/test_views_filter.py` | python | 271 | Black-box page contracts: domain, location and rabbi filters. |
+| `tests/unit/test_views_listing.py` | python | 277 | Black-box page contracts: the listing, its page size and its pagination. |
+| `tests/unit/test_views_search.py` | python | 177 | Black-box page contracts: the tracer-bullet search (D-050). |
+| `tests/unit/test_views_sort.py` | python | 150 | Black-box page contracts: ordering by name, rating, activity and recency. |
+| `tests/unit/test_wake_db_command.py` | python | 103 | `manage.py wake_db`: the CLI half of the wake gate (D-070). |
+| `tests/unit/urlconfs/__init__.py` | python (package marker) | 0 | package marker. |
+| `tests/unit/urlconfs/dashboards_stub.py` | python | 27 | A URLconf where the dashboards and the chooser exist, for redirect tests. |
+
+### 5.16 docs — decisions, notes, the design document
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2423 |  |
+| `docs/DECISIONS.md` | markdown | 1307 |  |
+| `docs/NOTES.md` | markdown | 108 |  |
+| `docs/design.docx` | document | 0 |  |
+| `docs/dilbert/PR-28-help-report.md` | markdown | 1374 |  |
+| `docs/dilbert/PR-29-ticket-queue.md` | markdown | 927 |  |
+| `docs/dilbert/PR-30-maaser-tools.md` | markdown | 864 |  |
+| `docs/dilbert/PR-31-chatbot-providers.md` | markdown | 934 |  |
+| `docs/dilbert/PR-32-chatbot-panel.md` | markdown | 1503 |  |
+| `docs/member-dashboard-plan.md` | markdown | 17 |  |
+| `docs/requirements.docx` | document | 0 |  |
+
+### 5.17 deploy — Caddy, the container's start and predeploy
+
+| File | Kind | Lines | What it is |
+|---|---|---|---|
+| `deploy/Caddyfile` | file | 32 |  |
+| `deploy/predeploy.sh` | shell script | 10 |  |
+| `deploy/start.sh` | shell script | 21 |  |
+
 
 ---
 
-## 2. The shape of the repository
-
-```
-maasermart/
-├── apps/          the nine apps — nearly all the code lives here
-├── common/        the little that two apps both need and neither may own
-├── config/        settings, root URLs, Celery, WSGI — no features here
-├── templates/     layouts and the pages more than one app uses
-├── static/        css, js, images, vendored htmx/alpine
-├── tests/         pytest: unit/, integration/, factories/, support/
-├── deploy/        what runs inside the container: Caddy, Gunicorn, predeploy
-├── docs/          decisions, audit, the customer's documents, this map
-└── dilbert/       plain-English walkthroughs of past pull requests
-```
-
-`apps/` is ~85% of the repo. `config/` knows about the apps; the apps know about
-each other only through services.
-
----
-
-## 3. The five journeys, in plain words
-
-Reading these before the file list will make the file list make sense.
-
-### 3.1 A visitor looks for a charity
-
-They land on `/charity/`, which is a plain server-rendered page: search box,
-filter sidebar, sort dropdown, a grid of cards, paging. Every one of those
-choices lives in the URL (`?q=soup&domain=food&sort=rating&direction=desc`), so
-a link can carry a whole search and the Back button works. That idea has a file
-of its own — `apps/charities/state.py`, one `PageState` value parsed from the
-query string and rendered back into it (D-068).
-
-### 3.2 A visitor signs up
-
-Member signup is two steps: the form, then a six-digit code the site emails.
-The half-finished signup waits in the session; only the right code creates the
-account. The code itself, its email and the "five tries" counter are shared with
-the support forms, so they live in `common/verification.py` (D-079).
-
-### 3.3 A rabbi or charity owner asks to be recognised
-
-Neither becomes real on their own. The rabbi fills in an application, the owner
-claims a specific charity, and both become an `ApprovalRequest` in the approvals
-queue. An admin approves or rejects at `/admin/approvals/`, and *that* decision
-is what actually grants the role or links the ownership. A charity is visible to
-the public only with an approved new-charity request (D-038).
-
-### 3.4 A member uses the tools and the dashboard
-
-`/tools/` is a small ledger: income in, donations out, and a maaser calculation
-over them. The member dashboard sits on top of it plus recommendations (ranked
-from what the member has looked at and reviewed) plus a private activity
-history. Every service in `apps/tools/` takes the member's id first and touches
-only that member's rows, so a caller cannot read someone else's ledger.
-
-### 3.5 Anyone asks the chatbot
-
-A corner panel on every page. A question becomes a Celery job; the worker asks
-the model, the model may ask for lookups (search charities, read one charity,
-read *your* maaser summary), and the browser polls until an answer lands. The
-lookups go through other apps' services and are read-only (D-075/D-076).
-
----
-
-## 4. The nine apps, one card each
-
-Each card answers the same five questions, so you can compare them at a glance.
-
-### `apps/accounts` — who people are and how they get in
-
-| | |
-|---|---|
-| **What it is for** | The user record and the roles on top of it (member, rabbi, owner), plus every way of getting in or asking for a role. |
-| **Who uses it** | everybody, on the way in |
-| **Tables it owns** | `User` (custom user, email is the login), `RoleAssignment` (one row per role a person holds), `RabbiProfile` (a rabbi's display name and title), `CharityOwner` (which charity belongs to whom) |
-| **Pages it serves** | `/accounts/login/` · `/accounts/logout/` · `/accounts/signup/` · `/accounts/signup/verify/` · `/accounts/rabbi-signup/` · `/accounts/rabbi-application/` · `/accounts/owner-signup/` · `/accounts/owner-application/` · `/accounts/pending/` · `/accounts/choose-dashboard/` |
-| **Calls** | `charities` (look up the charity someone is claiming), `approvals` (submit an application, read its latest status) |
-| **Called by** | `charities` (rabbi names on cards), `approvals` (grant a role, link ownership), `dashboards` (`find_role`, `dashboard_for`) |
-
-The two halves of this app worth knowing:
-
-- `login.py` + `backends.py` + `ratelimit.py` — the login path. Email case does
-  not matter (D-032); five wrong tries locks that account for an hour
-  (§6.2.1.8); the rate limiter counts per visitor network, not per IP, and
-  believes the forwarded address only from `TRUSTED_PROXY_IPS`.
-- `signup.py` — the two-step signup. The pending signup lives in the session
-  (sessions are rows in the database, so the code never reaches the browser),
-  and it is only turned into a user by the right code within 15 minutes.
-
-If you are adding a role, you touch `RoleAssignment` and `services.grant_role`,
-and then `services.dashboard_for` / `find_role` so the router knows where to send
-the person. Do not add a boolean field for a role.
-
-### `apps/charities` — the directory, and the biggest app
-
-| | |
-|---|---|
-| **What it is for** | The public product: the listing, search, filters, sorting, and one charity's own page with its links, reviews and haskamos. |
-| **Who uses it** | visitors and members; everyone else reads from it |
-| **Tables it owns** | `Charity`, `Location`, `Domain`, `CharityDomain` + `CharityLocation` (the many-to-many joins), `Link` (a charity's outbound links), `Review` (one per member per charity), `Haskama` (a rabbi's endorsement) |
-| **Pages it serves** | `/charity/` · `/charity/<id>/` · `/charity/<id>/review/` (POST) · `/charity/<id>/link/<link>/` (a redirect that counts the click) |
-| **Calls** | `accounts` (rabbi names and identities), `events` (record a view or a click, read the activity counts) |
-| **Called by** | `accounts`, `approvals`, `support`, `recommendations`, `chatbot`, `dashboards` — the most depended-on app |
-
-This app is deliberately split into small single-purpose modules, and that is
-the main thing to understand about it:
-
-| File | Holds |
-|---|---|
-| `state.py` | `PageState`: search + filters + sort + page as **one** immutable value, parsed from the URL and rendered back to it (D-068) |
-| `search.py` | the `q` term and the two advanced options, and what a term matches (D-054) |
-| `filters.py` | the filter groups and their URL parameter names (D-045) |
-| `sorting.py` | the seven sort orders and the direction toggle (D-048) |
-| `repositories.py` | `CharityRepository` interface + `DjangoCharityRepository`: the only place that touches Postgres for charities |
-| `services.py` | everything the outside world may call, including the visibility rules (D-038) and the write paths (`publish_charity`, `update_charity`) |
-| `contracts.py` | `CharityCard`, `CharityPage`… plain values, so templates have no models to poke at |
-
-The split exists so the rules can be tested without a database: the service
-takes *a repository*, so tests hand it a stand-in dictionary.
-
-### `apps/events` — the activity log
-
-| | |
-|---|---|
-| **What it is for** | One append-only table of things that happened, and the queries people build on it: a member's own history, and the popularity numbers on a card. |
-| **Who uses it** | nobody directly — it is infrastructure |
-| **Tables it owns** | `Event` (a view, a link click, a charity change; foreign keys are string labels, so events can point at other apps without importing them) |
-| **Pages it serves** | none (`urls.py` is empty on purpose) |
-| **Calls** | nobody |
-| **Called by** | `charities` (writes views and clicks), `recommendations` (reads signals), `dashboards` (reads history) |
-
-This is the only app with no inbound dependencies, which makes it the easiest
-place in the repo to start reading. `trending_score` and `event_count` return
-ORM expressions rather than rows — they are meant to be used inside another
-app's query, which is why charities can show "popular this week" without joining
-tables itself.
-
-### `apps/approvals` — the admin decision queue
-
-| | |
-|---|---|
-| **What it is for** | Everything that must be decided by a human before it becomes real: a new charity, a claim on an existing one, a proposed edit, a rabbi application. |
-| **Who uses it** | rabbis, charity owners (submitting), admins (deciding) |
-| **Tables it owns** | `ApprovalRequest` (kind, status, payload, decided_by) plus one detail table per kind: `NewCharityRequest`, `OwnerClaimRequest`, `EditRequest` |
-| **Pages it serves** | `/admin/approvals/` · `/admin/approvals/<id>/decide/` — admins only, 404 for anyone else |
-| **Calls** | `accounts` (grant the role), `charities` (publish the charity) |
-| **Called by** | `accounts` (submit and read status), `dashboards` (counts and the admin page) |
-
-The interesting part is that a *decision* is where the side effect happens:
-`decide_request()` approves the row **and** calls the owning app's service to
-grant the role or publish the charity, in one transaction. Nothing else flips a
-charity to visible.
-
-### `apps/support` — help and report, and two things that are not tickets at all
-
-| | |
-|---|---|
-| **What it is for** | The two contact forms (need help / report a charity) and the admin queue that answers them. |
-| **Who uses it** | guests and members (filing), admins (answering) |
-| **Tables it owns** | `Ticket` (kind, guest email, body, status, admin response) |
-| **Pages it serves** | `/support/help/` · `/support/report/` (+ the "we got it" page) · `/admin/tickets/` · `/admin/tickets/<id>/` |
-| **Calls** | `charities` (the report form's charity lookup) |
-| **Called by** | nobody — but every page uses it (see below) |
-
-Three things in this app are used site-wide, which surprises people:
-
-- `context_processors.py` builds the nav bar from URL names, so the nav can never
-  advertise a page that does not exist (D-060).
-- `middleware.py` sets the Content-Security-Policy header and turns a sleeping
-  database into a friendly 503 page.
-- `rds.py` + `management/commands/wake_db.py` — the AWS wake gate. The database
-  is a stopped RDS instance that is started on demand; a request never waits for
-  it (D-070).
-
-A guest must prove their email before filing: that is
-`verification.py`, which is this app's *policy* over the shared code in `common/`.
-
-### `apps/tools` — income, donations, the maaser calculator
-
-| | |
-|---|---|
-| **What it is for** | A member's own ledger: what came in, what was given, and what a tenth of it comes to. |
-| **Who uses it** | members (signed in is the check) |
-| **Tables it owns** | `Transaction` (income or donation, amount, date, note) |
-| **Pages it serves** | `/tools/` (hub) · `/tools/income/` · `/tools/donations/` · `/tools/maaser/` · `/tools/<type>/<id>/delete/` |
-| **Calls** | nobody |
-| **Called by** | `chatbot` (the model may read *your* summary), `dashboards` (the member dashboard) |
-
-Every public function takes `user_id` as its first argument and filters by it,
-and deletion takes the user id too — so a wrong or guessed row id cannot remove
-someone else's entry. Amounts are `Decimal`, never floats, and an overpayment is
-shown but not carried into next year (D-074).
-
-### `apps/recommendations` — ranking, no storage
-
-| | |
-|---|---|
-| **What it is for** | Picking which charities to suggest to a member, from their own activity. |
-| **Who uses it** | members, through the dashboard |
-| **Tables it owns** | none — this app has an empty `models.py` on purpose |
-| **Pages it serves** | none (the member dashboard renders it) |
-| **Calls** | `charities` (candidate charities), `events` (the member's signals) |
-| **Called by** | `dashboards` |
-
-Written as a pure function of its inputs: no table, no cache, no writes. That is
-why the privacy test can be exact — the ranking may *read* a member's history but
-must never put it in a log line.
-
-### `apps/chatbot` — the panel in the corner
-
-| | |
-|---|---|
-| **What it is for** | Answering questions about charities and about the asker's own maaser, with an LLM that is allowed to read the site but never to change it. |
-| **Who uses it** | anybody, on any page |
-| **Tables it owns** | none |
-| **Pages it serves** | `/chatbot/` (panel), `/chatbot/ask/`, `/chatbot/status/<job>/`, `/chatbot/clear/` — HTMX endpoints, not pages |
-| **Calls** | `charities`, `tools` — read-only, through their services |
-| **Called by** | `templates/base.html`, which includes the panel on every page |
-
-Four layers, in the order a question travels through them:
-
-1. `views.py` + `services.py` — take the question, refuse it politely if the
-   daily limit is reached (`LimitReached`), hand back a job id.
-2. `tasks.py` + `jobs.py` — the Celery task that does the slow work, and the
-   cache-based place the answer waits. SQS has no result backend, so the status
-   is a cache entry keyed by job id (D-076).
-3. `loop.py` — the tool-calling loop: ask the model, it may request a lookup, we
-   run it, we ask again.
-4. `providers/` — the model itself, behind an interface, so the repo runs offline
-   with `fake.py` and in production with `openai_compat.py`.
-
-Adding a lookup means adding a `ToolFunction` in `lookups.py`; it must call
-another app's service and it must not write.
-
-### `apps/dashboards` — the four landing pages, and the only app allowed everywhere
-
-| | |
-|---|---|
-| **What it is for** | The page each role lands on after login, and the small actions on it (hide a history row, reject a recommendation, write a haskama). |
-| **Who uses it** | members, owners, rabbis, admins |
-| **Tables it owns** | none |
-| **Pages it serves** | `/dashboard/` (router) · `/dashboard/member/` · `/dashboard/owner/` · `/dashboard/rabbi/` (+ `/dashboard/rabbi/haskama/<charity>/`) · `/dashboard/admin/` · `/dashboard/history/<id>/hide/` · `/dashboard/history/clear/` · `/dashboard/recommendations/<id>/reject/` |
-| **Calls** | `accounts`, `approvals`, `charities`, `events`, `recommendations`, `tools` — six apps, the widest reach in the repo |
-| **Called by** | nobody |
-
-`/dashboard/` is a router (D-078): it looks at the reader's roles and forwards to
-the right page, or to `/accounts/choose-dashboard/` if they hold more than one.
-
-This app is also where the dev seed command lives
-(`management/commands/seed.py`). It may create any app's rows directly — that is
-the one written exception to the service rule, and it applies to dev tooling
-only (D-022).
-
-### `common/` — the exception, not a tenth app
-
-A plain Python package (no tables, no models, no pages). It holds the only code
-two apps need and neither may own under D-006.
-
-| File | Why it is shared |
-|---|---|
-| `common/clients.py` | `client_ip` / `client_network` — the visitor's real address behind Caddy, believed only from `TRUSTED_PROXY_IPS`, IPv6 keyed by /64. Both `accounts` (rate limits) and `support` need the same answer. |
-| `common/verification.py` | The six-digit code: `new_code`, the Celery task that emails it, the per-code try counter, `CODE_LENGTH` / `CODE_LIFETIME_SECONDS` / `MAX_CODE_TRIES`. `accounts` and `support` each keep their own *policy* (where the pending code lives, what a match does) and share only the mechanism (D-079). |
-
-The rule for adding to `common/`: if one app could own it, one app should. It is
-shared infra, not a dumping ground.
-
----
-
-## 5. Diagrams: how the parts move
-
-### 5.1 One request, end to end
-
-```
-  Browser
-     │  GET /charity/?q=soup&domain=food&sort=rating&direction=desc
-     ▼
-  Caddy ────── /static/* ──────────► served from disk, Django never runs
-     │  everything else → 127.0.0.1:8000
-     ▼
-  Gunicorn ──► Django
-                 │
-                 ├─ support.middleware
-                 │    ├─ sets the Content-Security-Policy header
-                 │    └─ RDS still asleep? → 503 "the database is waking up" (D-070)
-                 │
-                 ├─ config/urls.py:  "charity/" → apps.charities.urls
-                 │
-                 ├─ charities.views.listing(request)
-                 │    ├─ state.py    PageState.from_query(request.GET)   ← the whole search
-                 │    ├─ search.py / filters.py / sorting.py             ← the vocabulary
-                 │    └─ charities.services.list_charities(repository, state)
-                 │           └─ repositories.py → Postgres (SELECT only)
-                 │
-                 └─ render charities/listing.html   (extends templates/base.html)
-                        ├─ base.html pulls the nav from support.context_processors
-                        └─ base.html includes the chatbot panel
-     ◄── HTML, then htmx re-requests small fragments as you click
-```
-
-The point of the picture: **nothing in the web path is smart**. The view parses
-the URL into one value, the service applies the rules, the repository is the only
-code that queries, the template receives plain values. Everything else in this
-map is a variation on this one line.
-
-### 5.2 Which app may call which
-
-`A ──► B` means "A calls functions in B's `services.py`". Nothing else is allowed.
-
-```
-  LAYER 0 — depend on nobody
-      accounts        events        tools
-
-  LAYER 1 — the directory, and the things that read it
-      charities   ──► accounts, events
-      support     ──► charities
-      recommendations ──► charities, events
-      chatbot     ──► charities, tools
-
-  LAYER 2 — decisions about the directory
-      approvals   ──► accounts, charities
-
-  LAYER 3 — the pages that read all of it
-      dashboards  ──► accounts, approvals, charities, events,
-                      recommendations, tools
-```
-
-Every app only ever calls into a row **below** it (support sits beside charities
-because it genuinely reads the directory; it calls nothing sideways). So the
-services graph has no cycles.
-
-It can *look* like it has one: `accounts/views.py` calls `approvals.services`
-while `approvals/services.py` calls `accounts.services`. But a view is the top of
-its own app, not that app's public surface, so the edge sits outside the graph.
-A back-edge inside a `services.py` is a design smell worth raising.
-
-### 5.3 Signing up (member; a rabbi takes the same path with a different form)
-
-```
-  /accounts/signup/
-      │  username, email, password
-      ▼
-  accounts.signup.start_signup(request, form)
-      ├─ cheap checks first: form valid? email free? rate limit OK?  (per network + per email)
-      ├─ now hash the password    ← only after every check passes
-      ├─ session["member_signup"] = {username, email, hash, code}    (a row in the DB)
-      └─ accounts.services.enqueue_signup_code(email, code) ──► Celery ──► SES
-                                                                         │
-                                              "your code is 123456"  ◄───┘
-                                               (valid 15 minutes, 5 tries)
-
-  /accounts/signup/verify/
-      │  the six digits
-      ▼
-  accounts.signup.verify_signup(request, code)
-      ├─ spend one of the 5 tries   (common.verification.spend_try)
-      ├─ wrong? keep the session, show tries left
-      └─ right?
-            ├─ accounts.services.submit_member_signup(...)  → User + RoleAssignment(member)
-            ├─ drop the session key
-            └─ log in → /dashboard/  → routed to /dashboard/member/
-```
-
-The half-finished signup never becomes a `User`. Only a correct code creates one,
-which is why an abandoned signup leaves no account behind to clean up.
-
-### 5.4 The listing's state lives in the URL
-
-```
-   ?q=soup&domain=food,health&location=jerusalem&sort=rating&direction=desc&page=2
-        │                                                                      │
-        │                    PageState  (apps/charities/state.py)              │
-        └──────────────────────────►  from_query()  ◄──────────────────────────┘
-                                          │
-                     ┌────────────────────┼────────────────────┐
-                     ▼                    ▼                    ▼
-              search.py             filters.py            sorting.py
-            "what does q match"   "which groups"        "the 7 orders"
-                     │                    │                    │
-                     └────────────────────┼────────────────────┘
-                                          ▼
-                            charities.services.list_charities()
-                                          │
-                                    repositories.py
-                                          │
-                                          ▼
-                                    Page (a plain value)
-                                          │
-                                          ▼
-                      listing.html + %state% hidden inputs in every form
-```
-
-Because the state is one value with a `to_query()`, a changed filter or sort can
-be re-rendered as a link and the whole search travels with it. That is why there
-are six small templates under `apps/charities/templates/charities/` instead of
-one big one: each renders one input, and `state.html` carries the rest.
-
-### 5.5 Approval: nothing becomes real without a decision
-
-```
-  a rabbi                an owner                    a charity, added by an admin
-     │                      │                                  │
-  /accounts/rabbi-      /accounts/owner-                       │
-  application           application                           │
-     │                      │                                  │
-     └──────────┬───────────┴──────────────────────────────────┘
-                ▼
-        approvals.services.submit_*_request(...)
-                │
-                ▼
-        APPROVAL_REQUEST  status = pending
-        + its detail row: NewCharityRequest / OwnerClaimRequest / EditRequest
-                │
-                ▼
-        /admin/approvals/          (admins only; 404 for anyone else)
-        approvals.services.get_requests()
-                │
-        ┌───────┴────────┐
-        ▼                ▼
-     approve           reject
-        │                │
-        └─── approvals.services.decide_request(id, approve, admin) ───┐
-                │                                                     │
-                │ one transaction                                     │
-                ▼                                                     ▼
-     accounts.services.grant_role / add_charity_owner      charities.services.publish_charity
-                │                                                     │
-                └────────────► the change is now public ◄─────────────┘
-                                        │
-                                        ▼
-                              Celery → SES: the decision email
-```
-
-The important sentence: **the side effect lives in the decision, not in the
-submission.** A pending request changes nothing that anyone can see (D-038).
-
-### 5.6 The chatbot: a panel that polls
-
-```
-  base.html (every page)
-      │  └─ chatbot panel, htmx
-      ▼
-  POST /chatbot/ask/
-      ▼
-  chatbot.views.ask → services.enqueue_question(user_id, question)
-      ├─ daily limit reached?  → LimitReached → a plain notice, no job
-      ├─ jobs.create(...)      → a cache entry, state = pending
-      └─ Celery task queued (SQS) ─────────────────────────────► worker
-                                                                     │
-                                                    chatbot.tasks.run │
-                                                                     ▼
-                                                        loop.converse(provider, …)
-                                                             │
-                                     ┌───────────────────────┴────────────────┐
-                                     ▼                                        ▼
-                            model asks for a lookup                  model answers
-                                     │                                        │
-                            lookups.functions_for(user_id)                    │
-                             ├─ search_charities ──► charities.services       │
-                             ├─ get_charity      ──► charities.services       │
-                             └─ maaser summary   ──► tools.services           │
-                                     │  (read-only)                            │
-                                     └──────────► ask the model again          │
-                                                                              ▼
-                                                        jobs.answer(job_id, text)
-
-  GET /chatbot/status/<job>/   ← the browser polls this every second
-      └─ jobs.get() → pending | done(text) | failed
-```
-
-SQS has no result backend, so the answer waits in the Django cache and the panel
-asks for it. That is the whole reason `jobs.py` exists (D-076).
-
-### 5.7 A support ticket, and the sleeping database
-
-```
-  guest ──► /support/help/ or /support/report/
-              │
-              ├─ step 1: type an email, press Verify
-              │     └─ verification.py → common.verification.new_code → Celery → SES
-              │     └─ the pending code waits in the session
-              │
-              ├─ step 2: the six digits
-              │     └─ match → the session marks that address verified (D-072)
-              │
-              └─ step 3: the message
-                    └─ support.services.submit_help / submit_report
-                          ├─ a TICKET row
-                          ├─ charities.services.get_charity_choices (report only)
-                          └─ Celery → SES: confirmation + admin notice
-
-  admin ──► /admin/tickets/ ──► services.get_tickets() ──► reply / close
-                                        └─ Celery → SES to the address on the ticket
-```
-
-And the reason a request can come back 503:
-
-```
-  request ──► support.rds.wake_status()
-                 │
-                 ├─ stopped? ──► ask the AWS API to start it
-                 │                 └─ answer the visitor with 503 + "waking up"
-                 │                    (never wait inside the request, D-070)
-                 └─ up? ──► continue to the view
-
-  CLI: manage.py wake_db   ← the same call, for scripts and deploys
-```
-
-### 5.8 Deploy: two files, one container
-
-```
-  Dockerfile
-     └─ image: uv-built Python + Caddy + deploy/start.sh
-            │
-            ├─ railway.json → predeploy.sh ──► migrate + wake_db (main only)
-            │
-            └─ start.sh
-                  ├─ Caddy        :$PORT   → /static from disk, rest proxied
-                  ├─ Gunicorn     127.0.0.1:8000
-                  └─ Celery worker            (when configured)
-                        │
-                        └─ any of them exits → the container exits → Railway restarts it
-```
-
-Locally the same two shapes exist as `dev.sh` (bundled Postgres in `.pgdata/`,
-console email, Celery inline) and `live.sh` (real RDS, real SES, stops RDS on
-Ctrl-C).
-
----
-
-## 6. Reference: every file
-
-The friendly part is over. This is the lookup table — one line per file, grouped
-by folder. Files marked *(generated)* are not in git and are safe to delete.
-
-### 6.1 Root
-
-| File | What it is |
-|---|---|
-| `README.md` | Install and run: uv, Postgres 16, `createdb`, `dev.sh`. Start here if nothing works. |
-| `CLAUDE.md` | The rules: stack, layout, app boundaries, URL paths, git and migration policy. |
-| `pyproject.toml` | Dependencies (Django 5.2, psycopg 3, celery[sqs], boto3, gunicorn, django-environ, concurrent-log-handler) plus ruff and pytest config. |
-| `uv.lock` | Pinned dependency graph. CI runs `uv sync --locked`. |
-| `manage.py` | Django CLI entry point; defaults to `config.settings.local`. |
-| `dev.sh` | Local runner: starts the bundled Postgres in `.pgdata/`, makes the secret key, migrates, optionally seeds, serves. Moves off port 8000 if busy. |
-| `live.sh` | Same, against real AWS: wakes RDS, optional `--migrate`, SES mail, stops RDS on Ctrl-C. |
-| `index.html` | Standalone marketing page, not served by Django. |
-| `CNAME` | `maasermart.com`, for the static host. |
-| `Dockerfile` | One image: Caddy in front of Gunicorn on 127.0.0.1:8000, built with uv. |
-| `railway.json` | Railway build/deploy config: Dockerfile, `deploy/predeploy.sh`, restart on failure. |
-| `global-bundle.pem` | AWS RDS CA bundle, needed for `sslmode=require`. |
-| `.env.example` | Template for `.env`: secret key, `DATABASE_URL`, RDS instance id, AWS/SES, chatbot keys. |
-| `.env` *(generated)* | Your local values. Git-ignored, never commit. |
-| `.env.local-key` *(generated)* | Random Django secret key for `dev.sh`, mode 600, git-ignored. |
-| `.python-version` | Pins Python 3.13 for uv. |
-| `.gitignore` / `.dockerignore` | Ignore lists for git and the image build. |
-| `skills-lock.json` | Pins the dilbert skill to its source repo and a content hash. |
-
-### 6.2 `config/` — the Django project
-
-| File | What it does |
-|---|---|
-| `__init__.py` | Package marker. |
-| `celery.py` | The Celery app ("maasermart"): reads `CELERY_*` from settings and autodiscovers each app's `tasks.py`. |
-| `wsgi.py` | What Gunicorn loads (`config.wsgi:application`). |
-| `urls.py` | The root URLconf: each app mounted under its prefix, `/` redirects to `/charity/`, Django admin at `/django-admin/`. |
-| `settings/__init__.py` | Package marker. |
-| `settings/base.py` | Shared settings: secrets from env only, the nine apps, middleware, templates, DB from `DATABASE_URL`, logging, static files. |
-| `settings/local.py` | Dev: DEBUG on, mail to the console, Celery inline, local Postgres. |
-| `settings/test.py` | Tests: fast hashing, in-memory mail, inline Celery, real Postgres. |
-| `settings/prod.py` | Production: RDS, SQS broker, SES mail, Caddy/Gunicorn host settings, CSP, secure cookies. |
-
-### 6.3 `apps/accounts/`
-
-| File | What it does |
-|---|---|
-| `models.py` | `User` (email is the login), `RoleAssignment`, `RabbiProfile`, `CharityOwner`. `is_admin` is `is_superuser`. |
-| `routing.py` | The role-to-dashboard table and which dashboard a stack of roles lands on. Takes the roles it is given and imports nothing from the app, which is what keeps `login` and `services` out of an import cycle (issue #84). |
-| `services.py` | The public surface: `find_role`, `dashboard_for`, `grant_role`, `add_charity_owner`, `search_rabbis`, `rabbi_identities`, `emails`, `usernames`, `submit_*_signup`, `enqueue_signup_code`, `save_rabbi_profile`, `notify_user`, plus the `SignupOutcome` enum. |
-| `login.py` | `attempt_login` and the five-tries-then-an-hour lockout (§6.2.1.8). |
-| `backends.py` | `CaseInsensitiveModelBackend` — login ignores username case (D-032). |
-| `ratelimit.py` | Token bucket per visitor network, in the shared cache. |
-| `signup.py` | The two-step signup: `start_signup`, `verify_signup`, `resend_code`, `tries_left`. The pending signup waits in the session. |
-| `forms.py` | Rabbi application, owner claim, and the signup fields. |
-| `views.py` | Login, logout, the three signup pages, verify, the two application pages, pending, choose-dashboard. |
-| `urls.py` | `/accounts/login/`, `/logout/`, `/signup/`, `/signup/verify/`, `/rabbi-signup/`, `/rabbi-application/`, `/owner-signup/`, `/owner-application/`, `/pending/`, `/choose-dashboard/`. |
-| `tasks.py` | Celery tasks that send this app's email (the code, the decision). |
-| `admin.py` | Django-admin registration for users. |
-| `migrations/0001_initial.py` | First half of the schema. |
-| `migrations/0002_initial.py` | Second half, split out to resolve cross-app foreign-key cycles. |
-
-### 6.4 `apps/charities/`
-
-| File | What it does |
-|---|---|
-| `models.py` | `Charity`, `Location`, `Domain`, `CharityDomain`, `CharityLocation`, `Link`, `Review`, `Haskama` (§5.2.9–5.2.16) plus indexes. |
-| `state.py` | `PageState`: the listing's whole state as one immutable value, from the URL and back to it (D-068). |
-| `search.py` | The `q` term, its advanced options, and how a term is matched (§6.2.6, D-054). |
-| `filters.py` | The filter groups and their URL parameter names (§6.2.4, D-045). |
-| `sorting.py` | The seven sort orders, the directions, and their dropdown order (§6.2.5, D-048). |
-| `services/` | The public API, one module per concern (issue #77): `writes` (publish, hide, update, field values), `listing`, `page` (the charity page and reviews), `lookups` (the small reads other apps need), `sidebar` (filter groups and their options), `haskama`, `addition` (creating a charity), `edits` (one approved field at a time). `__init__.py` re-exports every public name, so callers still write `charities.list_charities`. |
-| `repositories.py` | `CharityRepository` interface + `DjangoCharityRepository` — the only code that queries Postgres for charities. |
-| `contracts.py` | `CharityCard`, `CharityPage`, review summaries: plain values, no ORM objects, no lazy queries in templates. |
-| `forms.py` | `ReviewForm` — rating required, text optional (D-020). |
-| `views.py` | The listing, the charity page, posting a review, and the link redirect that counts a click. |
-| `urls.py` | `/charity/`, `/charity/<id>/`, `/charity/<id>/review/`, `/charity/<id>/link/<link>/`. |
-| `templatetags/__init__.py` | Package marker. |
-| `templatetags/charity_images.py` | Turns a stored image value into a safe `src` (audit B8). |
-| `admin.py` | Admin for charities — changes visibility only through the services. |
-| `templates/charities/listing.html` | The listing: results grid, sidebar, map, pagination. |
-| `templates/charities/detail.html` | One charity in full: links, reviews, haskamos, the report link. |
-| `templates/charities/search.html` | The search bar (a plain GET form, so the search is in the URL). |
-| `templates/charities/filters.html` | The filter sidebar: groups, tick boxes, counts. |
-| `templates/charities/sort.html` | The sort dropdown and direction toggle. |
-| `templates/charities/state.html` | Hidden inputs carrying the whole state into any form that changes one field. |
-| `migrations/0001_initial.py` | Charity schema. |
-| `migrations/0002_…idx…` | Adds the name/created/… indexes. |
-
-### 6.5 `apps/events/`
-
-| File | What it does |
-|---|---|
-| `models.py` | `Event` (§5.2.17): a view, a link click, a charity change. Cross-app foreign keys are string labels only. |
-| `services.py` | `record_event`, `get_history`, `hide_history`, `hide_all_history`, `recommendation_signals`, and the ORM expressions `event_count` / `trending_score` / `last_changed` that other apps sort by. |
-| `views.py` | Empty on purpose — this app has no pages. |
-| `urls.py` | Empty `urlpatterns`, reserved. |
-| `admin.py` | Read-only-ish admin for events. |
-| `migrations/0001_initial.py` | Event schema. |
-
-### 6.6 `apps/approvals/`
-
-| File | What it does |
-|---|---|
-| `models.py` | `ApprovalRequest` (kind, status, payload, decided_by) + `NewCharityRequest`, `OwnerClaimRequest`, `EditRequest` (§5.2.5–5.2.8). |
-| `services.py` | `submit_rabbi_request`, `submit_owner_claim`, `latest_application`, `get_requests`, `decide_request` — the decision that applies the side effect. |
-| `views.py` | The queue page and the decide action, admins only, 404 for anyone else. |
-| `urls.py` | `/admin/approvals/` and `/admin/approvals/<id>/decide/`. |
-| `admin.py` | Admin registration for the request table. |
-| `migrations/0001_initial.py` | Approval schema. |
-| `migrations/0002_approvalrequest_approval_batch_status.py` | Adds the batch status field. |
-
-### 6.7 `apps/support/`
-
-| File | What it does |
-|---|---|
-| `models.py` | `Ticket` (§5.2.19): kind (help/report), guest email, body, status, admin response. |
-| `services.py` | `submit_help`, `submit_report`, `get_tickets`, `resolve_ticket`. |
-| `views.py` | The two forms, their sent page, the guest verification steps, and the admin queue. |
-| `urls.py` | `/support/help/`, `/support/report/` (D-026). |
-| `admin_urls.py` | `/admin/tickets/` — the queue lives under the admin prefix, not under `/support/` (D-027). |
-| `contracts.py` | `TicketCard`: plain values for the queue template (D-073). |
-| `verification.py` | This app's *policy* over the shared code: the pending guest code lives in the session, a match marks the address verified (D-072). |
-| `rds.py` | The wake gate: ask the AWS API whether the stopped instance is up, and start it (D-070). |
-| `middleware.py` | The Content-Security-Policy header and the "database is waking" 503. |
-| `context_processors.py` | The nav-bar links, built from URL names so the nav cannot advertise a 404 (D-060). |
-| `tasks.py` | Celery tasks: the confirmation email, the admin notice, the reply. |
-| `admin.py` | Admin registration for tickets. |
-| `management/commands/wake_db.py` | `manage.py wake_db`: start RDS from the CLI and wait. |
-| `templates/support/help.html` | The help form. |
-| `templates/support/report.html` | The report-a-charity form. |
-| `templates/support/sent.html` | "We got your ticket". |
-| `templates/support/_guest_email.html` | Email + Verify-code block for guests. |
-| `templates/support/_messages.html` | Success/error notice partial. |
-| `templates/support/ticket_queue.html` | The admin queue page. |
-| `migrations/0001_initial.py` | Ticket schema. |
-| `migrations/0002_ticket_email_response.py` | Adds the admin email/response fields. |
-
-### 6.8 `apps/tools/`
-
-| File | What it does |
-|---|---|
-| `models.py` | `Transaction` (§5.2.18): income or donation, amount, date, note. |
-| `services.py` | `add_transaction`, `list_transactions`, `delete_transaction`, `maaser_summary`, `maaser_owed` — each takes the member's id and touches only their rows. |
-| `views.py` | The hub, the two ledgers, the calculator, and delete. |
-| `urls.py` | `/tools/`, `/tools/income/`, `/tools/donations/`, `/tools/maaser/`, `/tools/<type>/<id>/delete/`. |
-| `admin.py` | Admin registration for transactions. |
-| `templates/tools/index.html` | The tools hub. |
-| `templates/tools/ledger.html` | One ledger table, reused for income and donations. |
-| `templates/tools/maaser.html` | The calculator. |
-| `templates/tools/_nav.html` | The tab bar shared by the four pages. |
-| `migrations/0001_initial.py` | Transaction schema. |
-| `migrations/0002_alter_transaction_date_and_more.py` | Date and field adjustments. |
-
-### 6.9 `apps/recommendations/`
-
-| File | What it does |
-|---|---|
-| `models.py` | Empty on purpose — this app owns no tables. |
-| `services.py` | `recommend_for(user_id)`: the ranking, written as a pure function of charities + events. |
-| `views.py` | Empty — the member dashboard renders the result. |
-| `urls.py` | Empty `urlpatterns`. |
-| `admin.py` | Empty stub. |
-| `migrations/__init__.py` | Package marker; there are no migrations because there are no models. |
-
-### 6.10 `apps/chatbot/`
-
-| File | What it does |
-|---|---|
-| `models.py` | Empty — no tables. |
-| `services.py` | `enqueue_question`, `poll_status`, `clean_question`, and the `LimitReached` / `SubmitFailed` errors (§6.1). |
-| `jobs.py` | The cache-backed job store (pending / done / failed) and the per-user daily usage count (D-076). |
-| `loop.py` | The tool-calling loop: ask the model, run the lookup it asks for, ask again. |
-| `lookups.py` | The read-only tools the model may call — each one goes through another app's `services.py`. |
-| `prompt.py` | The system prompt: scope, tone, what it may claim (§6.3.2, D-076). |
-| `tasks.py` | The Celery task that runs the loop and stores the answer. |
-| `views.py` | The HTMX endpoints: panel, ask, status, clear. |
-| `urls.py` | `/chatbot/`, `/ask/`, `/status/<job>/`, `/clear/` — a panel, not a page (§7). |
-| `providers/__init__.py` | Chooses the provider from settings. |
-| `providers/base.py` | Provider-neutral message and response shapes, and the interface. |
-| `providers/openai_compat.py` | OpenAI and DeepSeek (both speak Chat Completions). |
-| `providers/fake.py` | Keyless fake provider: tests and offline work. |
-| `templatetags/chat_text.py` | Renders an answer safely: line breaks and links, no raw HTML. |
-| `admin.py` | Empty stub. |
-| `templates/chatbot/panel.html` | The panel body. |
-| `templates/chatbot/_exchange.html` | A sent question plus its pending bubble. |
-| `templates/chatbot/_pending.html` | The "thinking" bubble that re-polls itself. |
-| `templates/chatbot/_reply.html` | Answered / failed / still-pending. |
-| `templates/chatbot/_notice.html` | A question plus a plain notice (e.g. the daily limit). |
-
-### 6.11 `apps/dashboards/`
-
-| File | What it does |
-|---|---|
-| `models.py` | Empty — no tables. |
-| `views.py` | The router, the four dashboards, writing a haskama, hiding history, rejecting a recommendation. The app has no `services.py`: nothing imports it (D-022 lets it call everyone else). |
-| `urls.py` | `/dashboard/` and one path per role (D-078). |
-| `forms.py` | The haskama box on the rabbi dashboard (§6.2.9). |
-| `admin.py` | Empty stub. |
-| `management/commands/seed.py` | `manage.py seed`: a demo admin, rabbi, owner, member and a small real charity directory. Dev tooling only (D-022). |
-| `templates/dashboards/*.html` | All six dashboard templates: the member dashboard, the router, the owner, rabbi and admin pages, the haskama box and the dashboard's charity search results. They live beside the views that render them (issue #86). |
-
-### 6.12 `templates/` — the templates no app owns
-
-Page templates live in their app (`apps/<app>/templates/<app>/`, issue #86). Only
-three things stay at the top level:
-
-| File | What it is |
-|---|---|
-| `base.html` | The one layout: head, nav bar, the chatbot panel, `{% block content %}`. Every page extends it. |
-| `403.html` / `404.html` / `500.html` | The error pages (D-060). |
-| `503.html` | "The database is waking up" (the RDS wake gate). |
-| `admin/index.html` | Django admin front page, extended to link the custom queues (D-073). |
-
-The rest are beside the app that renders them:
-
-| App | Templates |
-|---|---|
-| `apps/accounts/templates/accounts/` | login, signup, signup_verify, rabbi_signup, rabbi_application, owner_signup, owner_application, `_owner_charity_results`, choose_dashboard, choose_application, pending, `_password_input` |
-| `apps/approvals/templates/approvals/` | `queue.html` — the `/admin/approvals/` queue, styled like the admin |
-| `apps/charities/templates/charities/` | listing, detail, search, filters, sort, state, add, add_done, edit, edit_sent, `_request_field` |
-| `apps/dashboards/templates/dashboards/` | admin, owner, rabbi, dashboard, haskama_form, `_charity_results` |
-| `apps/support/templates/support/` | help, report, ticket queue and its partials |
-| `apps/tools/templates/tools/` | index, income, donations, maaser |
-| `apps/chatbot/templates/chatbot/` | the panel and its partials |
-
-### 6.13 `static/`
-
-| Path | What it is |
-|---|---|
-| `css/site.css` | The site stylesheet: listing, sidebar, cards, panel, forms. |
-| `css/auth.css` | Styles for the account pages only. |
-| `js/auth.js` | The password eye and the signup code boxes (CSP-safe, no inline JS). |
-| `js/chat.js` | Chat panel behaviour: clear the box, scroll to the newest bubble. |
-| `js/sort.js` | The sort dropdown's direction toggle. |
-| `js/retry.js` | The htmx "can't reach the server, retrying" indicator (D-035). |
-| `vendor/htmx-2.0.4.min.js` | htmx, pinned and local (D-029). |
-| `vendor/alpinejs-3.14.8.min.js` | Alpine.js, same rule. |
-| `charities/img/charity-01.svg` … `-12.svg` | Placeholder logos for the seed data; no real images are stored. |
-
-### 6.14 `tests/`
-
-| Path | What it is |
-|---|---|
-| `conftest.py` | Fixtures shared by the whole suite. |
-| `factories/*.py` | `accounts`, `charities`, `approvals`, `events`, `tools` — factory_boy factories. These may create another app's rows directly; they are dev tooling (D-022). |
-| `support/css.py` | Reads `site.css` the way a browser resolves it, for the CSS contract tests. |
-| `support/rds.py` | A fake AWS client and clock for the wake gate. |
-| `integration/test_account_pages.py` | A member signs in and reaches their dashboard. |
-| `integration/test_base_template.py` | Nav bar, links, layout contracts. |
-| `integration/test_charity_admin.py` | Admin edits visibility only through the services. |
-| `integration/test_dashboard_router.py` | The Dashboard link and the owner dashboard. |
-| `integration/test_login_pages.py` | Login, logout, the chooser. |
-| `integration/test_member_dashboard.py` | Private activity, recommendations, navigation. |
-| `integration/test_owner_signup.py` | Owner signup → claim → admin decision. |
-| `integration/test_rabbi_haskama.py` | The rabbi dashboard and writing a haskama. |
-| `integration/test_rabbi_request.py` | Rabbi signup, application, status page, admin queue. |
-| `integration/test_seed.py` | The `seed` command on an empty database. |
-| `integration/test_signup.py` | Member signup with the emailed code. |
-| `unit/test_auth_backend.py` | Case-insensitive login. |
-| `unit/test_cache.py` | The rate-limit cache is shared through Postgres. |
-| `unit/test_charity_page.py` | The charity page and the events it writes. |
-| `unit/test_charity_services.py` | Visibility rules through the services. |
-| `unit/test_chatbot_panel.py` | Job store, services, task, lookups, views. |
-| `unit/test_chatbot_providers.py` | The provider layer and the tool loop, with no network. |
-| `unit/test_css_helper.py` | The CSS helper itself. |
-| `unit/test_database_settings.py` | The connection settings a stoppable database needs. |
-| `unit/test_database_wake.py` | The wake gate at the request level. |
-| `unit/test_event_services.py` | The events public API. |
-| `unit/test_filter_repository.py` / `test_filter_service.py` | Filters, against real rows and against a stand-in. |
-| `unit/test_find_role.py` | `find_role` and `is_admin`. |
-| `unit/test_login_lockout.py` / `test_login_redirect.py` | Five tries then an hour; where each role lands. |
-| `unit/test_maaser_tools.py` | Income, donations, the calculator. |
-| `unit/test_member_history.py` | History and recommendation inputs stay private. |
-| `unit/test_models.py` | The database constraints the schema relies on. |
-| `unit/test_page_state.py` | The whole listing state as one value. |
-| `unit/test_prod_settings.py` | Production settings and the Celery wiring. |
-| `unit/test_ratelimit.py` | The token bucket and the real client address behind Caddy. |
-| `unit/test_rds_wake.py` | The wake gate's conversation with AWS, against a fake client. |
-| `unit/test_recommendation_audit_logging.py` | Personal signals stay out of application logs. |
-| `unit/test_recommendations.py` | Ranking, privacy, the meaning of an activity. |
-| `unit/test_repositories.py` | The Postgres-backed repository. |
-| `unit/test_reviews.py` | One review per member, and it is editable. |
-| `unit/test_search.py` / `test_search_repository.py` / `test_search_rabbis.py` | The search vocabulary, search against real rows, and that only approved rabbis are listed. |
-| `unit/test_services.py` | Listing rules against a stand-in repository. |
-| `unit/test_sorting.py` / `test_sort_repository.py` | The sort vocabulary, and every order against real rows. |
-| `unit/test_support_tickets.py` / `test_ticket_queue.py` | Help and report tickets, and the admin queue. |
-| `unit/test_template_contract.py` | The listing template against the values it is given. |
-| `unit/test_verification_helper.py` | The shared code in `common/verification.py` and the try counter (D-079). |
-| `unit/test_views*.py` | The listing page itself: base contract, pagination, clamping, filters, search, sort. |
-| `unit/test_wake_db_command.py` | `manage.py wake_db`. |
-| `unit/urlconfs/dashboards_stub.py` | A tiny URLconf that includes the dashboards, for the redirect tests. |
-| `integration/__init__.py`, `unit/__init__.py`, `support/__init__.py`, `urlconfs/__init__.py` | Package markers. pytest does not need them, but they are harmless. |
-
-### 6.15 `deploy/` and `docs/`
-
-| File | What it does |
-|---|---|
-| `deploy/start.sh` | Container entry point: Gunicorn (plus a Celery worker when configured) behind Caddy. If any of them exits, the container exits so Railway restarts it. |
-| `deploy/predeploy.sh` | Once per deploy, before traffic switches: wake RDS, apply migrations. Main only. |
-| `deploy/Caddyfile` | Serve `/static/`, proxy the rest to 127.0.0.1:8000, listen on `$PORT`. |
-| `docs/DECISIONS.md` | The decision log, D-001 onward. **Check this before following the design doc** — it overrides or fills gaps. |
-| `docs/design.docx` | The customer's design document. Read-only, never edit. |
-| `docs/requirements.docx` | The customer's requirements (SRS). Read-only. |
-| `docs/AUDIT-2026-11-17.md` | The full code audit, with the finding IDs (A/B/M/S/T/SEC) quoted in code comments. |
-| `docs/NOTES.md` | Observations that are not decisions and carry no obligation. |
-| `docs/DEMO-SCRIPT.md` | The ~20-minute demo run-through with three speakers. |
-| `docs/member-dashboard-plan.md` | The plan behind the member dashboard, history, recommendations and reviews (§6.2.7–6.2.11). |
-| `docs/CODEBASE-MAP.md` | This file. |
-| `docs/dilbert/PR-28…32.md` | Plain-English walkthroughs of help/report, the ticket queue, the maaser tools, the chatbot providers, and the chatbot panel. |
-| `dilbert/*.md` | Earlier walkthroughs: the listing port, filters (PR #5), sort (PR #13), search (PR #17), the schema PR, the charity page, the audit defects, URL state. |
-
-### 6.16 `common/` — the shared corner
-
-A plain package, not a tenth Django app: no tables, no pages, no `apps.py`.
-
-| File | What it does |
-|---|---|
-| `__init__.py` | Package marker, with the docstring that says why the package exists (§6.1, D-006). |
-| `clients.py` | `client_ip` / `client_network`: the visitor's real address behind Caddy, believed only from `TRUSTED_PROXY_IPS`, IPv6 keyed by /64. Used for rate limits. |
-| `verification.py` | The six-digit code: `new_code`, the Celery task that emails it, `spend_try` / `exhaust_tries`, and `CODE_LENGTH` / `CODE_LIFETIME_SECONDS` / `MAX_CODE_TRIES` (D-079). |
-
-### 6.17 Tooling and dot folders
-
-| Path | What it is |
-|---|---|
-| `.github/workflows/ci.yml` | CI: Postgres 16 service, `uv sync --locked`, ruff check, ruff format check, `makemigrations --check`, pytest. |
-| `.agents/skills/dilbert/SKILL.md` | The "explain a PR to a non-technical reader" skill. |
-| `.claude/skills/dilbert` | Symlink to `../../.agents/skills/dilbert`. |
-| `apps/__init__.py` | Package marker, so `apps.<name>` imports work. |
-| `.comtai/tasks.json` / `.comtai/log.jsonl` | The branch-scoped task list and its history. Use the `comtai` CLI, don't hand-edit. |
-| `artifacts/index.html` | The browsable index of local HTML pages the agent has made. |
-| `artifacts/reference/codebase-map.html` | The same map as this file, as a searchable page with the diagrams drawn. |
-
-### 6.18 Generated / ignored — safe to delete, never commit
-
-| Path | What it is |
-|---|---|
-| `.venv/` | uv's virtualenv. |
-| `.pgdata/` | The local Postgres cluster `dev.sh` starts. |
-| `logs/` | Dev server and Celery logs. |
-| `.pytest_cache/`, `.ruff_cache/`, `.coverage` | Tool caches and the last coverage run. |
-| `**/__pycache__/` | Bytecode. |
-
----
-
-## 7. What changed in this refresh
-
-So you can trust the rest of it, here is what was wrong before and is now fixed.
-
-| Was | Now |
-|---|---|
-| A long warning that `common/` was empty on this branch and that its code was duplicated in `accounts` and `support`. | `common/` is real, is used by both apps, and both are described as policy *over* it (D-079). |
-| `apps/charities/urls.py` described as serving `/charity/add/`. | It does not, on this branch. That route lives on the unmerged `origin/charities/add-edit` (see §8). The four routes here are listed in §6.4. |
-| `apps/charities/forms.py` described as "forms for reviews and links". | It holds `ReviewForm` only; the link click is a view, not a form. |
-| `templates/dashboards/dashboard.html` listed under the project-wide templates. | The member dashboard template lives inside `apps/dashboards/templates/dashboards/`. |
-| A "finding to resolve" saying two decisions both claimed D-078. | Resolved. There is one D-078 (`/dashboard/` is the router) and the shared code is D-079. |
-| `tests/unit/test_verification_helper.py` missing. | Listed. |
-| `pyproject.toml` dependency list incomplete. | Includes `concurrent-log-handler`. |
-| `artifacts/` not mentioned at all. | Listed, along with this map's HTML twin. |
-
----
-
-## 8. Things seen while refreshing this (D-031)
-
-All six findings below were filed as issues and are now fixed on `shaul-merges`
-(December 2026). The reasons are kept so a reader can see what the map was
-reporting and what changed.
-
-1. **The design doc's charity add and edit pages were not on this branch or on
-   `main`.** → **#59**, fixed: `origin/charities/add-edit` is merged, so
-   `/charity/add/`, `/charity/<id>/edit/`, their sent pages, `create_charity`,
-   `submit_edit`, `apply_charity_edit` and the `EDIT_REQUEST` writers are all here.
-2. **The doc and the code disagree about that page's URL** (§6.2.14 says
-   `/charity-add/`). → **#60**, answered in `D-YOSEF-charity-addition`: `/charity/add/`,
-   because D-009's hyphen rule and one prefix per app win over the docx spelling.
-3. **`templates/home.html` was dead.** → **#61**, deleted; `/` still redirects to
-   the listing (D-028) and the URL name stays `home` for `reverse("home")`.
-4. **Dashboard templates were split across two folders.** → **#62/#86**, all page
-   templates now live in `apps/<app>/templates/<app>/`; the project `templates/`
-   folder keeps only `base.html`, the error pages and the Django admin override.
-   `CLAUDE.md` states the rule.
-5. **`apps/dashboards/services.py` was a docstring.** → **#62/#87**, deleted, along
-   with the other placeholders (`events/urls.py`, `events/views.py`,
-   `recommendations/urls.py`, `recommendations/views.py`).
-6. **This map was not in git.** → **#63**, fixed: `docs/CODEBASE-MAP.md` is
-   tracked, and `CLAUDE.md` carries the same "same commit" rule as DECISIONS.md.
-
-The map was written when `shaul` was one pull request behind `main`; `main` has
-since been merged in, and `shaul-merges` holds every branch's content, so the
-differences quoted in the previous version of this section are gone.
-
----
-
-## 9. Keeping it true
-
-- The map describes the tree, so a change to the tree belongs in the same commit
-  as the change to the map — the same rule `CLAUDE.md` already applies to
-  `docs/DECISIONS.md`.
-- When a decision changes a rule described here, name the D-ID in the sentence,
-  so `grep D-068 docs/` finds both the decision and the explanation.
-- The HTML page at `artifacts/reference/codebase-map.html` is generated from the
-  same reading of the tree. If you only update one, update this file.
+## 6. Keeping it true
+
+- **The map is part of the commit.** A change to the tree updates this file in the same
+  commit — the rule `docs/DECISIONS.md` has, applied to the tree (CLAUDE.md, issue #63).
+- **The tree and the reference are generated, not typed.** §4 and §5 come from
+  `git ls-files` plus each module's docstring, so a file with no docstring shows an
+  empty "What it is" — the fix is a docstring, not an edit here.
+- **A test guards it.** `tests/unit/test_codebase_map.py` fails when a tracked file is
+  missing from §4, so a commit that adds a file and forgets the map is caught by the
+  suite rather than by a reader.
+- **When a decision changes a rule described here**, name its D-ID in the sentence, so
+  `grep D-068 docs/` finds both the decision and the explanation.
+- **The HTML page at `artifacts/reference/codebase-map.html`** was drawn from the same
+  reading of the tree. If only one is updated, this file is the source of truth.
