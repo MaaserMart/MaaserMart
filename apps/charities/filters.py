@@ -1,9 +1,14 @@
 """The listing's filter groups, as §6.2.4 defines them (D-045).
 
 `CharityFilters` is the one place that knows the doc's URL parameter names, which
-groups repeat and which take one number. Everything else — the view, the sidebar
-form, the repository — reads the groups from here, so adding or renaming a group
-is a change in this file and nowhere else.
+groups repeat and which take one number. The view, the sidebar form and the
+repository all read the groups from here, so a group's *vocabulary* is defined
+once. Adding one is two changes, and only two: a `GROUPS` entry (plus its legend)
+here, and the queryset branch that applies it in
+`repositories.DjangoCharityRepository._narrowed`, which is the one place a
+queryset is built. Renaming a group changes both too, because `_narrowed` reads
+the attribute by name. This docstring used to claim one file; issue #81 is that
+correction.
 
 The value carries ids and numbers, never names: D-032 makes a location's name
 alone ambiguous, and a name in a URL would break the moment a row is renamed.
