@@ -208,3 +208,46 @@ class TestQueuePage:
         client.login(username=superuser.username, password=DEFAULT_PASSWORD)
         html = client.get(reverse("admin:index")).content.decode()
         assert f'href="{QUEUE}"' in html
+
+
+def _open_tickets(count=25):
+    for index in range(count):
+        _ticket(email=f"v{index}@example.com", body=f"q{index}")
+
+
+def test_the_first_page_shows_one_page_of_tickets(admin_client):
+    """The queue was one long page; it is now paged (issue #34)."""
+    from apps.support.services import QUEUE_PAGE_SIZE
+
+    _open_tickets()
+    response = admin_client.get(QUEUE)
+
+    assert len(response.context["tickets"]) == QUEUE_PAGE_SIZE
+    assert response.context["total"] == 25
+    assert response.context["page_count"] == 2
+
+
+def test_the_next_page_shows_the_remainder(admin_client):
+    from apps.support.services import QUEUE_PAGE_SIZE
+
+    _open_tickets()
+    response = admin_client.get(QUEUE, {"page": 2})
+
+    assert len(response.context["tickets"]) == 25 - QUEUE_PAGE_SIZE
+    assert response.context["page"] == 2
+
+
+def test_a_page_past_the_end_is_the_last_page(admin_client):
+    _open_tickets()
+    response = admin_client.get(QUEUE, {"page": 99})
+
+    assert response.status_code == 200
+    assert response.context["page"] == 2
+
+
+@pytest.mark.parametrize("junk", ["", "abc", "-3", "0"])
+def test_junk_page_numbers_are_the_first_page(admin_client, junk):
+    _open_tickets()
+    response = admin_client.get(QUEUE, {"page": junk})
+
+    assert response.context["page"] == 1

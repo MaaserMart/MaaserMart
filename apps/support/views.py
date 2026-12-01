@@ -23,7 +23,9 @@ from . import verification
 from .services import (
     CLOSE,
     MAX_BODY_LENGTH,
+    QUEUE_PAGE_SIZE,
     TicketError,
+    count_open_tickets,
     get_tickets,
     resolve_ticket,
     submit_help,
@@ -141,7 +143,7 @@ def _admin_only(request: HttpRequest) -> HttpResponse | None:
 
 
 def ticket_queue(request: HttpRequest) -> HttpResponse:
-    """Every open ticket, with a reply box and a close button on each."""
+    """Open tickets, a page at a time, with a reply box and a close button on each (§7.3)."""
     if (refusal := _admin_only(request)) is not None:
         return refusal
     return _render_queue(request)
@@ -163,13 +165,27 @@ def resolve(request: HttpRequest, ticket_id: int) -> HttpResponse:
     return redirect("support_admin:tickets")
 
 
+def _requested_page(request: HttpRequest) -> int:
+    """The page the admin asked for, never below one (issue #34)."""
+    try:
+        return max(1, int(request.GET.get("page", "1")))
+    except (TypeError, ValueError):
+        return 1
+
+
 def _render_queue(request: HttpRequest, failed=None, status=200) -> HttpResponse:
     failed_id, error, draft = failed or (None, None, "")
+    total = count_open_tickets()
+    page_count = max(1, -(-total // QUEUE_PAGE_SIZE))
+    page = min(_requested_page(request), page_count)
     return render(
         request,
         "support/ticket_queue.html",
         {
-            "tickets": get_tickets(),
+            "tickets": get_tickets((page - 1) * QUEUE_PAGE_SIZE, QUEUE_PAGE_SIZE),
+            "page": page,
+            "page_count": page_count,
+            "total": total,
             "failed_id": failed_id,
             "error": error,
             "draft": draft,

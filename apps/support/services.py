@@ -93,16 +93,31 @@ def _status_rank():
     )
 
 
-def get_tickets() -> list[TicketCard]:
-    """Every ticket not yet closed, unanswered first, oldest first within each."""
-    rows = list(
-        # Ordered by rank rather than by the status word, so the order survives a
-        # new status (§5.3's (status, created) index no longer serves it; the queue
-        # is small, and being wrong quietly is worse than a sort).
+# How many open tickets one page of the queue shows (issue #34). The queue was one
+# long page: a week of reports and the reply boxes under them all rendered at once.
+QUEUE_PAGE_SIZE = 20
+
+
+def count_open_tickets() -> int:
+    """How many tickets are waiting, for the queue's page count."""
+    return Ticket.objects.exclude(status=Ticket.Status.CLOSED).count()
+
+
+def get_tickets(offset: int = 0, limit: int | None = None) -> list[TicketCard]:
+    """Open tickets, unanswered first, oldest first within each, one window of them.
+
+    `limit` bounds the window so the queue can be paged; `None` reads them all, which
+    the tests and any caller that wants the whole list still do.
+    """
+    # Ordered by rank rather than by the status word, so the order survives a new
+    # status (§5.3's (status, created) index no longer serves it; the queue is small,
+    # and being wrong quietly is worse than a sort).
+    window = (
         Ticket.objects.exclude(status=Ticket.Status.CLOSED)
         .annotate(status_rank=_status_rank())
         .order_by("status_rank", "created", "id")
     )
+    rows = list(window[offset : None if limit is None else offset + limit])
     named = charities.get_charity_choices(row.charity_id for row in rows)
     cards = []
     for row in rows:

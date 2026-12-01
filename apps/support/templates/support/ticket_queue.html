@@ -56,5 +56,24 @@
     {% empty %}
       <p>No open tickets.</p>
     {% endfor %}
+
+    {% comment %}Page through the open tickets rather than one long page (issue #34);
+    Prev and Next are enough for a queue somebody works through.{% endcomment %}
+    {% if page_count > 1 %}
+      <nav class="pagination" aria-label="Ticket pages">
+        {% if page > 1 %}
+          <a class="pagination__step" href="?page={{ page|add:"-1" }}" rel="prev">&larr; Prev</a>
+        {% else %}
+          <span class="pagination__step pagination__step--disabled">&larr; Prev</span>
+        {% endif %}
+        <span class="pagination__page pagination__page--current">Page {{ page }} of {{ page_count }}</span>
+        <span class="ticket-queue__total">{{ total }} open</span>
+        {% if page < page_count %}
+          <a class="pagination__step" href="?page={{ page|add:"1" }}" rel="next">Next &rarr;</a>
+        {% else %}
+          <span class="pagination__step pagination__step--disabled">Next &rarr;</span>
+        {% endif %}
+      </nav>
+    {% endif %}
   </section>
 {% endblock %}
