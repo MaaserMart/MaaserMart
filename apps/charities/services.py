@@ -337,16 +337,28 @@ class CharityChoice:
 CHARITY_LOOKUP_LIMIT = 10
 
 
+def _normalise_term(term: str) -> str:
+    """A typed term reduced the way `search.from_query` reduces a URL's term."""
+    return " ".join((term or "").split())
+
+
 def find_charities_by_name(
     term: str, limit: int = CHARITY_LOOKUP_LIMIT
 ) -> tuple[CharityChoice, ...]:
     """Published charities whose name contains `term`, case-insensitively, A to Z.
 
     An empty or blank term matches nothing, so a pick list never dumps the table.
+
+    The term is read through `Search`, the same value object the listing's search
+    bar uses, so the two agree on what a term is: runs of whitespace collapse to
+    one space, a term longer than `MAX_TERM_LENGTH` is not a search, and case never
+    matters (issue #80). Only the name is matched here — a pick list that matched a
+    tagline would offer a charity whose name the reader did not type.
     """
-    term = (term or "").strip()
-    if not term:
+    search = Search(term=_normalise_term(term))
+    if search.is_empty:
         return ()
+    term = search.term
     limit = max(1, min(limit, CHARITY_LOOKUP_LIMIT))
     rows = (
         Charity.objects.filter(is_visible=True, name__icontains=term)
