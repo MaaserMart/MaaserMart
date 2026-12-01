@@ -380,6 +380,17 @@ Rules for this file:
 - Why: A charity_updated event moves the derived "last updated" date (§5.2.21), so it must mean a real change. The admin form must not bypass the services, or changes would skip the event that D-039 relies on.
 - Where in code: `apps/charities/services.py` (`_set_visible`), `apps/charities/admin.py` (`CharityAdmin`), `apps/dashboards/management/commands/seed.py`, `tests/unit/test_charity_services.py`, `tests/integration/test_charity_admin.py`
 
+## D-YOSEF-member-check: The member dashboard and its actions are for the member role
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §6.2.10, §6.2.11, §7.1.3
+- Decision:
+  - `/dashboard/member/` and its actions (hide one history item, clear history, reject a recommendation) need the member role, checked on the server on every request through `accounts.services.is_member`. A logged-in user without it gets 404, the same as the rabbi, owner and admin dashboards (D-YOSEF-dashboard-router). A visitor is still sent to log in.
+  - The check is "holds the member role", not "holds only the member role", so a rabbi, owner or admin who is also a member gets in.
+- Why: Yosef: the member dashboard only checked login, so a rabbi, owner, admin or applicant could open a member's page and its actions.
+- Where in code: `apps/accounts/services.py` (`is_member`), `apps/dashboards/views.py` (`member_required`), `tests/integration/test_member_role_check.py`, `tests/integration/test_member_dashboard.py` (its users now hold the member role)
+
 ## D-YOSEF-dashboard-router: The nav's Dashboard sends each user to their own dashboard
 - Date: 2026-11-25
 - Decided by: CEO (Yosef)
