@@ -12,6 +12,7 @@ Rules for this file:
 ---
 
 ## D-001: Python 3.13, pinned with uv
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -21,6 +22,7 @@ Rules for this file:
 - Where in code: `.python-version`, `pyproject.toml` (`requires-python`), `uv.lock`
 
 ## D-002: Django 5.2 LTS
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -30,6 +32,7 @@ Rules for this file:
 - Where in code: `pyproject.toml` (`django>=5.2,<5.3`), `uv.lock`
 
 ## D-003: Custom user model from day one
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -39,6 +42,7 @@ Rules for this file:
 - Where in code: `apps/accounts/models.py` (`User`), `config/settings/base.py` (`AUTH_USER_MODEL`)
 
 ## D-004: Settings split by environment, secrets from environment variables only
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -48,6 +52,7 @@ Rules for this file:
 - Where in code: `config/settings/base.py`, `local.py`, `test.py`, `prod.py`; `.env.example`; `.gitignore` (`.env`)
 
 ## D-005: Local Postgres for development, AWS RDS only for the deployed site
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -57,6 +62,7 @@ Rules for this file:
 - Where in code: `.env.example` (`DATABASE_URL`), `config/settings/base.py` (`DATABASES`), `README.md`
 
 ## D-006: Apps call each other only through services.py
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -66,6 +72,7 @@ Rules for this file:
 - Where in code: `apps/*/services.py`, `CLAUDE.md`
 
 ## D-007: Only the Platform Lead creates migrations; merged migrations are never edited
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -75,6 +82,7 @@ Rules for this file:
 - Where in code: `apps/*/migrations/`, `CLAUDE.md`
 
 ## D-008: Django admin at /django-admin/
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -84,6 +92,7 @@ Rules for this file:
 - Where in code: `config/urls.py`
 
 ## D-009: URL convention: hyphens, grouped by app
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -93,6 +102,7 @@ Rules for this file:
 - Where in code: `config/urls.py`, `apps/*/urls.py`, `CLAUDE.md`
 
 ## D-010: Server time zone is UTC
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -102,6 +112,7 @@ Rules for this file:
 - Where in code: `config/settings/base.py` (`TIME_ZONE`, `USE_TZ`)
 
 ## D-011: Feature branches off main, merged by PR
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -111,6 +122,7 @@ Rules for this file:
 - Where in code: `CLAUDE.md`, `.github/workflows/`
 
 ## D-012: Commit policy by phase
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -120,6 +132,7 @@ Rules for this file:
 - Where in code: `CLAUDE.md`
 
 ## D-013: CHARITY.description and CHARITY.image are not unique
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -129,6 +142,7 @@ Rules for this file:
 - Where in code: `apps/charities/models.py` (`Charity.description`, `Charity.image`)
 
 ## D-014: EDIT_REQUEST.charity_id is nullable, with a target check
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -138,6 +152,7 @@ Rules for this file:
 - Where in code: `apps/approvals/models.py` (`EditRequest.charity`, constraint `edit_request_target_present`)
 
 ## D-015: EDIT_REQUEST.user_id cascades on delete
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -147,6 +162,7 @@ Rules for this file:
 - Where in code: `apps/approvals/models.py` (`EditRequest.user`)
 
 ## D-016: RABBI_PROFILE belongs to accounts
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -156,6 +172,7 @@ Rules for this file:
 - Where in code: `apps/accounts/models.py` (`RabbiProfile`)
 
 ## D-017: CHARITY.created is required
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -165,6 +182,7 @@ Rules for this file:
 - Where in code: `apps/charities/models.py` (`Charity.created`)
 
 ## D-018: Pending roles live only in approvals
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -174,6 +192,7 @@ Rules for this file:
 - Where in code: `apps/accounts/models.py` (`RoleAssignment`), `apps/approvals/models.py` (`ApprovalRequest.kind`, `ApprovalRequest.status`)
 
 ## D-019: Uniqueness constraints the doc implies
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -183,6 +202,7 @@ Rules for this file:
 - Where in code: `apps/accounts/models.py` and `apps/charities/models.py` (`Meta.constraints`, `Domain.name`)
 
 ## D-020: REVIEW.body is optional, TICKET.body is required
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -192,6 +212,7 @@ Rules for this file:
 - Where in code: `apps/charities/models.py` (`Review.body`), `apps/support/models.py` (`Ticket.body`)
 
 ## D-021: CHARITY.image is a URL/path string
+
 - Date: 2026-11-11
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -201,6 +222,7 @@ Rules for this file:
 - Where in code: `apps/charities/models.py` (`Charity.image`)
 
 ## D-022: Dev tooling may write any app's rows
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -210,6 +232,7 @@ Rules for this file:
 - Where in code: `tests/factories/`, `apps/dashboards/management/commands/seed.py`, `CLAUDE.md`
 
 ## D-023: A charity is visible only with an approved NEW_CHARITY request
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef)
 - Status: Superseded by D-038 on 2026-11-12
@@ -219,6 +242,7 @@ Rules for this file:
 - Where in code: `apps/approvals/models.py` (`ApprovalRequest`, `NewCharityRequest`), `apps/dashboards/management/commands/seed.py`
 
 ## D-024: Seeded charity images use an external placeholder host
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -228,6 +252,7 @@ Rules for this file:
 - Where in code: `apps/dashboards/management/commands/seed.py` (`PLACEHOLDER_IMAGE`)
 
 ## D-025: Bare minimum, as long as changing it later is easy
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -237,6 +262,7 @@ Rules for this file:
 - Where in code: `CLAUDE.md`
 
 ## D-026: Nav URLs for pages D-009 doesn't name
+
 - Date: 2026-11-12
 - Decided by: COO, under the CEO's delegation
 - Status: Active
@@ -246,6 +272,7 @@ Rules for this file:
 - Where in code: `templates/base.html` (nav)
 
 ## D-027: Maaser pages live under /tools/
+
 - Date: 2026-11-12
 - Decided by: COO, under the CEO's delegation
 - Status: Active
@@ -255,6 +282,7 @@ Rules for this file:
 - Where in code: `apps/tools/urls.py` (when the tools pages are built)
 
 ## D-028: / redirects to the charity listing
+
 - Date: 2026-11-12
 - Decided by: COO, under the CEO's delegation
 - Status: Active
@@ -264,6 +292,7 @@ Rules for this file:
 - Where in code: `config/urls.py`, `templates/home.html`
 
 ## D-029: HTMX and Alpine are served from static/
+
 - Date: 2026-11-12
 - Decided by: COO, under the CEO's delegation
 - Status: Active
@@ -273,6 +302,7 @@ Rules for this file:
 - Where in code: `static/vendor/`, `templates/base.html`
 
 ## D-030: The seed command only runs on an empty database
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -282,6 +312,7 @@ Rules for this file:
 - Where in code: `apps/dashboards/management/commands/seed.py` (`Command.handle`), `tests/integration/test_seed.py`, `README.md`
 
 ## D-031: If you see something, say something
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -291,6 +322,7 @@ Rules for this file:
 - Where in code: `CLAUDE.md`
 
 ## D-032: Constraints stricter than the data dictionary
+
 - Date: 2026-11-12
 - Decided by: Platform Lead (schema and platform owner); open to CEO override by a later entry
 - Status: Active
@@ -300,6 +332,7 @@ Rules for this file:
 - Where in code: `apps/accounts/models.py` (`User.Meta.constraints`), `apps/charities/models.py` (`Location.Meta.constraints`), `apps/approvals/models.py` (`EditRequest.target_type`)
 
 ## D-033: Nav hides Sign up when logged in
+
 - Date: 2026-11-12
 - Decided by: Platform Lead (schema and platform owner); open to CEO override by a later entry
 - Status: Active
@@ -309,6 +342,7 @@ Rules for this file:
 - Where in code: `templates/base.html`
 
 ## D-034: Cross-app foreign keys are schema-only and allowed in any direction
+
 - Date: 2026-11-12
 - Decided by: Platform Lead (schema and platform owner); open to CEO override by a later entry
 - Status: Active
@@ -318,6 +352,7 @@ Rules for this file:
 - Where in code: `apps/*/models.py` (every cross-app `ForeignKey`), `CLAUDE.md`
 
 ## D-035: Friendly error pages and the network retry indicator arrive in Phase 1
+
 - Date: 2026-11-12
 - Decided by: Platform Lead (schema and platform owner); open to CEO override by a later entry
 - Status: Active
@@ -327,6 +362,7 @@ Rules for this file:
 - Where in code: `templates/` (403.html, 404.html, 500.html in Phase 1)
 
 ## D-036: One LINK per kind per charity, built to relax later
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef)
 - Status: Superseded by D-040 on 2026-11-12
@@ -336,6 +372,7 @@ Rules for this file:
 - Where in code: `apps/charities/models.py` (`Link.Meta.constraints`, `link_charity_kind_uniq`), `tests/unit/test_models.py`
 
 ## D-037: The nav stays pinned to the top while scrolling
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -345,6 +382,7 @@ Rules for this file:
 - Where in code: `templates/base.html` (`nav` style), `tests/integration/test_base_template.py`
 
 ## D-038: Charity visibility is an on/off switch owned by charities
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -354,6 +392,7 @@ Rules for this file:
 - Where in code: `apps/charities/models.py` (`Charity.is_visible`), `apps/charities/services.py` (`publish_charity`, `hide_charity`), `apps/dashboards/management/commands/seed.py`, `tests/unit/test_charity_services.py`
 
 ## D-039: Visibility changes are recorded as charity_updated events, without details
+
 - Date: 2026-11-12
 - Decided by: Platform Lead (schema and platform owner); open to CEO override by a later entry
 - Status: Active
@@ -363,6 +402,7 @@ Rules for this file:
 - Where in code: `apps/charities/services.py` (`_set_visible`), `apps/events/services.py` (`record_event`), `tests/unit/test_charity_services.py`
 
 ## D-040: One LINK per kind per charity; relaxing it also needs EDIT_REQUEST to name the link
+
 - Date: 2026-11-12
 - Decided by: CEO (Yosef); correction by Platform Lead
 - Status: Active
@@ -372,6 +412,7 @@ Rules for this file:
 - Where in code: `apps/charities/models.py` (`Link.Meta.constraints`), `apps/approvals/models.py` (`EditRequest.field`), `tests/unit/test_models.py`
 
 ## D-041: Publishing or hiding a charity already in that state does nothing
+
 - Date: 2026-11-12
 - Decided by: Platform Lead (schema and platform owner); open to CEO override by a later entry
 - Status: Active
@@ -381,6 +422,7 @@ Rules for this file:
 - Where in code: `apps/charities/services.py` (`_set_visible`), `apps/charities/admin.py` (`CharityAdmin`), `apps/dashboards/management/commands/seed.py`, `tests/unit/test_charity_services.py`, `tests/integration/test_charity_admin.py`
 
 ## D-YOSEF-stacked-roles: Every account is a member, and rabbi, charity owner and admin stack on top
+
 - Date: 2026-11-29
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -396,6 +438,7 @@ Rules for this file:
 - Where in code: `apps/accounts/signup.py`, `apps/accounts/login.py` (`dashboard_for`, `regular_dashboard_for`), `apps/accounts/services.py` (`role_tabs`, `applicable_roles`, `regular_dashboard_for`), `apps/accounts/views.py` (`_cannot_apply`, `apply_view`, `pending_view`), `apps/accounts/urls.py`, `apps/accounts/context_processors.py`, `apps/accounts/management/commands/give_member_role.py`, `apps/approvals/services.py` (`decide_request`), `apps/dashboards/views.py` (`dashboard_view`), `config/settings/base.py`, `templates/base.html`, `templates/accounts/choose_application.html`, `apps/dashboards/templates/dashboards/dashboard.html`, `apps/dashboards/management/commands/seed.py` (every seeded account is a member), `tests/integration/test_stacked_roles.py`, `tests/integration/test_seed.py`
 
 ## D-YOSEF-member-check: The member dashboard and its actions are for the member role
+
 - Date: 2026-11-29
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -407,6 +450,7 @@ Rules for this file:
 - Where in code: `apps/accounts/services.py` (`is_member`), `apps/dashboards/views.py` (`member_required`), `tests/integration/test_member_role_check.py`, `tests/integration/test_member_dashboard.py` (its users now hold the member role)
 
 ## D-YOSEF-dashboard-router: The nav's Dashboard sends each user to their own dashboard
+
 - Date: 2026-11-25
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -420,6 +464,7 @@ Rules for this file:
 - Where in code: `apps/accounts/login.py` (`dashboard_for`), `apps/accounts/services.py` (`dashboard_for`, `is_charity_owner`, `owned_charity_ids`), `apps/dashboards/views.py` (`dashboard_view`, `owner_dashboard_view`), `apps/dashboards/urls.py`, `templates/dashboards/owner.html`, `tests/integration/test_dashboard_router.py`
 
 ## D-YOSEF-owner-signup: A charity owner signs up, claims a charity already listed, and waits for an admin
+
 - Date: 2026-11-25
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -438,6 +483,7 @@ Rules for this file:
 - Where in code: `apps/approvals/services.py` (`submit_owner_claim`, `decide_request`, `get_requests`, `role_words`), `apps/accounts/services.py` (`add_charity_owner`), `apps/accounts/views.py` (`owner_signup_view`, `owner_application_view`, `pending_view`), `apps/accounts/urls.py`, `templates/accounts/owner_signup.html`, `templates/accounts/owner_application.html`, `templates/accounts/_owner_charity_results.html`, `templates/accounts/choose_application.html`, `tests/integration/test_owner_signup.py`
 
 ## D-YOSEF-rabbi-signup: A rabbi signs up, applies, and gets the rabbi role when an admin approves
+
 - Date: 2026-11-22
 - Decided by: CEO (Yosef), on Shaul's proposal
 - Status: Active
@@ -455,6 +501,7 @@ Rules for this file:
 
 ## D-042: The listing shows every charity until something can publish one
 
+
 - Date: 2026-11-12
 - Decided by: builder, pending CEO/COO confirmation
 - Status: Active
@@ -462,7 +509,11 @@ Rules for this file:
 - Decision: `charities.repositories.DjangoCharityRepository` takes `published_only`, default `False`, so the listing reads all charities. It flips to `True` when the admin approval queue lands, since that queue is what calls `publish_charity` (D-038). The option is a constructor argument, not a setting or a class attribute, so the behaviour is explicit at the call site and testable in both directions.
 - Why: D-038 makes `is_visible` the visibility switch and gives every charity `False` by default. Nothing calls `publish_charity` yet, because the admin approval queue is not built. Reading `is_visible` literally would render an empty listing and make the tracer bullet unverifiable. This is a deliberate, temporary departure from D-038 and it is undone by one argument when the queue exists.
 - Where in code: `apps/charities/repositories.py` (`published_only`), `apps/charities/views.py` (`listing`)
+
+---
+
 ## D-YOSEF-accounts-login: Accounts: one signup, roles requested after, and how login is protected
+
 - Date: 2026-11-14
 - Decided by: CEO (Yosef)
 - Status: Active, except the admin point: superseded by D-YOSEF-admin-superuser on 2026-11-15
@@ -481,6 +532,7 @@ Rules for this file:
 - Where in code: `docs/DECISIONS.md` (this entry); later `apps/accounts/` (backend, services, views, urls), `config/settings/base.py`, `config/urls.py`
 
 ## D-YOSEF-sql-params: Queries take user input only as parameters
+
 - Date: 2026-11-14
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -490,6 +542,7 @@ Rules for this file:
 - Where in code: `pyproject.toml` (`[tool.ruff.lint] select`), `tests/unit/test_auth_backend.py` (injection-shaped usernames are refused)
 
 ## D-YOSEF-shared-cache: Django's cache lives in PostgreSQL
+
 - Date: 2026-11-15
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -499,6 +552,7 @@ Rules for this file:
 - Where in code: `config/settings/base.py` (`CACHES`), `README.md` (setup steps), `tests/unit/test_cache.py`
 
 ## D-YOSEF-admin-superuser: A MaaserMart admin is a superuser
+
 - Date: 2026-11-15
 - Decided by: CEO (Yosef)
 - Status: Active. Replaces the "Admin means `User.is_staff`" point of D-YOSEF-accounts-login.
@@ -506,7 +560,11 @@ Rules for this file:
 - Decision: `User.is_admin` is `is_superuser`, Django's highest level: every permission, everywhere. The founders (Yosef, Shaul, Benjamin) are superusers. `is_staff` alone only lets someone into `/django-admin/`, limited to the permissions they are given, and does not make them a MaaserMart admin. So a helper, such as a technical supporter, can be given `is_staff` to fix data without seeing the approval queue or the admin dashboard.
 - Why: Asked during review of PR #12. With `is_staff`, giving anyone access to `/django-admin/` would also have made them a full admin in the app.
 - Where in code: `apps/accounts/models.py` (`User.is_admin`), `tests/unit/test_find_role.py`
+
+---
+
 ## D-YOSEF-username-letters: Usernames may use any alphabet, and lookalikes are allowed
+
 - Date: 2026-11-29
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -516,6 +574,7 @@ Rules for this file:
 - Where in code: `apps/accounts/signup.py` (`SignupForm.username`), `tests/integration/test_signup.py`
 
 ## D-YOSEF-member-signup: Member signup checks everything first, then confirms the email with a typed 6-digit code
+
 - Date: 2026-11-15
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -529,22 +588,13 @@ Rules for this file:
 - Why: A typed code keeps the user on one tab and matches §6.2.2. Checking first means a refused signup costs no email and no password hash. The limits stop guessing codes and stop anyone using signup to flood an inbox. These emails are account (transactional) emails, so no separate email consent is asked; marketing email would need its own opt-in.
 - Where in code: `apps/accounts/signup.py`, `apps/accounts/services.py` (`submit_member_signup`, `enqueue_signup_code`), `apps/accounts/tasks.py`, `apps/accounts/views.py`, `templates/accounts/signup*.html`, `tests/integration/test_signup.py`
 
-## D-042: The listing shows every charity until something can publish one
+## D-081: AWS environment: RDS, SQS and SES in us-east-2
 
-- Date: 2026-11-12
-- Decided by: builder, pending CEO/COO confirmation
-- Status: Active
-- Design doc ref: §6.2.3
-- Decision: `charities.repositories.DjangoCharityRepository` takes `published_only`, default `False`, so the listing reads all charities. It flips to `True` when the admin approval queue lands, since that queue is what calls `publish_charity` (D-038). The option is a constructor argument, not a setting or a class attribute, so the behaviour is explicit at the call site and testable in both directions.
-- Why: D-038 makes `is_visible` the visibility switch and gives every charity `False` by default. Nothing calls `publish_charity` yet, because the admin approval queue is not built. Reading `is_visible` literally would render an empty listing and make the tracer bullet unverifiable. This is a deliberate, temporary departure from D-038 and it is undone by one argument when the queue exists.
-- Where in code: `apps/charities/repositories.py` (`published_only`), `apps/charities/views.py` (`listing`)
-
----
-
-## D-044: AWS environment: RDS, SQS and SES in us-east-2
 - Date: 2026-11-13
 - Decided by: Benjamin (AWS environment owner); open to CEO override by a later entry
 - Status: Active
+- Renumbered: was D-044 until 2026-12-01, when the December review (#90) found
+  that ID naming both this decision and the listing's rating in the same file.
 - Design doc ref: §4.9, §4.12, §4.14, §4.16
 - Decision: All AWS resources live in us-east-2 (Ohio), the region AWS assigned to the account at sign-up, which it does not let us change. The code's us-east-1 defaults are overridden through `.env`.
   - RDS: instance `maasermart-db`, PostgreSQL 16 (matching dev and CI, D-005), db.t4g.micro, 20 GB gp3, encrypted, 1-day automated backups, deletion protection on. Database `maasermart`, master user `maasermart_admin`. It is publicly accessible, but security group `maasermart-db-sg` admits port 5432 only from listed IPs, one /32 per person. RDS requires SSL (`rds.force_ssl`), which psycopg uses by default. `migrate` was applied at the migrations on `main` as of f07f9e0. Never run `seed` against it.
@@ -558,6 +608,7 @@ Rules for this file:
 
 ## D-043: Seeded charity images use the artwork already in the repo
 
+
 - Date: 2026-11-13
 - Decided by: CEO (Yosef), asked for directly
 - Status: Active (supersedes D-024)
@@ -570,6 +621,7 @@ Rules for this file:
 
 ## D-044: The listing shows each charity's average rating and review count
 
+
 - Date: 2026-11-13
 - Decided by: CEO (Yosef), asked for directly
 - Status: Active
@@ -579,6 +631,7 @@ Rules for this file:
 - Where in code: `apps/charities/contracts.py` (`ReviewSummary`), `apps/charities/repositories.py` (`DjangoCharityRepository.page`, `_to_card`), `apps/charities/templates/charities/listing.html`, `static/css/site.css`, `tests/unit/test_repositories.py`, `tests/unit/test_template_contract.py`
 
 ## D-045: The charity listing filters by six groups, with the shape the doc gives them
+
 
 - Date: 2026-11-13
 - Decided by: CEO (Yosef), asked for directly; built by the filter branch
@@ -601,6 +654,7 @@ Rules for this file:
 
 ## D-046: Filter audit corrections: the rabbi parameter is singular, an out-of-range rating filters nothing, and a chosen zero still shows
 
+
 - Date: 2026-11-13
 - Decided by: CEO (Yosef) and Platform Lead, on the filter-branch audit
 - Status: Active
@@ -619,6 +673,7 @@ Rules for this file:
 
 ## D-047: The filter sidebar scrolls as a whole, so its last groups stay reachable
 
+
 - Date: 2026-11-14
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -630,6 +685,7 @@ Rules for this file:
 ---
 
 ## D-048: Sort offers §6.2.5's seven orders, with `sort` and `direction` in the URL
+
 
 - Date: 2026-11-14
 - Decided by: builder, pending CEO/COO confirmation
@@ -655,6 +711,7 @@ Rules for this file:
 
 ## D-049: Seeded charities get distinct names
 
+
 - Date: 2026-11-15
 - Decided by: CEO (Yosef), on the sort-branch audit
 - Status: Active
@@ -666,6 +723,7 @@ Rules for this file:
 ---
 
 ## D-050: Trending counts each event once: 3 for this week, 2 for days 8–30
+
 
 - Date: 2026-11-15
 - Decided by: CEO (Yosef), on the sort-branch audit
@@ -679,6 +737,7 @@ Rules for this file:
 
 ## D-051: Every card shows the activity values the activity orders sort by
 
+
 - Date: 2026-11-15
 - Decided by: CEO (Yosef), on the sort-branch audit
 - Status: Active
@@ -691,6 +750,7 @@ Rules for this file:
 
 ## D-052: Every save of a charity goes through a service and records `charity_updated`
 
+
 - Date: 2026-11-15
 - Decided by: CEO (Yosef), on the sort-branch audit
 - Status: Active (resolves the open question of 2026-11-14; extends D-039)
@@ -700,54 +760,8 @@ Rules for this file:
 - Known gap: a change to a charity's domains or locations through the admin form's multi-selects still saves without an event, because those rows are written by the through tables after `save_model`. The edit-request flow (§5.2.8) is field-based, so no product path does this today; it is filed as a task for the edit-flow work, together with whether `update_charity` should accept membership changes.
 - Where in code: `apps/charities/services.py` (`EDITABLE_FIELDS`, `update_charity`, `_set_visible`), `apps/charities/admin.py` (`CharityAdmin.save_model`), `tests/unit/test_charity_services.py`, `tests/integration/test_charity_admin.py`
 
-## D-YOSEF-accounts-login: Accounts: one signup, roles requested after, and how login is protected
-- Date: 2026-11-14
-- Decided by: CEO (Yosef)
-- Status: Active, except the admin point: superseded by D-YOSEF-admin-superuser on 2026-11-15
-- Design doc ref: §6.2.1, §6.2.2, §7.1.1, §8.3, §8.4
-- Decision:
-  - Sign-in is username and password through Django's built-in auth. Google sign-in may be added later alongside it.
-  - There is one signup for everyone, at `/accounts/signup/`. It creates the user and the `member` role, so every account is a member. There is no "pick a role" page and no guest version of the rabbi or owner forms.
-  - A logged-in user asks for an extra role at `/accounts/rabbi-signup/` or `/accounts/owner-signup/`. Both require login, take no user id in the URL (the user comes from the session), and end pending until an admin approves.
-  - The other accounts URLs are `/accounts/login/`, `/accounts/logout/`, `/accounts/pending/` and `/accounts/choose-dashboard/`. These are flat, hyphenated names under the D-009 prefix.
-  - "Admin" means `User.is_staff`, read through a `User.is_admin` property. It is not a role row and not a new column.
-  - Login looks usernames up with `LOWER(username)`, which uses the `user_username_ci_uniq` index (D-032). Django's `iexact` compiles to `UPPER(...)` on PostgreSQL and scans the whole table.
-  - Five failed logins for a username lock that username for one hour. Until then the message is only "wrong username or password". During the lock even the right password is refused.
-  - Login is rate limited per client IP with a token bucket: 20 tokens, one added every 3 seconds. Over the limit the request gets 429 before any password check. The client IP comes from `X-Forwarded-For` only when the request arrives through Caddy.
-  - Every page or service that takes an object id checks that the current user may access that object, with a test showing another user is refused. Access is checked in code, not with PostgreSQL row-level security.
-- Why: One signup keeps the email check in a single place and drops the guest/logged-in duplicates of each form. Roles added later go through the same pending approval as the doc describes. Password hashing is deliberately slow (about 0.07 s per try in local testing), so refusing over-limit requests before the check protects the server. The lockout protects each account from guessing.
-- Where in code: `docs/DECISIONS.md` (this entry); later `apps/accounts/` (backend, services, views, urls), `config/settings/base.py`, `config/urls.py`
-
-## D-YOSEF-sql-params: Queries take user input only as parameters
-- Date: 2026-11-14
-- Decided by: CEO (Yosef)
-- Status: Active
-- Design doc ref: not in design doc
-- Decision: Database queries go through the Django ORM, which sends user input to PostgreSQL as separate parameters, never pasted into the SQL text. If raw SQL is ever needed, it uses `cursor.execute(sql, params)` or `QuerySet.raw(sql, params)` with placeholders (`%s`), never f-strings, `+` or `%` formatting. `QuerySet.extra()` and `RawSQL` are not used. Ruff enforces this with rules S608, S610 and S611; as of 2026-11-14 no app code uses raw SQL.
-- Why: A query built from text the user typed can be turned into a different query (SQL injection), e.g. a username of `' OR 1=1 --`. Parameters make the input data, never code.
-- Where in code: `pyproject.toml` (`[tool.ruff.lint] select`), `tests/unit/test_auth_backend.py` (injection-shaped usernames are refused)
-
-## D-YOSEF-shared-cache: Django's cache lives in PostgreSQL
-- Date: 2026-11-15
-- Decided by: CEO (Yosef)
-- Status: Active
-- Design doc ref: §6.2.1.8 (lockout); not otherwise in design doc
-- Decision: The caches are `DatabaseCache`: `default` in the table `django_cache` (rate-limit buckets), and `login` in `login_cache` (login failures and locks). A DatabaseCache over its MAX_ENTRIES deletes its alphabetically lowest keys whether or not they have expired, so locks get their own table, where a flood of other keys can't delete them. Both tables are made by one `manage.py createcachetable`, not by a migration, so every database (local, CI, production) needs that command run once after `migrate`. Django's test runner runs it on the test database automatically.
-- Why: The login lockout and rate limit (D-YOSEF-accounts-login) keep counters in the cache. Django's default per-process memory cache would give each Gunicorn worker its own counters and lose them on restart, multiplying the allowed tries. PostgreSQL is already in the stack; Redis would add a service. Switching later is one settings change.
-- Where in code: `config/settings/base.py` (`CACHES`), `README.md` (setup steps), `tests/unit/test_cache.py`
-
-## D-YOSEF-admin-superuser: A MaaserMart admin is a superuser
-- Date: 2026-11-15
-- Decided by: CEO (Yosef)
-- Status: Active. Replaces the "Admin means `User.is_staff`" point of D-YOSEF-accounts-login.
-- Design doc ref: §5.2.2, §6.2.1
-- Decision: `User.is_admin` is `is_superuser`, Django's highest level: every permission, everywhere. The founders (Yosef, Shaul, Benjamin) are superusers. `is_staff` alone only lets someone into `/django-admin/`, limited to the permissions they are given, and does not make them a MaaserMart admin. So a helper, such as a technical supporter, can be given `is_staff` to fix data without seeing the approval queue or the admin dashboard.
-- Why: Asked during review of PR #12. With `is_staff`, giving anyone access to `/django-admin/` would also have made them a full admin in the app.
-- Where in code: `apps/accounts/models.py` (`User.is_admin`), `tests/unit/test_find_role.py`
-
----
-
 ## D-053: A changed sort dropdown applies at once, and Enter takes the same path
+
 
 - Date: 2026-11-15
 - Decided by: CEO (Yosef), on the sort-branch audit
@@ -760,6 +774,7 @@ Rules for this file:
 ---
 
 ## D-054: The listing search: a `q` term with two advanced options, over name and tagline
+
 
 - Date: 2026-11-17
 - Decided by: builder, pending CEO/COO confirmation
@@ -780,6 +795,7 @@ Rules for this file:
 
 ## D-055: Schema audit corrections (review uniqueness, listing indexes, ledger rules, batch index)
 
+
 - Date: 2026-11-17
 - Decided by: Platform Lead (schema and platform owner), applying `docs/AUDIT-2026-11-17.md` (D1–D4, D6)
 - Status: Active
@@ -793,6 +809,7 @@ Rules for this file:
 - Where in code: `apps/charities/models.py` (`Review.Meta.constraints`, `Charity.Meta.indexes`), `apps/approvals/models.py` (`ApprovalRequest.Meta.indexes`), `apps/tools/models.py` (`Transaction.amount`, `Transaction.date`), `apps/dashboards/management/commands/seed.py` (`BATCH_SIZE`), migrations `charities/0002_*`, `approvals/0002_*`, `tools/0002_*`, `tests/unit/test_models.py`
 
 ## D-056: Charity writes: cleared fields are NULL, and an image is only what the card can render
+
 
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (B2, B7, B8, D5, B4, B5, B6, B9)
@@ -810,6 +827,7 @@ Rules for this file:
 
 ## D-057: The charity page is `/charity/<id>/`; it writes the events popularity reads; hidden history counts for nothing
 
+
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (M3, M4, M9, DOC3, A1)
 - Status: Active
@@ -823,6 +841,7 @@ Rules for this file:
 
 ## D-058: The Haskamos group is fed by `accounts.services.search_rabbis`
 
+
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (M6)
 - Status: Active (resolves the open question of 2026-11-13; completes D-045's sub-decision)
@@ -832,6 +851,7 @@ Rules for this file:
 - Where in code: `apps/accounts/services.py` (`search_rabbis`, `RabbiIdentity`), `apps/charities/repositories.py` (`DjangoFilterOptionsRepository.rabbis`), `apps/charities/filters.py` (`EMPTY_NOTES`), `tests/unit/test_charity_page.py` (`RabbiOptionsTest`)
 
 ## D-059: The listing only publishes once; the detail page hides what the flag hides
+
 
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (M5, Q2)
@@ -843,6 +863,7 @@ Rules for this file:
 
 ## D-060: The nav advertises only shipped pages; error pages are first-class templates
 
+
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (B1, S4, M8, A1, A3, SEC2)
 - Status: Active
@@ -852,6 +873,7 @@ Rules for this file:
 - Where in code: `templates/base.html`, `apps/support/context_processors.py`, `templates/{403,404,500}.html`, `tests/integration/test_base_template.py`
 
 ## D-061: Performance budget for the listing: cached option lists, deferred HTMX, manifest assets, first/last pagination
+
 
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (P1, P2, P3, P5, B3)
@@ -863,6 +885,7 @@ Rules for this file:
 
 ## D-062: Production ships a CSP and HSTS preload; the seed admin password is never public
 
+
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (SEC1, SEC4)*
 - Status: Active
@@ -872,6 +895,7 @@ Rules for this file:
 - Where in code: `apps/support/middleware.py`, `config/settings/prod.py`, `apps/dashboards/management/commands/seed.py`, `config/settings/base.py` (`ADMIN_SEED_PASSWORD`)
 
 ## D-063: django-auditlog leaves the app until a model actually registers
+
 
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (S9), resolving the open question of 2026-11-11
@@ -883,6 +907,7 @@ Rules for this file:
 
 ## D-064: Small cleanliness items from the audit: loggers, protocols, one brand colour, honest factory defaults
 
+
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (S2, S3, S5, S6, S8, A2, A4, M6)
 - Status: Active
@@ -891,6 +916,7 @@ Rules for this file:
 - Where in code: `apps/charities/{services,repositories}.py`, `apps/events/services.py`, `apps/dashboards/management/commands/seed.py`, `static/css/site.css`, `tests/factories/charities.py`
 
 ## D-065: `django-admin/`'s login is accepted without a lockout, for now
+
 
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (SEC3)
@@ -902,6 +928,7 @@ Rules for this file:
 
 ## D-066: Tests measure coverage on every run; three CSS tests read the stylesheet through a parser
 
+
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (T1, T2, T3)
 - Status: Active
@@ -911,6 +938,7 @@ Rules for this file:
 
 ## D-067: The listing's three state modules stay separate until a fourth state exists
 
+
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (S1, S7, Q4)
 - Status: Superseded by D-068 on 2026-11-17 (the trigger fired: it was the last open audit finding and the per-form test now covers the risk this entry was waiting on)
@@ -919,6 +947,7 @@ Rules for this file:
 - Where in code: `apps/charities/{filters,sorting,search,services}.py`
 
 ## D-068: The listing's URL state is one value, `PageState` (supersedes D-067)
+
 
 - Date: 2026-11-17
 - Decided by: Platform Lead, on comtai#39, applying `docs/AUDIT-2026-11-17.md` (S1, S7)
@@ -930,6 +959,7 @@ Rules for this file:
 
 ## D-069: Search stays case-insensitive and accent-sensitive
 
+
 - Date: 2026-11-17
 - Decided by: CEO (Yosef), answering the audit's Q4 on task #42
 - Status: Active (closes the audit's Q4; supersedes nothing)
@@ -939,6 +969,7 @@ Rules for this file:
 - Where in code: `apps/charities/search.py` (`lookup`, `pattern` — unchanged), `apps/charities/repositories.py` (`_search_condition` — unchanged), `tests/unit/test_search_repository.py` (`test_the_name_is_matched_case_insensitively`, `test_whole_words_is_case_insensitive_too`)
 
 ## D-070: The app checks and starts its RDS instance through the AWS API, and never waits for it inside a request
+
 
 - Date: 2026-11-22
 - Decided by: CEO (Yosef)
@@ -959,6 +990,7 @@ Rules for this file:
 
 ## D-071: The dev seed uses real charities and never fabricates reviews or haskamas
 
+
 - Date: 2026-11-22
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -968,6 +1000,7 @@ Rules for this file:
 - Where in code: `apps/dashboards/management/commands/seed.py` (`REAL_CHARITIES`, `SeedCharity`, `seed()`), `tests/integration/test_seed.py`
 
 ## D-072: Help and report tickets: a guest verifies their email in support, and the report form looks charities up through charities' services
+
 
 - Date: 2026-11-23
 - Decided by: Platform Lead (Shaul)
@@ -983,6 +1016,7 @@ Rules for this file:
 - Where in code: `apps/support/verification.py`, `apps/support/tasks.py`, `apps/support/services.py`, `apps/support/views.py`, `apps/support/urls.py`, `apps/support/templates/support/`, `apps/support/migrations/0002_ticket_email_response.py`, `apps/charities/services.py` (`CharityChoice`, `find_charities_by_name`, `get_charity_choice`), `apps/charities/templates/charities/detail.html`, `config/urls.py`, `tests/unit/test_support_tickets.py`, `tests/unit/test_prod_settings.py` (Celery now discovers a task)
 
 ## D-073: The admin ticket queue, and a ticket always keeps the address its reply goes to
+
 
 - Date: 2026-11-23
 - Decided by: Platform Lead (Shaul)
@@ -1002,6 +1036,7 @@ Rules for this file:
 
 ## D-074: Maaser tools: signing in is the member check, entries are added and removed, and an overpayment is shown but never carried forward
 
+
 - Date: 2026-11-23
 - Decided by: Platform Lead (Shaul)
 - Status: Active
@@ -1017,6 +1052,7 @@ Rules for this file:
 
 ## D-075: The chatbot reaches its model through a swappable provider, and looks things up through read-only tool calls
 
+
 - Date: 2026-11-23
 - Decided by: Platform Lead (Shaul)
 - Status: Active
@@ -1031,6 +1067,7 @@ Rules for this file:
 - Why: The Platform Lead asked for a model-agnostic chatbot with OpenAI and DeepSeek implementations, where the model decides what to fetch from the database. Tool calling lets the model fetch only what a question needs, instead of every charity being packed into each prompt, and keeps the app boundaries of D-006, since each lookup is a service call.
 
 ## D-076: The chatbot panel: a corner panel that polls, jobs kept in the cache, and read-only lookups into charities and tools
+
 
 - Date: 2026-11-23
 - Decided by: Platform Lead (Shaul)
@@ -1052,6 +1089,7 @@ Rules for this file:
 
 ## D-YOSEF-rabbi-haskama: A rabbi writes haskamos from his dashboard; the charity page links to the same box
 
+
 - Date: 2026-11-23
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -1065,6 +1103,7 @@ Rules for this file:
 - Where in code: `apps/dashboards/views.py` (`rabbi_dashboard_view`, `rabbi_haskama_view`), `apps/dashboards/forms.py`, `apps/dashboards/urls.py`, `apps/charities/services.py` (`get_haskama`, `save_haskama`, `list_own_haskamas`, `search_charities`, `get_charity_name`), `apps/charities/views.py` (`_haskama_action`), `apps/accounts/services.py` (`is_rabbi`), `templates/dashboards/`, `tests/integration/test_rabbi_haskama.py`
 
 ## D-YOSEF-railway: The repo can also deploy to Railway as one container
+
 
 - Date: 2026-11-23
 - Decided by: CEO (Yosef)
@@ -1081,6 +1120,7 @@ Rules for this file:
 
 ## D-YOSEF-csp-widgets: The password eye and code boxes are plain script, not Alpine
 
+
 - Date: 2026-11-23
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -1090,25 +1130,6 @@ Rules for this file:
 - Where in code: `static/js/auth.js`, `templates/accounts/_password_input.html`, `templates/accounts/signup_verify.html`, `templates/base.html`, `static/css/site.css`
 ## D-YOSEF-new-charity-email: A visitor who requests a new charity gives an email for the decision
 
-- Date: 2026-11-29
-- Decided by: CEO (Yosef)
-- Status: Active
-- Design doc ref: §5.2.6, §6.2.14
-- Decision: NEW_CHARITY_REQUEST gains `contact_email`, `EmailField(max_length=254)`, nullable. Anyone can request a new charity, a visitor who is not logged in included (§6.2.14 "Anyone can request"). A visitor must type an email address, and the approve or reject email goes there. A logged-in request leaves it NULL and the email goes to the account's address. The "visitor must give one" rule lives in the form and service, not the database: who submitted is on APPROVAL_REQUEST (`submitted_by`), another table, so a check constraint cannot see it.
-- Why: APPROVAL_REQUEST.submitted_by is already nullable, so a visitor's request could be stored, but it had no address to send the decision to.
-- Where in code: `apps/approvals/models.py` (`NewCharityRequest.contact_email`), `apps/approvals/migrations/0003_newcharityrequest_contact_email.py`
-
-## D-YOSEF-new-charity-email: A visitor who requests a new charity gives an email for the decision
-
-- Date: 2026-11-29
-- Decided by: CEO (Yosef)
-- Status: Active
-- Design doc ref: §5.2.6, §6.2.14
-- Decision: NEW_CHARITY_REQUEST gains `contact_email`, `EmailField(max_length=254)`, nullable. Anyone can request a new charity, a visitor who is not logged in included (§6.2.14 "Anyone can request"). A visitor must type an email address, and the approve or reject email goes there. A logged-in request leaves it NULL and the email goes to the account's address. The "visitor must give one" rule lives in the form and service, not the database: who submitted is on APPROVAL_REQUEST (`submitted_by`), another table, so a check constraint cannot see it.
-- Why: APPROVAL_REQUEST.submitted_by is already nullable, so a visitor's request could be stored, but it had no address to send the decision to.
-- Where in code: `apps/approvals/models.py` (`NewCharityRequest.contact_email`), `apps/approvals/migrations/0003_newcharityrequest_contact_email.py`
-
-## D-YOSEF-new-charity-email: A visitor who requests a new charity gives an email for the decision
 
 - Date: 2026-11-29
 - Decided by: CEO (Yosef)
@@ -1134,6 +1155,7 @@ Rules for this file:
 
 ## D-077: Member dashboard, history, recommendations and reviews
 
+
 - Date: 2026-11-24
 - Decided by: builder, applying the requested member features; threshold values pending product tuning
 - Status: Active
@@ -1144,6 +1166,7 @@ Rules for this file:
 
 ## D-078: `/dashboard/` is the router; the member dashboard is `/dashboard/member/`
 
+
 - Date: 2026-11-29
 - Decided by: Platform Lead (Shaul), applying the customer's documents and D-YOSEF-dashboard-router
 - Status: Active. Amends D-077, which put the member's history and recommendations at `/dashboard/`.
@@ -1153,6 +1176,7 @@ Rules for this file:
 - Where in code: `apps/dashboards/urls.py`, `apps/dashboards/views.py`, `apps/accounts/login.py` (`DASHBOARD_URL_NAMES`), `templates/dashboards/`, `tests/unit/test_login_redirect.py`, `tests/integration/test_dashboard_router.py`, `tests/integration/test_member_dashboard.py`
 
 ## D-079: Verification codes and visitor addresses are shared from `common`, outside the apps
+
 - Date: 2026-11-26
 - Decided by: Platform Lead (Shaul)
 - Status: Active
@@ -1166,6 +1190,7 @@ Rules for this file:
 - Why: Signup and support are forbidden to import each other, so leaving the shared primitive in either app would break §6.1. Both flows use the same code and email, and both had independently grown the same pattern, with support keeping the weaker version of the try count.
 - Where in code: `common/`, `apps/accounts/signup.py`, `apps/accounts/tasks.py`, `apps/accounts/views.py`, `apps/accounts/ratelimit.py`, `apps/support/verification.py`, `apps/support/tasks.py`, `apps/support/views.py`, `templates/accounts/signup_verify.html`, `tests/unit/test_support_tickets.py`, `tests/unit/test_verification_helper.py`
 ## D-YOSEF-published-only: The listing, search and charity page show only approved charities
+
 - Date: 2026-11-29
 - Decided by: CEO (Yosef)
 - Status: Active. Carries out D-042's planned flip.
@@ -1175,6 +1200,7 @@ Rules for this file:
 - Where in code: `apps/charities/views.py`, `apps/charities/services.py`, `tests/factories/charities.py`, `apps/dashboards/management/commands/seed.py`
 
 ## D-YOSEF-charity-addition: Anyone asks for a new charity; an admin approves it; an owner may ask to own it in the same go
+
 - Date: 2026-11-29
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -1191,6 +1217,7 @@ Rules for this file:
 - Where in code: `apps/charities/views.py` (`add`, `add_sent`), `apps/charities/forms.py` (`CharityRequestForm`), `apps/charities/services.py` (`create_charity`, `find_similar_charities`), `apps/approvals/services.py` (`submit_new_charity`, `can_apply`, `decide_request`, `ROLE_KINDS`), `apps/accounts/views.py` (`_add_charity_url`), `apps/charities/templates/charities/add.html`, `tests/integration/test_charity_addition.py`
 
 ## D-YOSEF-charity-edit: An owner or admin edits a charity; each changed field waits for an admin
+
 - Date: 2026-11-29
 - Decided by: CEO (Yosef)
 - Status: Active
@@ -1206,6 +1233,7 @@ Rules for this file:
 - Where in code: `apps/charities/views.py` (`edit`, `edit_sent`), `apps/charities/services.py` (`can_edit`, `edit_values`, `apply_charity_edit`), `apps/approvals/services.py` (`submit_edit`, `decide_request`), `apps/charities/templates/charities/edit.html`, `apps/charities/templates/charities/detail.html`, `templates/dashboards/owner.html`, `tests/integration/test_charity_edit.py`
 
 ## D-YOSEF-charity-buttons: Requesting and reporting a charity are page buttons, not nav links
+
 - Date: 2026-11-29
 - Decided by: CEO (Yosef)
 - Status: Active. Changes the CEO nav decision of 2026-11-14, which kept "Request a charity" in the nav.
@@ -1215,6 +1243,7 @@ Rules for this file:
 - Where in code: `apps/support/context_processors.py` (`NAV_DESTINATIONS`), `apps/charities/templates/charities/listing.html`, `apps/charities/templates/charities/detail.html`, `static/css/site.css`, `tests/integration/test_charity_addition.py`, `tests/unit/test_support_tickets.py`
 
 ## D-080: Counters, sessions and per-process caches are best effort, and the rows stay exact
+
 - Date: 2026-12-01
 - Decided by: Platform Lead (Shaul), from the December concurrency review (issue #65)
 - Status: Active
