@@ -53,6 +53,12 @@ def get(job_id: str) -> Job | None:
 
 
 def _settle(job_id: str, state: str, answer: str = "") -> None:
+    """Move a job to its final state, keeping an answer that already arrived.
+
+    This is a read-then-write on a cache record, so two writers at the same moment
+    can lose one change (issue #69). The case that matters is guarded below; the
+    worst outcome of the rest is a lost turn, never a wrong answer to someone else.
+    """
     job = get(job_id)
     if job is None:
         return

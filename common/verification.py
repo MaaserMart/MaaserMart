@@ -38,6 +38,10 @@ def spend_try(key: str) -> int:
 
     PostgreSQL's advisory lock makes simultaneous guesses take turns, so they
     cannot all read the same old count and stay under the limit (D-079).
+
+    The count is written to the cache inside the transaction but is not part of it,
+    so a request that fails afterwards has still spent its try (issue #74). That can
+    only ever cost a visitor tries, never give extra ones.
     """
     store = caches["login"]
     lock_id = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big", signed=True)
