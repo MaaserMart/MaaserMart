@@ -14,6 +14,11 @@
         <th scope="row"><a href="{% url 'approvals:queue' %}">Approval queue</a></th>
         <td>{{ pending_count }} waiting</td>
       </tr>
+      {# §6.2.13.1: the dashboard links both queues and Django admin. #}
+      <tr>
+        <th scope="row"><a href="{% url 'support_admin:tickets' %}">Ticket queue</a></th>
+        <td>Help and report tickets to answer or close.</td>
+      </tr>
     </table>
   </div>
   <div class="module">
