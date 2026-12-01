@@ -106,6 +106,8 @@ class ListingSortPageTest(TestCase):
 
     def test_the_sort_form_sends_no_page_so_a_new_order_starts_at_page_one(self) -> None:
         """§6.2.5: the reader is shown page 1 of the new order."""
+        for index in range(1, 4):
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
         body = self.client.get(self.url, {"page": 2, "page_size": 2}).content.decode()
         sort_form = body[
             body.index('<form class="sort"') : body.index(
