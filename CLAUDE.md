@@ -4,6 +4,7 @@ MaaserMart is a Django modular monolith: DTL templates, HTMX + Alpine, PostgreSQ
 
 ## Sources of truth
 - Decisions that override or fill gaps in the design doc are in docs/DECISIONS.md. Check it before following the doc.
+- `docs/CODEBASE-MAP.md` describes the tree. A change to the tree updates the map in the same commit, the same rule DECISIONS.md has (issue #63). If the map's "every file" appendix would change, it changes there.
 - The design doc (docs/design.docx, docs/requirements.docx) is the customer's document. Never edit it, and never edit any .docx, without asking the human first. Record changes as a D-entry in docs/DECISIONS.md instead.
 - If `docs/design/INDEX.md` exists (local only, git-ignored), read it and open only the sections it lists for your piece. Never read the full design doc.
 
