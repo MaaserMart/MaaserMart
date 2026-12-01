@@ -7,6 +7,7 @@ an ID that resolves to two answers fails quietly. This test is the check.
 """
 
 import re
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -40,5 +41,5 @@ def test_every_entry_names_its_date_decider_status_and_decision(section):
     text = DECISIONS.read_text()
     headings = [m.start() for m in re.finditer(r"(?m)^## D-", text)] + [len(text)]
 
-    for start, end in zip(headings, headings[1:], strict=True):
+    for start, end in pairwise(headings):
         assert section in text[start:end], f"entry at {start} has no {section!r}"
