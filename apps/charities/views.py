@@ -43,6 +43,20 @@ from .state import PageState
 logger = logging.getLogger(__name__)
 
 
+def _canonical_page_address(request: HttpRequest, page: Page) -> str | None:
+    """The address of the page actually served, when it differs from the one asked for.
+
+    Only `page` is corrected here: a junk, zero, negative or past-the-end number is a
+    request for a page that is not the page served, so the reader is redirected to the
+    one that is. A listing that names no page, or names the right one, is served as it
+    stands, which is why a plain `/charity/` does not redirect.
+    """
+    asked = request.GET.get("page")
+    if asked is None or asked == str(page.number):
+        return None
+    return "?" + page.state.query_string(page=page.number, page_size=page.page_size)
+
+
 def listing(request: HttpRequest) -> HttpResponse:
     """Render the paginated list of charities, searched, narrowed and ordered as chosen."""
     # The whole address as one value; every form below reads its slice of it (D-068).
@@ -66,6 +80,13 @@ def listing(request: HttpRequest) -> HttpResponse:
         DjangoCharityRepository(),
         state,
     )
+    # A page asked for as "99", "0", "-5" or "abc" is served as a real one. The
+    # address is then wrong, and "two addresses that describe the same listing are
+    # identical text" (D-068) stops being true, so the reader is sent to the address
+    # of what he is actually looking at (issue #96).
+    canonical = _canonical_page_address(request, page)
+    if canonical is not None:
+        return HttpResponseRedirect(canonical)
     return render(
         request,
         "charities/listing.html",

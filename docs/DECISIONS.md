@@ -1286,3 +1286,22 @@ Rules for this file:
 - Decision: Every database this project runs against — local, test, demo and production — is initialised with a locale-aware collation (`en_US.UTF-8` or ICU `en-US`), never `C` or `POSIX`. The application relies on PostgreSQL's `LOWER()` folding two spellings of a username to one account: `apps/accounts/backends.py` matches on `Lower("username")` on both sides, and the login lockout is keyed on the account that lookup finds. Under `C` collation `lower('İ')` stays `İ`, so `lİn` matches no account, the lockout falls back to a per-spelling key, and a rejected spelling can log in at all. That is the bug review of PR #12 (B2) closed, reopened by the database rather than by the code.
 - Why: The requirement was implicit — it held on RDS by luck of its default — and nothing tested it or stated it. A local cluster created with `initdb --locale=C` produces two failing lockout tests that read as a broken feature. Recording the requirement and checking it in the test suite turns a mystery into a stated condition; making the fold independent of the collation would be a schema change (an ICU or case-folded column) and is not needed while the requirement holds.
 - Where in code: `apps/accounts/backends.py` (`find_user`), `apps/accounts/login.py` (`_account`, `_reserve_try`), `tests/unit/test_login_lockout.py` (`turkish_fold` fixture), `deploy/predeploy.sh`, `README.md`, `docs/CODEBASE-MAP.md`
+
+## D-085: Each numeric filter group is clamped by its own entry in `CLAMPS`
+- Date: 2026-12-01
+- Decided by: Platform Lead (Shaul), from issue #95
+- Status: Active. Corrects two sentences in D-046, which is left as written (entries are never edited).
+- Design doc ref: §6.2.4, §6.2.6
+- Decision: The one place a numeric filter value is held inside its bounds is `clamp_number(parameter, value)` in `apps/charities/filters.py`, driven by the `CLAMPS` table, and called from `filters.from_query`. `clamp_rating` — a wrapper that hard-coded the star scale — is deleted: it was the pre-generalisation leftover from the audit B4 fix and had no callers.
+- Why: D-046 says "`clamp_rating` in `filters.py` is the one place it happens". That stopped being true when `CLAMPS` gave every bounded group its own bounds, so a reader following D-046 would have edited a function nothing calls and changed nothing. D-046's other claims still hold: the clamp happens once where the URL is read, so the query, the sidebar's input and the page links agree, and the sidebar compares the raw requested number to say what it changed.
+- Where in code: `apps/charities/filters.py` (`CLAMPS`, `clamp_number`, `from_query`, `sidebar_groups`, `requested_numbers`), `tests/unit/test_filter_service.py`
+
+## D-086: A clamped page number is answered with a redirect to the page served
+- Date: 2026-12-01
+- Decided by: Platform Lead (Shaul), from issue #96
+- Status: Active
+- Design doc ref: §6.2.6, §6.2.3 (UC-03's "the address is the listing"); relates to D-068
+- Decision: When the listing serves a page other than the one the address asked for — `?page=99` past the end, or `?page=0`, `?page=-5`, `?page=abc` — it answers `302` to the canonical address of the page it served, built by `PageState.query_string()` so the search, the filters and the order ride along. A request that names no page, or names the page served, is rendered as it stands, so `/charity/` never redirects.
+- Why: D-068 and audit S7 say two addresses that describe the same listing are the same text. A clamp broke that: `?page=99` rendered page 3 while the address bar still said 99, so a reader who copied the address after being clamped sent a link that did not name the page he had read. Correcting the address is what the rest of the app already does after a write; the cost is one extra round trip on an address that was already wrong.
+- Where in code: `apps/charities/views.py` (`_canonical_page_address`, `listing`), `apps/charities/state.py` (`PageState.query_string`), `tests/unit/test_views_listing.py` (`CanonicalPageAddressTest`)
+- Not covered: a clamped `page_size` (`?page_size=99999` served as 100) is still rendered without correction. It is the same shape of gap and belongs in the same change if it is wanted.

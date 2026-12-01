@@ -62,10 +62,12 @@ class ListingPageTest(TestCase):
     def test_nonsense_page_parameter_falls_back_to_the_first_page(self) -> None:
         Charity.objects.create(is_visible=True, name="Adas Chessed")
 
-        response = self.client.get(self.url, {"page": "abc", "page_size": "lots"})
+        response = self.client.get(self.url, {"page": "abc", "page_size": "lots"}, follow=True)
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Adas Chessed")
+        # The address is corrected to the page actually served (issue #96).
+        self.assertEqual(response.redirect_chain[0][0], "?page=1&page_size=20")
 
     def test_page_size_is_capped(self) -> None:
         Charity.objects.create(is_visible=True, name="Adas Chessed")
@@ -215,3 +217,61 @@ class ListingPageTest(TestCase):
         self.assertContains(response, 'pagination__step--disabled">Next &rarr;</span>')
         self.assertNotContains(response, "aria-disabled")
         self.assertNotContains(response, 'rel="next"')
+
+
+class CanonicalPageAddressTest(TestCase):
+    """A clamped page sends the reader to the address of what he is looking at (#96).
+
+    Before this, `?page=99` rendered page 3 while the address bar still said 99, so
+    the address a reader copied did not name the page he read.
+    """
+
+    def setUp(self) -> None:
+        from apps.charities.models import Charity
+
+        self.url = reverse("charities:listing")
+        for index in range(1, 26):  # three pages of ten
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
+
+    def test_a_page_past_the_end_is_redirected_to_the_last_page(self) -> None:
+        response = self.client.get(self.url, {"page": 99, "page_size": 10})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "?page=3&page_size=10")
+
+    def test_following_that_redirect_shows_the_last_page(self) -> None:
+        response = self.client.get(self.url, {"page": 99, "page_size": 10}, follow=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["page"].number, 3)
+        self.assertContains(response, "Charity 25")
+
+    def test_zero_negative_and_junk_are_redirected_to_the_first_page(self) -> None:
+        for junk in (0, -5, "abc"):
+            with self.subTest(page=junk):
+                response = self.client.get(self.url, {"page": junk, "page_size": 10})
+
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response["Location"], "?page=1&page_size=10")
+
+    def test_the_right_page_and_no_page_are_served_without_a_redirect(self) -> None:
+        for page in (None, "1", 2, 3):
+            with self.subTest(page=page):
+                query = {"page_size": 10}
+                if page is not None:
+                    query["page"] = page
+                response = self.client.get(self.url, query)
+
+                self.assertEqual(response.status_code, 200)
+
+    def test_the_redirect_keeps_the_search_and_the_filters(self) -> None:
+        """The corrected address still describes the same result set, one page over."""
+        response = self.client.get(
+            self.url,
+            {"page": 99, "page_size": 10, "q": "charity", "min_reviews": 0},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        location = response["Location"]
+        for part in ("page=3", "q=charity", "min_reviews=0"):
+            self.assertIn(part, location)

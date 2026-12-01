@@ -211,11 +211,6 @@ def clamp_number(parameter: str, value: int | None) -> int | None:
     return value
 
 
-def clamp_rating(rating: int | None) -> int | None:
-    """Hold `min_rating` inside the star scale (D-046)."""
-    return clamp_number("min_rating", rating)
-
-
 def requested_numbers(query) -> dict[str, int | None]:
     """The numeric groups exactly as the URL asked, before any clamping."""
     numbers: dict[str, int | None] = {}
