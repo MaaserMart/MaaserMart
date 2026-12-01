@@ -13,7 +13,7 @@ from django.utils.functional import SimpleLazyObject
 
 from apps.approvals import services as approvals
 
-from .login import dashboard_url
+from .routing import dashboard_url
 from .services import applicable_roles, role_tabs
 
 

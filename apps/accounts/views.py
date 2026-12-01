@@ -13,15 +13,18 @@ from common.verification import CODE_LENGTH, CODE_LIFETIME_SECONDS, MAX_CODE_TRI
 
 from . import signup
 from .forms import RabbiApplicationForm
-from .login import (
-    LoginResult,
-    attempt_login,
-    dashboard_for,
-    dashboard_url,
-    redirect_after_login,
-)
+from .login import LoginResult, attempt_login, redirect_after_login
 from .models import RoleAssignment
-from .services import ADMIN, CHARITY_OWNER, RABBI, applicable_roles, find_role, is_member
+from .routing import dashboard_url
+from .services import (
+    ADMIN,
+    CHARITY_OWNER,
+    RABBI,
+    applicable_roles,
+    dashboard_for,
+    find_role,
+    is_member,
+)
 
 MESSAGES = {
     LoginResult.MISSING_CREDENTIALS: "Enter your username and password.",

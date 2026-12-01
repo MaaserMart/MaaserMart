@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 
+from . import routing
 from .models import CharityOwner, RabbiProfile, RoleAssignment, User
 from .tasks import send_notice, send_signup_code
 
@@ -201,17 +202,17 @@ def add_charity_owner(user_id, charity_id):
 
 
 def dashboard_for(user):
-    """Where login lands: a rabbi's, owner's or admin's dashboard first (D-YOSEF-stacked-roles)."""
-    from .login import dashboard_for as _dashboard_for  # login imports this module.
+    """Where login lands: a rabbi's, owner's or admin's dashboard first (D-YOSEF-stacked-roles).
 
-    return _dashboard_for(user)
+    `accounts.routing` holds the table and imports nothing from this app, so this is a
+    plain call instead of the function-level import the cycle used to force (#84).
+    """
+    return routing.dashboard_for_roles(find_role(user))
 
 
 def regular_dashboard_for(user):
     """Where the nav's "Dashboard" goes: a member's member dashboard (D-YOSEF-stacked-roles)."""
-    from .login import regular_dashboard_for as _regular  # login imports this module.
-
-    return _regular(user)
+    return routing.regular_dashboard_for_roles(find_role(user))
 
 
 def applicable_roles(user):

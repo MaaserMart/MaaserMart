@@ -13,12 +13,12 @@ import hashlib
 from django.contrib.auth import authenticate, login
 from django.core.cache import caches
 from django.db import connection, transaction
-from django.urls import NoReverseMatch, reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from . import routing
 from .backends import find_user
 from .ratelimit import client_network, take_token
-from .services import MEMBER, find_role
+from .services import find_role
 
 # Per client IP: a burst of 20 tries, then one every 3 seconds (20 a minute).
 RATE_CAPACITY = 20
@@ -127,29 +127,12 @@ def attempt_login(request, username, password):
     return LoginResult.OK, user
 
 
-# Where each role lands after login (§6.2.1.6). These URL names belong to the
-# dashboards app, which has no pages yet (as of 2026-11-15); until a name exists,
-# its users land on the home page instead.
-DASHBOARD_URL_NAMES = {
-    "member": "dashboards:member",
-    "rabbi": "dashboards:rabbi",
-    "charity_owner": "dashboards:charity_owner",
-    "technical_supporter": "dashboards:technical_supporter",
-    "admin": "dashboards:admin",
-}
-CHOOSER_URL_NAME = "accounts:choose_dashboard"
-
-
-def _url_or_home(name):
-    try:
-        return reverse(name)
-    except NoReverseMatch:
-        return reverse("home")
-
-
-def dashboard_url(role):
-    """The dashboard a role lands on, or home while that dashboard doesn't exist."""
-    return _url_or_home(DASHBOARD_URL_NAMES[role])
+# The role → dashboard table lives in `routing`, which imports nothing from this app
+# and so cannot take part in an import cycle (#84). Re-exported here because login is
+# where "where do I go after logging in" is read from.
+DASHBOARD_URL_NAMES = routing.DASHBOARD_URL_NAMES
+CHOOSER_URL_NAME = routing.CHOOSER_URL_NAME
+dashboard_url = routing.dashboard_url
 
 
 def safe_next_url(request):
@@ -176,27 +159,12 @@ def redirect_after_login(request, user):
 def dashboard_for(user):
     """Where login lands (D-YOSEF-stacked-roles).
 
-    Roles stack on top of member, so the role beside member wins: a rabbi who is
-    also a member lands on the rabbi dashboard. Two such roles get the chooser.
-    Only a member lands on the member dashboard. Read from the database on every
-    call, so a role granted or removed counts at once.
+    Read from the database on every call, so a role granted or removed counts at
+    once. The choice itself is `routing.dashboard_for_roles`.
     """
-    roles = find_role(user)
-    others = [role for role in roles if role != MEMBER]
-    if len(others) > 1:
-        return _url_or_home(CHOOSER_URL_NAME)
-    if others:
-        return dashboard_url(others[0])
-    if roles:
-        return dashboard_url(MEMBER)
-    return reverse("home")  # No role at all, e.g. staff: Django admin is linked from there.
+    return routing.dashboard_for_roles(find_role(user))
 
 
 def regular_dashboard_for(user):
-    """The nav's "Dashboard": the member dashboard for any member, else where login lands.
-
-    A rabbi's own dashboard has its own nav tab beside it (D-YOSEF-stacked-roles).
-    """
-    if MEMBER in find_role(user):
-        return dashboard_url(MEMBER)
-    return dashboard_for(user)
+    """The nav's "Dashboard": the member dashboard for any member, else where login lands."""
+    return routing.regular_dashboard_for_roles(find_role(user))

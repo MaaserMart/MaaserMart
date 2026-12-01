@@ -167,3 +167,27 @@ def test_an_allowlisted_image_host_is_accepted(settings):
 
     charity.refresh_from_db()
     assert charity.image == "https://img.example.org/charity.png"
+
+
+@pytest.fixture
+def adas():
+    return CharityFactory(name="Adas Chessed")
+
+
+def test_awkward_whitespace_matches_in_both(adas):
+    """The report form's pick list and the search bar read a term the same way (#80)."""
+    from apps.charities.services import find_charities_by_name, search_charities
+
+    for term in ("  adas   chessed ", "ADAS CHESSED", "adas chessed"):
+        assert [choice.name for choice in find_charities_by_name(term)] == ["Adas Chessed"]
+        assert [card.name for card in search_charities(term)] == ["Adas Chessed"]
+
+
+def test_an_over_long_term_is_no_search_in_either():
+    from apps.charities.search import MAX_TERM_LENGTH
+    from apps.charities.services import find_charities_by_name, search_charities
+
+    term = "a" * (MAX_TERM_LENGTH + 1)
+
+    assert find_charities_by_name(term) == ()
+    assert search_charities(term) == ()
