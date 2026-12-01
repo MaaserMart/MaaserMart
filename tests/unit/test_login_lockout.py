@@ -50,6 +50,29 @@ def minutes_from_now(minutes):
 
 
 @pytest.fixture
+def turkish_fold(db):
+    """Skip, with a reason, on a database whose collation does not fold `İ` (issue #40).
+
+    `lower('İ')` is `i` under a locale-aware collation (what RDS uses: en_US.UTF-8)
+    and stays `İ` under `C`/`POSIX`. The two tests below rely on the fold, because the
+    lockout is keyed on the account PostgreSQL found. On a C-collation database the
+    failure would read as "the lockout is broken" rather than "this database cannot
+    host these tests", so the check is explicit.
+    """
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT lower(%s)", ["\u0130"])
+        folds = cursor.fetchone()[0] == "i"
+    if not folds:
+        pytest.skip(
+            "this database's collation does not fold U+0130 to 'i' (C/POSIX); see #40 "
+            "and D-084 — the lockout shares one count per account only under a "
+            "locale-aware collation"
+        )
+
+
+@pytest.fixture
 def yosef():
     return UserFactory(username="Yosef")
 
@@ -144,7 +167,7 @@ def test_changing_the_case_does_not_reset_the_count(yosef):
     assert try_login("yosef") is LOCKED
 
 
-def test_a_spelling_postgres_matches_to_the_same_account_shares_its_lock():
+def test_a_spelling_postgres_matches_to_the_same_account_shares_its_lock(turkish_fold):
     """Python lowercases "İ" to "i" plus a dot; PostgreSQL's LOWER() gives plain "i".
 
     Review of PR #12, B2: keyed on Python's lower(), "lİn" got 5 fresh tries
@@ -156,7 +179,7 @@ def test_a_spelling_postgres_matches_to_the_same_account_shares_its_lock():
     assert try_login("LİN") is LOCKED
 
 
-def test_failures_under_different_spellings_add_up_for_one_account():
+def test_failures_under_different_spellings_add_up_for_one_account(turkish_fold):
     UserFactory(username="lin")
     for typed in ["lin", "lİn", "LİN", "LIN"]:
         try_login(typed, "wrong")

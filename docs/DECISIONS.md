@@ -1268,3 +1268,21 @@ Rules for this file:
 - Decision: `apps/support/context_processors.py` builds the sitewide nav and is registered as a context processor in `config/settings/base.py`. It stays there. The reason is D-006's dependency rule: support depends on nothing, so the nav can name `charities:`, `tools:` and `dashboards:` URL patterns without support gaining a dependency on any of those apps, and `reverse()` needs no import at all. The nav names URL *patterns*, never paths, so a link appears the day its page lands and disappears if the route is renamed (audit B1/S4/A1).
 - Why: The December review flagged it as ownership by rule rather than by meaning — a sitewide concern living in the help app. Writing the reason down is the cheaper answer than a tenth home for it: `common/` holds code two apps share, not templates or context, and any app that hosted the nav would need the same "depends on nothing" property support happens to have. What the review was right about is that this is invisible today, and a reader who moves the nav to `dashboards` (the app that is allowed everywhere) would give the navbar eight dependencies it does not need.
 - Where in code: `apps/support/context_processors.py` (`NAV_DESTINATIONS`, `nav`), `config/settings/base.py` (`TEMPLATES` context processors), `templates/base.html`, `tests/integration/test_base_template.py`
+
+## D-083: A charity may have several owners, so two claims can both be approved
+- Date: 2026-12-01
+- Decided by: CEO (Yosef), answering the December structure review (issue #75)
+- Status: Active
+- Design doc ref: §5.2.4 (CHARITY_OWNER), §5.2.7 (OWNER_CLAIM_REQUEST), §6.2.13
+- Decision: Nothing stops two people from having a pending claim on the same charity, and nothing should: an admin sees both in the queue, decides each on its own, and approving both makes two owners. Multiple owners of one charity are legal (D-YOSEF-charity-addition). A claim is refused only when the same account has already applied, or the charity does not exist.
+- Why: Yosef: "both, there can be multiple owners". A charity can really have a committee, so a rule that holds the second claimant until the first is decided would invent a queue the organisation does not have. The admin decides; the schema already allows it (`CharityOwner` is unique per (user, charity), not per charity).
+- Where in code: `apps/approvals/models.py` (`OwnerClaimRequest`), `apps/approvals/services.py` (`submit_owner_claim`, `decide_request`), `apps/accounts/services.py` (`add_charity_owner`), `apps/approvals/views.py`, `tests/integration/test_owner_signup.py`
+
+## D-084: The deployment database uses a locale-aware collation, never C/POSIX
+- Date: 2026-12-01
+- Decided by: Platform Lead (Shaul), from issue #40
+- Status: Active
+- Design doc ref: §5.2.1 (USER.username uniqueness, case-insensitive), §6.2.1.8; relates to D-032 and D-005
+- Decision: Every database this project runs against — local, test, demo and production — is initialised with a locale-aware collation (`en_US.UTF-8` or ICU `en-US`), never `C` or `POSIX`. The application relies on PostgreSQL's `LOWER()` folding two spellings of a username to one account: `apps/accounts/backends.py` matches on `Lower("username")` on both sides, and the login lockout is keyed on the account that lookup finds. Under `C` collation `lower('İ')` stays `İ`, so `lİn` matches no account, the lockout falls back to a per-spelling key, and a rejected spelling can log in at all. That is the bug review of PR #12 (B2) closed, reopened by the database rather than by the code.
+- Why: The requirement was implicit — it held on RDS by luck of its default — and nothing tested it or stated it. A local cluster created with `initdb --locale=C` produces two failing lockout tests that read as a broken feature. Recording the requirement and checking it in the test suite turns a mystery into a stated condition; making the fold independent of the collation would be a schema change (an ICU or case-folded column) and is not needed while the requirement holds.
+- Where in code: `apps/accounts/backends.py` (`find_user`), `apps/accounts/login.py` (`_account`, `_reserve_try`), `tests/unit/test_login_lockout.py` (`turkish_fold` fixture), `deploy/predeploy.sh`, `README.md`, `docs/CODEBASE-MAP.md`
