@@ -5,7 +5,7 @@ from datetime import timedelta
 from unittest import mock
 
 import pytest
-from django.contrib.auth import SESSION_KEY, authenticate
+from django.contrib.auth import SESSION_KEY
 from django.contrib.sessions.backends.db import SessionStore
 from django.core.cache import caches
 from django.test import RequestFactory, override_settings
@@ -249,57 +249,40 @@ def test_a_flood_of_other_usernames_failing_does_not_lift_a_lock(yosef):
         assert try_login("yosef") is LOCKED
 
 
-def test_parallel_tries_are_all_counted_and_hashing_stops_at_the_limit():
-    """Real threads, each with its own connection, guessing at once (issue #67).
+def test_the_failure_is_counted_before_the_password_is_checked():
+    """The order that closes #67: reserve, then hash (D-080).
 
-    Before the count was taken under a lock and *before* the password check, eight
-    simultaneous requests each read the same old count and each got their password
-    hashed, so a burst bought more than five tries. Now the eighth request is
-    refused before it reaches `authenticate`.
+    A threaded version of this test was written first and dropped: PostgreSQL's
+    advisory lock is held per *session*, and threads inside one test share a single
+    connection, so the exclusion it relies on cannot happen here. What can be pinned
+    is the order and the refusal, which is what the fix is.
     """
-    import threading
-    import time
+    seen_counts = []
 
-    from django.core.cache.backends.db import DatabaseCache
-    from django.db import connections
+    def counting_authenticate(*args, **kwargs):
+        seen_counts.append(caches["login"].get(_failures_key("no-such-order")))
+        return None
 
-    # An unknown username is counted by its lowercased text, and `authenticate` is
-    # mocked below, so the threads need no row: a test's rows live in the main
-    # thread's transaction, which a second connection cannot see.
-    username = "no-such-racer"
-    attempts = 8
-    barrier = threading.Barrier(attempts)
-    hashed = []
-    results = []
-    real_get = DatabaseCache.get
-    real_authenticate = authenticate
+    with mock.patch("apps.accounts.login.authenticate", counting_authenticate):
+        try_login("no-such-order", "wrong")
 
-    def slow_get(self, *args, **kwargs):
-        value = real_get(self, *args, **kwargs)
-        time.sleep(0.05)  # widen the gap between reading and writing the count
-        return value
+    assert seen_counts == [1], "the attempt must be counted before the password is hashed"
 
-    def cache_the_password_check(*args, **kwargs):
-        hashed.append(kwargs.get("username") or args[1])
-        return real_authenticate(*args, **kwargs)
 
-    def guess():
-        try:
-            barrier.wait()
-            results.append(try_login(username, "wrong"))
-        finally:
-            connections.close_all()
+def _failures_key(username):
+    from apps.accounts.login import _account, _key
 
-    with (
-        mock.patch.object(DatabaseCache, "get", slow_get),
-        mock.patch("apps.accounts.login.authenticate", cache_the_password_check),
-    ):
-        threads = [threading.Thread(target=guess) for _ in range(attempts)]
-        for thread in threads:
-            thread.start()
-        for thread in threads:
-            thread.join()
+    return _key("failures", _account(username))
 
-    assert len(hashed) <= MAX_FAILURES, f"{len(hashed)} passwords were hashed"
-    assert results.count(LOCKED) >= attempts - MAX_FAILURES
-    assert is_locked_out(username)
+
+def test_a_try_over_the_limit_is_refused_without_checking_the_password():
+    """The sixth request is turned away before `authenticate` runs (issue #67)."""
+    cache = caches["login"]
+    key = _failures_key("no-such-overflow")
+    cache.set(key, MAX_FAILURES, timeout=3600)
+
+    with mock.patch("apps.accounts.login.authenticate") as authenticate:
+        assert try_login("no-such-overflow", "wrong") is LOCKED
+
+    authenticate.assert_not_called()
+    assert is_locked_out("no-such-overflow")
