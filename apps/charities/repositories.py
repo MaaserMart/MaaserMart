@@ -154,12 +154,13 @@ class CharityRepository(Protocol):
 class DjangoCharityRepository:
     """Reads charities from the project database.
 
-    D-038 makes `is_visible` the public visibility switch: the listing reads it
-    and never touches the approvals tables. Nothing publishes a charity yet
-    (the admin approval queue is still to come), so every row is hidden and a
-    filtered listing would render empty. `published_only` is therefore off by
-    default and the caller flips it when the queue starts publishing. See
-    D-042.
+    D-038 makes `is_visible` the public visibility switch: this class reads it
+    and never touches the approvals tables. Since the approval queue publishes
+    charities (D-042 is spent), `published_only` is on by default and every
+    public call site relies on that default rather than repeating the argument
+    (issue #78). A caller that genuinely needs hidden rows — an admin screen, a
+    test — passes `published_only=False` and says why, so the surprising case is
+    the one that is written down.
 
     Filtering and ordering both happen here and only here: the repository turns
     the doc's groups (§6.2.4) and orders (§6.2.5) into one query, so the values
@@ -180,7 +181,7 @@ class DjangoCharityRepository:
         UPDATED: OrderKey("last_changed"),
     }
 
-    def __init__(self, *, published_only: bool = False) -> None:
+    def __init__(self, *, published_only: bool = True) -> None:
         self.published_only = published_only
 
     def _rows(self) -> QuerySet[Charity]:

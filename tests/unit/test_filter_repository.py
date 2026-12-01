@@ -16,8 +16,8 @@ from tests.factories.accounts import UserFactory
 
 class DomainFilterTest(TestCase):
     def setUp(self) -> None:
-        self.a = Charity.objects.create(name="Alpha")
-        self.b = Charity.objects.create(name="Beta")
+        self.a = Charity.objects.create(is_visible=True, name="Alpha")
+        self.b = Charity.objects.create(is_visible=True, name="Beta")
         self.general = Domain.objects.create(name="General")
         self.food = Domain.objects.create(name="Food Security")
         self.a.domains.add(self.general, self.food)
@@ -51,7 +51,7 @@ class DomainFilterTest(TestCase):
 
 class LocationFilterTest(TestCase):
     def test_a_location_selects_and_is_distinct(self) -> None:
-        charity = Charity.objects.create(name="Alpha")
+        charity = Charity.objects.create(is_visible=True, name="Alpha")
         first = Location.objects.create(name="Lakewood", region="NJ", country="USA")
         second = Location.objects.create(name="Monsey", region="NY", country="USA")
         charity.locations.add(first, second)
@@ -61,7 +61,7 @@ class LocationFilterTest(TestCase):
         self.assertEqual([card.name for card in cards], ["Alpha"])
 
     def test_locations_are_or(self) -> None:
-        charity = Charity.objects.create(name="Alpha")
+        charity = Charity.objects.create(is_visible=True, name="Alpha")
         first = Location.objects.create(name="Lakewood", region="NJ", country="USA")
         second = Location.objects.create(name="Monsey", region="NY", country="USA")
         charity.locations.add(first, second)
@@ -73,8 +73,8 @@ class LocationFilterTest(TestCase):
 
 class HaskamaRabbiFilterTest(TestCase):
     def test_a_rabbi_selects_charities_they_endorsed(self) -> None:
-        charity = Charity.objects.create(name="Alpha")
-        other = Charity.objects.create(name="Beta")
+        charity = Charity.objects.create(is_visible=True, name="Alpha")
+        other = Charity.objects.create(is_visible=True, name="Beta")
         rabbi = UserFactory()
         other_rabbi = UserFactory()
         Haskama.objects.create(rabbi_user=rabbi, charity=charity, verdict=Haskama.Verdict.APPROVE)
@@ -87,8 +87,8 @@ class HaskamaRabbiFilterTest(TestCase):
         self.assertEqual([card.name for card in cards], ["Alpha"])
 
     def test_rabbis_are_or(self) -> None:
-        charity = Charity.objects.create(name="Alpha")
-        other = Charity.objects.create(name="Beta")
+        charity = Charity.objects.create(is_visible=True, name="Alpha")
+        other = Charity.objects.create(is_visible=True, name="Beta")
         first = UserFactory()
         second = UserFactory()
         Haskama.objects.create(rabbi_user=first, charity=charity, verdict=Haskama.Verdict.APPROVE)
@@ -102,7 +102,7 @@ class HaskamaRabbiFilterTest(TestCase):
 
     def test_a_disapproving_haskama_still_counts_as_endorsement(self) -> None:
         """The group matches any haskama, approve or disapprove (D-045)."""
-        charity = Charity.objects.create(name="Alpha")
+        charity = Charity.objects.create(is_visible=True, name="Alpha")
         rabbi = UserFactory()
         Haskama.objects.create(
             rabbi_user=rabbi, charity=charity, verdict=Haskama.Verdict.DISAPPROVE
@@ -115,8 +115,8 @@ class HaskamaRabbiFilterTest(TestCase):
 
 class MinRatingFilterTest(TestCase):
     def setUp(self) -> None:
-        self.rated = Charity.objects.create(name="Rated")
-        self.unrated = Charity.objects.create(name="Unrated")
+        self.rated = Charity.objects.create(is_visible=True, name="Rated")
+        self.unrated = Charity.objects.create(is_visible=True, name="Unrated")
         # One review per member per charity (D-055).
         for rating in (5, 4):
             Review.objects.create(charity=self.rated, author=UserFactory(), rating=rating)
@@ -148,8 +148,8 @@ class MinRatingFilterTest(TestCase):
 
 class MinReviewsFilterTest(TestCase):
     def test_counts_reviews(self) -> None:
-        busy = Charity.objects.create(name="Busy")
-        Charity.objects.create(name="Quiet")
+        busy = Charity.objects.create(is_visible=True, name="Busy")
+        Charity.objects.create(is_visible=True, name="Quiet")
         Review.objects.create(charity=busy, author=UserFactory(), rating=5)
         Review.objects.create(charity=busy, author=UserFactory(), rating=3)
 
@@ -159,7 +159,7 @@ class MinReviewsFilterTest(TestCase):
 
     def test_zero_matches_even_a_charity_with_no_reviews(self) -> None:
         """D-045: 0 is a real lower bound, not "unset"."""
-        Charity.objects.create(name="Quiet")
+        Charity.objects.create(is_visible=True, name="Quiet")
 
         cards = DjangoCharityRepository().page(0, 10, CharityFilters(min_reviews=0))
 
@@ -168,8 +168,8 @@ class MinReviewsFilterTest(TestCase):
 
 class HaskamaCountFilterTest(TestCase):
     def test_min_approving_haskamas_counts_approve_verdicts(self) -> None:
-        charity = Charity.objects.create(name="Approved")
-        other = Charity.objects.create(name="Other")
+        charity = Charity.objects.create(is_visible=True, name="Approved")
+        other = Charity.objects.create(is_visible=True, name="Other")
         first = UserFactory()
         second = UserFactory()
         Haskama.objects.create(rabbi_user=first, charity=charity, verdict=Haskama.Verdict.APPROVE)
@@ -181,8 +181,8 @@ class HaskamaCountFilterTest(TestCase):
         self.assertEqual([card.name for card in cards], ["Approved"])
 
     def test_max_disapproving_haskamas_counts_disapprove_verdicts(self) -> None:
-        charity = Charity.objects.create(name="Approved")
-        other = Charity.objects.create(name="Disputed")
+        charity = Charity.objects.create(is_visible=True, name="Approved")
+        other = Charity.objects.create(is_visible=True, name="Disputed")
         first = UserFactory()
         second = UserFactory()
         Haskama.objects.create(rabbi_user=first, charity=other, verdict=Haskama.Verdict.DISAPPROVE)
@@ -194,8 +194,8 @@ class HaskamaCountFilterTest(TestCase):
         self.assertEqual([card.name for card in cards], ["Approved"])
 
     def test_zero_disapproving_haskamas_means_none_at_all(self) -> None:
-        Charity.objects.create(name="Clean")
-        disputed = Charity.objects.create(name="Disputed")
+        Charity.objects.create(is_visible=True, name="Clean")
+        disputed = Charity.objects.create(is_visible=True, name="Disputed")
         rabbi = UserFactory()
         Haskama.objects.create(
             rabbi_user=rabbi, charity=disputed, verdict=Haskama.Verdict.DISAPPROVE
@@ -210,8 +210,8 @@ class CombinedFiltersTest(TestCase):
     def test_groups_are_and(self) -> None:
         """A domain AND a rating must both hold (§6.2.4)."""
         food = Domain.objects.create(name="Food Security")
-        in_food = Charity.objects.create(name="In food")
-        also_in_food = Charity.objects.create(name="In food, poorly rated")
+        in_food = Charity.objects.create(is_visible=True, name="In food")
+        also_in_food = Charity.objects.create(is_visible=True, name="In food, poorly rated")
         in_food.domains.add(food)
         also_in_food.domains.add(food)
         Review.objects.create(charity=in_food, author=UserFactory(), rating=5)
@@ -225,8 +225,8 @@ class CombinedFiltersTest(TestCase):
 
     def test_the_counts_are_recomputed_together(self) -> None:
         food = Domain.objects.create(name="Food Security")
-        charity = Charity.objects.create(name="Alpha")
-        other = Charity.objects.create(name="Beta")
+        charity = Charity.objects.create(is_visible=True, name="Alpha")
+        other = Charity.objects.create(is_visible=True, name="Beta")
         charity.domains.add(food)
         for rating in (5, 5):
             Review.objects.create(charity=charity, author=UserFactory(), rating=rating)
@@ -242,8 +242,8 @@ class CombinedFiltersTest(TestCase):
 class CountRespectsFiltersTest(TestCase):
     def test_count_matches_the_filtered_set(self) -> None:
         food = Domain.objects.create(name="Food Security")
-        charity = Charity.objects.create(name="Alpha")
-        other = Charity.objects.create(name="Beta")
+        charity = Charity.objects.create(is_visible=True, name="Alpha")
+        other = Charity.objects.create(is_visible=True, name="Beta")
         charity.domains.add(food)
         other.domains.add(food)
 
@@ -291,8 +291,8 @@ class RatingClampTest(TestCase):
     """
 
     def setUp(self) -> None:
-        self.rated = Charity.objects.create(name="Rated")
-        self.unrated = Charity.objects.create(name="Unrated")
+        self.rated = Charity.objects.create(is_visible=True, name="Rated")
+        self.unrated = Charity.objects.create(is_visible=True, name="Unrated")
         Review.objects.create(charity=self.rated, author=UserFactory(), rating=5)
 
     def test_from_query_clamps_above_the_scale_to_five(self) -> None:

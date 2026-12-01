@@ -60,7 +60,7 @@ def listing(request: HttpRequest) -> HttpResponse:
     page: Page = list_charities(
         # Only approved charities, now that the approval queue publishes them
         # (D-042's flip, D-YOSEF-published-only).
-        DjangoCharityRepository(published_only=True),
+        DjangoCharityRepository(),
         state,
     )
     return render(
@@ -109,7 +109,7 @@ def _count_visit(charity_id: int, action: str, **context) -> None:
 
 def _charity_page(charity_id: int):
     """Use the same publication policy for reading and submitting a review."""
-    charity = get_charity_page(DjangoCharityRepository(published_only=True), charity_id)
+    charity = get_charity_page(DjangoCharityRepository(), charity_id)
     if charity is None:
         raise Http404("No charity with that id")
     return charity
@@ -177,7 +177,7 @@ def link_redirect(request: HttpRequest, charity_id: int, link_id: int) -> HttpRe
     §5.2.21 derives "link clicks" from EVENT, and §6.2.7 says the charity page
     writes events; without this, a click on a donate link is invisible (audit M4).
     """
-    url = get_link_url(DjangoCharityRepository(published_only=True), charity_id, link_id)
+    url = get_link_url(DjangoCharityRepository(), charity_id, link_id)
     if url is None:
         raise Http404("No such link")
     _count_visit(charity_id, "link_click", link_id=link_id, user_id=_actor_id(request))

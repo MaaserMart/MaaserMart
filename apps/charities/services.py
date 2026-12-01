@@ -268,11 +268,13 @@ def list_charities(repository: CharityRepository, state: PageState | None = None
     )
     count = page_count(total, state.page_size)
     if state.page > count:
-        # The requested page was past the end: the state is answered with the
-        # last real page, and only when there are rows is a second read needed.
+        # The requested page was past the end: the state is answered with the last
+        # real page. The cards and the total are then read again together, so the
+        # number above the list belongs to the rows under it even when rows changed
+        # between the two reads (issue #71).
         state = state.with_page(count)
         if total:
-            items = repository.page(
+            items, total = repository.page_and_count(
                 offset=(count - 1) * state.page_size,
                 limit=state.page_size,
                 filters=state.filters,
@@ -451,7 +453,7 @@ def search_charities(
     mechanism = next((m for m in MECHANISMS if m.value == sort), RATING)
     wanted = MAX_SEARCH_RESULTS if limit is None else max(1, min(limit, MAX_SEARCH_RESULTS))
     # Only approved charities, like the listing (D-YOSEF-published-only).
-    return DjangoCharityRepository(published_only=True).page(
+    return DjangoCharityRepository().page(
         offset=0,
         limit=wanted,
         filters=CharityFilters(domains=domains or (), locations=locations or ()),
@@ -466,7 +468,7 @@ def get_charity(charity_id) -> CharityPage | None:
         charity_id = int(charity_id)
     except (TypeError, ValueError):
         return None
-    return DjangoCharityRepository(published_only=True).detail(charity_id)
+    return DjangoCharityRepository().detail(charity_id)
 
 
 def domain_names() -> tuple[str, ...]:
