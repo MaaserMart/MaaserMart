@@ -65,7 +65,8 @@ def test_reject_requires_an_offered_recommendation(client, monkeypatch):
     from types import SimpleNamespace
 
     monkeypatch.setattr(
-        "apps.recommendations.services.recommend_for", lambda user_id: (SimpleNamespace(id=charity.id),)
+        "apps.recommendations.services.recommend_for",
+        lambda user_id: (SimpleNamespace(id=charity.id),),
     )
     assert client.post(url).status_code == 302
     assert Event.objects.filter(user=member, charity=charity, action="reject").exists()
