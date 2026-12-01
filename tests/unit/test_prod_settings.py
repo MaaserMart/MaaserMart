@@ -150,6 +150,7 @@ def test_the_celery_app_is_configured_and_discovers_the_signup_task():
     assert sorted(name for name in app.tasks if not name.startswith("celery.")) == [
         "apps.accounts.tasks.send_notice",
         "apps.accounts.tasks.send_signup_code",
+        "apps.approvals.tasks.send_to_address",
         "apps.chatbot.tasks.answer_question",
         "apps.support.tasks.send_ticket_email_code",
         "apps.support.tasks.send_ticket_reply",

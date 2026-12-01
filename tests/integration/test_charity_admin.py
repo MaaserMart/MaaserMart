@@ -53,7 +53,7 @@ def test_editing_without_a_change_records_no_event(client, admin_user):
 
 
 def test_publish_and_hide_actions_go_through_the_services(client, admin_user):
-    charity = CharityFactory()
+    charity = CharityFactory(is_visible=False)
 
     client.post(CHANGELIST, {"action": "publish", "_selected_action": [charity.id]})
     assert Charity.objects.get(id=charity.id).is_visible is True

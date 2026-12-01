@@ -18,7 +18,7 @@ class RatingClampOnThePageTest(TestCase):
 
     def setUp(self) -> None:
         self.url = reverse("charities:listing")
-        self.charity = Charity.objects.create(name="Keren L'Dugma")
+        self.charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
         author = User.objects.create_user(username="reviewer2", password="x")
         Review.objects.create(charity=self.charity, author=author, rating=5)
 

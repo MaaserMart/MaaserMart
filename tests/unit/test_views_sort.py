@@ -60,8 +60,8 @@ class ListingSortPageTest(TestCase):
 
     def test_a_chosen_sort_reorders_the_page(self) -> None:
         author = User.objects.create_user(username="sort-reviewer", password="x")
-        low = Charity.objects.create(name="Alpha")
-        high = Charity.objects.create(name="Zeta")
+        low = Charity.objects.create(is_visible=True, name="Alpha")
+        high = Charity.objects.create(is_visible=True, name="Zeta")
         Review.objects.create(charity=low, author=author, rating=2)
         Review.objects.create(charity=high, author=author, rating=5)
 
@@ -73,8 +73,8 @@ class ListingSortPageTest(TestCase):
 
     def test_a_mechanism_starts_high_to_low(self) -> None:
         author = User.objects.create_user(username="sort-reviewer", password="x")
-        low = Charity.objects.create(name="Alpha")
-        high = Charity.objects.create(name="Zeta")
+        low = Charity.objects.create(is_visible=True, name="Alpha")
+        high = Charity.objects.create(is_visible=True, name="Zeta")
         Review.objects.create(charity=low, author=author, rating=2)
         Review.objects.create(charity=high, author=author, rating=5)
 
@@ -85,8 +85,8 @@ class ListingSortPageTest(TestCase):
 
     def test_low_to_high_reverses_the_page(self) -> None:
         author = User.objects.create_user(username="sort-reviewer", password="x")
-        low = Charity.objects.create(name="Alpha")
-        high = Charity.objects.create(name="Zeta")
+        low = Charity.objects.create(is_visible=True, name="Alpha")
+        high = Charity.objects.create(is_visible=True, name="Zeta")
         Review.objects.create(charity=low, author=author, rating=2)
         Review.objects.create(charity=high, author=author, rating=5)
 
@@ -97,7 +97,7 @@ class ListingSortPageTest(TestCase):
         )
 
     def test_an_unrecognized_sort_falls_back_to_the_default(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url, {"sort": "sideways", "direction": "desc"})
 
@@ -117,7 +117,7 @@ class ListingSortPageTest(TestCase):
 
     def test_pagination_links_keep_the_sort(self) -> None:
         for index in range(1, 4):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         response = self.client.get(
             self.url, {"sort": "rating", "direction": "desc", "page_size": 2}
@@ -129,7 +129,7 @@ class ListingSortPageTest(TestCase):
         )
 
     def test_the_page_size_form_keeps_the_sort(self) -> None:
-        Charity.objects.create(name="Adas Chessed")
+        Charity.objects.create(is_visible=True, name="Adas Chessed")
 
         response = self.client.get(self.url, {"sort": "rating", "direction": "desc"})
 
@@ -138,7 +138,7 @@ class ListingSortPageTest(TestCase):
 
     def test_the_jump_form_keeps_the_sort(self) -> None:
         for index in range(1, 4):
-            Charity.objects.create(name=f"Charity {index:02d}")
+            Charity.objects.create(is_visible=True, name=f"Charity {index:02d}")
 
         body = self.client.get(self.url, {"sort": "newest", "page_size": 2}).content.decode()
         jump_form = body[body.index('<form class="jump"') :]

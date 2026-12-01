@@ -11,6 +11,9 @@ DECIDE_MESSAGES = {
     services.DecideOutcome.NOT_FOUND: "That request no longer exists.",
     services.DecideOutcome.ALREADY_DECIDED: "Another admin already decided that request.",
     services.DecideOutcome.NOT_DECIDABLE: "That kind of request can't be decided here yet.",
+    services.DecideOutcome.CHARITY_NOT_APPROVED: (
+        "Approve the charity itself first; nobody can own a charity that isn't listed."
+    ),
 }
 
 
@@ -45,6 +48,8 @@ def decide_view(request, request_id):
     done = "Approved." if decision == "approve" else "Rejected."
     if outcome is services.DecideOutcome.DONE:
         messages.success(request, done)
+    elif outcome is services.DecideOutcome.DONE_CLAIM_CLOSED:
+        messages.success(request, f"{done} The request to own this charity was rejected with it.")
     elif outcome is services.DecideOutcome.DONE_EMAIL_FAILED:
         messages.warning(request, f"{done} The email to the applicant didn't send; write to them.")
     else:

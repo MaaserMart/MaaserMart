@@ -116,7 +116,7 @@ def rabbi_haskama_view(request, charity_id):
             else {}
         )
         form, valid = HaskamaForm(initial=initial), False
-    name = existing.charity_name if existing else charities.get_charity_name(charity_id)
+    name = charities.get_published_charity_name(charity_id)
     if name is None:
         raise Http404
     if valid:

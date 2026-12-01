@@ -361,7 +361,8 @@ class TestReportPage:
         assert "Choose the charity you are reporting." in response.content.decode()
         assert not Ticket.objects.exists()
 
-    def test_nav_shows_help_and_report(self, client):
+    def test_nav_shows_help_but_not_report(self, client):
+        """Reporting is a button on each charity's page (D-YOSEF-charity-buttons)."""
         html = client.get(HELP).content.decode()
         assert f'href="{HELP}"' in html
-        assert f'href="{REPORT}"' in html
+        assert f'href="{REPORT}"' not in html

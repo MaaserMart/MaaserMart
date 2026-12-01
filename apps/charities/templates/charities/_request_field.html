@@ -1,0 +1,11 @@
+<label class="auth__field">
+  <span class="auth__label">{{ field.label }}</span>
+  {% if field.name == "description" %}
+    <textarea class="auth__input" name="{{ field.html_name }}" rows="5">{{ field.value|default:'' }}</textarea>
+  {% else %}
+    <input class="auth__input" type="{% if field.name == 'name' or field.name == 'tagline' %}text{% elif field.name == 'contact_email' %}email{% else %}url{% endif %}"
+           name="{{ field.html_name }}" value="{{ field.value|default:'' }}"
+           maxlength="{{ field.field.max_length }}"{% if field.field.required %} required{% endif %}>
+  {% endif %}
+  {% for e in field.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
+</label>
