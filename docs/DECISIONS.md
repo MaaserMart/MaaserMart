@@ -506,6 +506,15 @@ Rules for this file:
 - Decision: `User.is_admin` is `is_superuser`, Django's highest level: every permission, everywhere. The founders (Yosef, Shaul, Benjamin) are superusers. `is_staff` alone only lets someone into `/django-admin/`, limited to the permissions they are given, and does not make them a MaaserMart admin. So a helper, such as a technical supporter, can be given `is_staff` to fix data without seeing the approval queue or the admin dashboard.
 - Why: Asked during review of PR #12. With `is_staff`, giving anyone access to `/django-admin/` would also have made them a full admin in the app.
 - Where in code: `apps/accounts/models.py` (`User.is_admin`), `tests/unit/test_find_role.py`
+## D-YOSEF-username-letters: Usernames may use any alphabet, and lookalikes are allowed
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: not in design doc
+- Decision: A username may use letters of any alphabet (Django's `UnicodeUsernameValidator`). One that only looks like a taken username, e.g. "yosef" with a Cyrillic "о", is a different username and is allowed.
+- Why: Yosef: a lookalike can't log in to the other account, and nothing ties the two accounts together.
+- Where in code: `apps/accounts/signup.py` (`SignupForm.username`), `tests/integration/test_signup.py`
+
 ## D-YOSEF-member-signup: Member signup checks everything first, then confirms the email with a typed 6-digit code
 - Date: 2026-11-15
 - Decided by: CEO (Yosef)
