@@ -13,10 +13,9 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from apps.accounts import services as accounts
 from apps.approvals import services as approvals
 from apps.charities import services as charities
-from apps.charities.services import charity_names, history_links
-from apps.events.services import get_history, hide_all_history, hide_history, record_event
-from apps.recommendations.services import recommend_for
-from apps.tools.services import maaser_summary
+from apps.events import services as events
+from apps.recommendations import services as recommendations
+from apps.tools import services as tools
 
 from .forms import HaskamaForm
 
@@ -169,9 +168,9 @@ def member_required(view):
 @require_GET
 def dashboard(request: HttpRequest) -> HttpResponse:
     """The member's page: their history and recommendations, and what they owe."""
-    history = get_history(request.user.id)
-    names = charity_names(item.charity_id for item in history)
-    links = history_links(item.link_id for item in history if item.link_id is not None)
+    history = events.get_history(request.user.id)
+    names = charities.charity_names(item.charity_id for item in history)
+    links = charities.history_links(item.link_id for item in history if item.link_id is not None)
     return render(
         request,
         "dashboards/dashboard.html",
@@ -184,8 +183,8 @@ def dashboard(request: HttpRequest) -> HttpResponse:
                 )
                 for item in history
             ],
-            "recommendations": recommend_for(request.user.id),
-            "summary": maaser_summary(request.user.id),
+            "recommendations": recommendations.recommend_for(request.user.id),
+            "summary": tools.maaser_summary(request.user.id),
         },
     )
 
@@ -193,7 +192,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 @member_required
 @require_POST
 def hide(request: HttpRequest, event_id: int) -> HttpResponse:
-    if not hide_history(request.user.id, event_id):
+    if not events.hide_history(request.user.id, event_id):
         raise Http404
     messages.success(request, "Activity hidden from your history.")
     return redirect("dashboards:member")
@@ -202,7 +201,7 @@ def hide(request: HttpRequest, event_id: int) -> HttpResponse:
 @member_required
 @require_POST
 def clear_history(request: HttpRequest) -> HttpResponse:
-    hide_all_history(request.user.id)
+    events.hide_all_history(request.user.id)
     messages.success(request, "Your history was cleared.")
     return redirect("dashboards:member")
 
@@ -211,8 +210,8 @@ def clear_history(request: HttpRequest) -> HttpResponse:
 @require_POST
 def reject(request: HttpRequest, charity_id: int) -> HttpResponse:
     # Only a recommendation currently offered to this member may be rejected.
-    if charity_id not in {item.id for item in recommend_for(request.user.id)}:
+    if charity_id not in {item.id for item in recommendations.recommend_for(request.user.id)}:
         raise Http404
-    record_event(charity_id, "reject", user_id=request.user.id)
+    events.record_event(charity_id, "reject", user_id=request.user.id)
     messages.success(request, "Recommendation removed.")
     return redirect("dashboards:member")

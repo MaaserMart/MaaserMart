@@ -9,7 +9,7 @@ absolute URL is used as it is, and anything else renders as no image at all.
 from django import template
 from django.templatetags.static import static
 
-from apps.charities.services import validate_image
+from apps.charities import services as charities
 
 register = template.Library()
 
@@ -18,7 +18,7 @@ register = template.Library()
 def image_src(value: str | None) -> str:
     """The URL to load a charity image from, or an empty string when it is not usable."""
     try:
-        clean = validate_image(value)
+        clean = charities.validate_image(value)
     except ValueError:
         return ""
     if not clean:

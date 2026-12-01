@@ -24,8 +24,8 @@ from django.utils import timezone
 
 from apps.accounts.models import RoleAssignment, User
 from apps.approvals.models import ApprovalRequest
+from apps.charities import services as charities
 from apps.charities.models import Charity, Link
-from apps.charities.services import publish_charity
 from apps.events.models import Event
 
 Role = RoleAssignment.Role
@@ -323,7 +323,7 @@ class Command(BaseCommand):
 
         # One batch id per group of requests, so the queue can decide several at once.
         batch_ids = [uuid.uuid4() for _ in range(-(-(APPROVED + PENDING) // BATCH_SIZE))]
-        charities = []
+        rows = []
         for i, seed_charity in enumerate(REAL_CHARITIES):
             approved = i < APPROVED
             charity = f.CharityFactory(
@@ -353,9 +353,9 @@ class Command(BaseCommand):
             )
             if approved:
                 # Through the service, as approvals will do, so it records its event (D-038).
-                publish_charity(charity.id, by_user_id=admin.id)
-            charities.append(charity)
-        approved = charities[:APPROVED]
+                charities.publish_charity(charity.id, by_user_id=admin.id)
+            rows.append(charity)
+        approved = rows[:APPROVED]
 
         for owner in owners:
             f.CharityOwnerFactory(user=owner, charity=self.rng.choice(approved))

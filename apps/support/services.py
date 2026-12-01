@@ -9,7 +9,7 @@ from django.db import transaction
 from django.db.models import Case, IntegerField, Value, When
 from django.utils import timezone
 
-from apps.charities.services import get_charity_choices
+from apps.charities import services as charities
 
 from .contracts import TicketCard
 from .models import Ticket
@@ -103,10 +103,10 @@ def get_tickets() -> list[TicketCard]:
         .annotate(status_rank=_status_rank())
         .order_by("status_rank", "created", "id")
     )
-    charities = get_charity_choices(row.charity_id for row in rows)
+    named = charities.get_charity_choices(row.charity_id for row in rows)
     cards = []
     for row in rows:
-        charity = charities.get(row.charity_id)
+        charity = named.get(row.charity_id)
         cards.append(
             TicketCard(
                 id=row.id,

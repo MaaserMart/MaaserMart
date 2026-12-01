@@ -60,12 +60,12 @@ def test_reject_requires_an_offered_recommendation(client, monkeypatch):
     client.force_login(member)
     url = reverse("dashboards:reject", args=[charity.id])
     assert client.get(url).status_code == 405
-    monkeypatch.setattr("apps.dashboards.views.recommend_for", lambda user_id: ())
+    monkeypatch.setattr("apps.recommendations.services.recommend_for", lambda user_id: ())
     assert client.post(url).status_code == 404
     from types import SimpleNamespace
 
     monkeypatch.setattr(
-        "apps.dashboards.views.recommend_for", lambda user_id: (SimpleNamespace(id=charity.id),)
+        "apps.recommendations.services.recommend_for", lambda user_id: (SimpleNamespace(id=charity.id),)
     )
     assert client.post(url).status_code == 302
     assert Event.objects.filter(user=member, charity=charity, action="reject").exists()

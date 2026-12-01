@@ -13,7 +13,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from apps.accounts import services as accounts
-from apps.events.services import record_event
+from apps.events import services as events
 
 from .contracts import (
     CharityCard,
@@ -140,7 +140,7 @@ def update_charity(charity_id, by_user_id=None, **changes):
             setattr(charity, field, changes[field])
         charity.save(update_fields=changed)
         # Every change to a charity is recorded as a charity_updated EVENT (§6.1, D-039).
-        record_event(charity_id, "charity_updated", user_id=by_user_id)
+        events.record_event(charity_id, "charity_updated", user_id=by_user_id)
 
 
 def _set_visible(charity_id, visible, by_user_id):
@@ -153,7 +153,7 @@ def _set_visible(charity_id, visible, by_user_id):
         charity.is_visible = visible
         charity.save(update_fields=["is_visible"])
         # Every change to a charity is recorded as a charity_updated EVENT (§6.1, D-039).
-        record_event(charity_id, "charity_updated", user_id=by_user_id)
+        events.record_event(charity_id, "charity_updated", user_id=by_user_id)
 
 
 # --- Listing -----------------------------------------------------------------
@@ -784,4 +784,4 @@ def apply_charity_edit(charity_id, field, new_value, by_user_id=None) -> None:
             link.url = url
             link.save(update_fields=["url"])
         # Every change to a charity is recorded as a charity_updated EVENT (D-052).
-        record_event(charity_id, "charity_updated", user_id=by_user_id)
+        events.record_event(charity_id, "charity_updated", user_id=by_user_id)

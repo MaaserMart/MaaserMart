@@ -7,8 +7,8 @@ from fractions import Fraction
 
 from django.conf import settings
 
-from apps.charities.services import recommendation_charities
-from apps.events.services import recommendation_signals
+from apps.charities import services as charities
+from apps.events import services as events
 
 logger = logging.getLogger("maasermart.recommendations.audit")
 
@@ -29,7 +29,7 @@ def recommend_for(user_id) -> tuple[Recommendation, ...]:
     provisional: the design leaves them and the minimum history to testing.
     Hidden events remain in the denominator but not the numerator.
     """
-    total, counts, rejected = recommendation_signals(user_id)
+    total, counts, rejected = events.recommendation_signals(user_id)
     minimum = getattr(settings, "RECOMMENDATIONS_MIN_HISTORY", 3)
     x = Fraction(str(getattr(settings, "RECOMMENDATIONS_THRESHOLD", 0.2)))
     y = Fraction(str(getattr(settings, "RECOMMENDATIONS_SINGLE_OFFSET", 0.1)))
@@ -38,8 +38,8 @@ def recommend_for(user_id) -> tuple[Recommendation, ...]:
         logger.info("recommendation user_id=%s total=%s tiers=[]", user_id, total)
         return ()
 
-    charities = recommendation_charities(counts.keys())
-    by_id = {charity.id: charity for charity in charities}
+    shown = charities.recommendation_charities(counts.keys())
+    by_id = {charity.id: charity for charity in shown}
     domain_counts = defaultdict(int)
     location_counts = defaultdict(int)
     pair_counts = defaultdict(int)
@@ -55,7 +55,7 @@ def recommend_for(user_id) -> tuple[Recommendation, ...]:
             location_counts[location_id] += count
 
     tiers = [[], [], []]
-    for charity in charities:
+    for charity in shown:
         if not charity.is_visible or charity.id in rejected:
             continue
         if Fraction(counts.get(charity.id, 0), total) > x:

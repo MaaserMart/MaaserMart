@@ -84,7 +84,7 @@ def test_rejecting_a_recommendation_is_refused_without_the_member_role(client, m
     charity = CharityFactory()
     # Even when the charity is offered, a non-member can't reject it.
     offered = (SimpleNamespace(id=charity.pk),)
-    monkeypatch.setattr("apps.dashboards.views.recommend_for", lambda user_id: offered)
+    monkeypatch.setattr("apps.recommendations.services.recommend_for", lambda user_id: offered)
     assert client.post(f"/dashboard/recommendations/{charity.pk}/reject/").status_code == 404
     assert not Event.objects.filter(action="reject").exists()
 

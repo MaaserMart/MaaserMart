@@ -16,9 +16,11 @@ MaaserMart is a Django modular monolith: DTL templates, HTMX + Alpine, PostgreSQ
 - `config/`: settings (`config/settings/{base,local,test,prod}.py`, with secrets from env vars only), root URLs, WSGI, Celery.
 - `apps/`: the nine apps from design doc §6.1 (accounts, charities, events, approvals, support, tools, recommendations, chatbot, dashboards).
 - `templates/base.html`: the nav bar. Every page extends it. HTMX and Alpine are served from `static/vendor/`, never a CDN (D-029).
+- A page template belongs to the app that renders it: `apps/<app>/templates/<app>/`. The project `templates/` folder holds only what no app owns — `base.html`, the error pages (403/404/500/503), and `templates/admin/index.html`. Both loaders are configured, so a template is found either way; put a new one in its app (issue #86).
 - `tests/unit/`, `tests/integration/`, `tests/factories/` (shared factory_boy factories).
 
 ## App boundaries
+- When one app calls another, use the module alias: `from apps.charities import services as charities`, then `charities.get_charity_name(...)`. Twelve files imported the function directly (`from apps.charities.services import ...`) and three used both spellings on adjacent lines, which made a boundary check read two grammars (issue #83). Inside an app, importing its own modules directly is fine.
 - Apps talk to each other only through their `services.py`. Never import another app's models or query its tables. Foreign keys to another app's models use string labels (`"charities.Charity"`) and `related_name="+"`; they are schema-only and may point either way (D-034). Only call the apps that §6.1 lists as dependencies. (D-006)
 - Exception: test factories and the dev seed command (`apps/dashboards/management/commands/seed.py`) may create any app's rows directly. They are dev tooling, never runtime code. (D-022)
 - Files grow into packages when they get big: `services.py` becomes `services/`, `views.py` becomes `views/`, and so on.

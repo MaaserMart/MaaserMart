@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.accounts import services as accounts
 from apps.approvals import services as approvals
-from apps.events.services import record_event
+from apps.events import services as events
 
 from .filters import keep_known_ids, requested_numbers, unknown_ids
 from .forms import CharityEditForm, CharityRequestForm, ReviewForm
@@ -101,7 +101,7 @@ def _count_visit(charity_id: int, action: str, **context) -> None:
     without preventing the page or redirect from being served.
     """
     try:
-        record_event(charity_id, action, **context)
+        events.record_event(charity_id, action, **context)
     except (ValueError, DatabaseError):
         logger.warning(
             "visit not counted: charity_id=%s action=%s context=%s",

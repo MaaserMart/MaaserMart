@@ -16,7 +16,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from apps.charities.services import find_charities_by_name, get_charity_choice
+from apps.charities import services as charities
 from common.clients import client_network
 
 from . import verification
@@ -95,7 +95,7 @@ def report_page(request: HttpRequest) -> HttpResponse:
     the charity chosen; otherwise the visitor searches by name and picks one.
     """
     data = request.POST if request.method == "POST" else request.GET
-    charity = get_charity_choice(data.get("charity"))
+    charity = charities.get_charity_choice(data.get("charity"))
     query = data.get("q", "").strip()
     notice = error = None
     if request.method == "POST":
@@ -113,7 +113,7 @@ def report_page(request: HttpRequest) -> HttpResponse:
                 error = str(exc)
             else:
                 return render(request, "support/sent.html", {"kind": "report", "charity": charity})
-    matches = find_charities_by_name(query) if query and charity is None else ()
+    matches = charities.find_charities_by_name(query) if query and charity is None else ()
     return render(
         request,
         "support/report.html",
