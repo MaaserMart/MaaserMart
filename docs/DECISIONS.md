@@ -504,6 +504,8 @@ Rules for this file:
 - Why: D-038 makes `is_visible` the visibility switch and gives every charity `False` by default. Nothing calls `publish_charity` yet, because the admin approval queue is not built. Reading `is_visible` literally would render an empty listing and make the tracer bullet unverifiable. This is a deliberate, temporary departure from D-038 and it is undone by one argument when the queue exists.
 - Where in code: `apps/charities/repositories.py` (`published_only`), `apps/charities/views.py` (`listing`)
 
+---
+
 ## D-044: AWS environment: RDS, SQS and SES in us-east-2
 - Date: 2026-11-13
 - Decided by: Benjamin (AWS environment owner); open to CEO override by a later entry
@@ -1051,6 +1053,15 @@ Rules for this file:
 - Decision: The password show/hide eye and the six signup code boxes run from `static/js/auth.js`, a same-origin file, instead of Alpine attributes and an inline `<script>`. Alpine stays loaded for later pages.
 - Why: Production sends `default-src 'self'`, which blocks `eval` and inline scripts. Alpine's regular build evaluates its attribute expressions with `eval`, so on the live site both widgets fell back to plain fields. Local settings send no CSP, so it never showed there. Any future Alpine use needs Alpine's CSP build (`@alpinejs/csp`) or plain script.
 - Where in code: `static/js/auth.js`, `templates/accounts/_password_input.html`, `templates/accounts/signup_verify.html`, `templates/base.html`, `static/css/site.css`
+## D-YOSEF-new-charity-email: A visitor who requests a new charity gives an email for the decision
+
+- Date: 2026-11-29
+- Decided by: CEO (Yosef)
+- Status: Active
+- Design doc ref: §5.2.6, §6.2.14
+- Decision: NEW_CHARITY_REQUEST gains `contact_email`, `EmailField(max_length=254)`, nullable. Anyone can request a new charity, a visitor who is not logged in included (§6.2.14 "Anyone can request"). A visitor must type an email address, and the approve or reject email goes there. A logged-in request leaves it NULL and the email goes to the account's address. The "visitor must give one" rule lives in the form and service, not the database: who submitted is on APPROVAL_REQUEST (`submitted_by`), another table, so a check constraint cannot see it.
+- Why: APPROVAL_REQUEST.submitted_by is already nullable, so a visitor's request could be stored, but it had no address to send the decision to.
+- Where in code: `apps/approvals/models.py` (`NewCharityRequest.contact_email`), `apps/approvals/migrations/0003_newcharityrequest_contact_email.py`
 
 ## Open questions
 

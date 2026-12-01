@@ -58,6 +58,9 @@ class NewCharityRequest(models.Model):
         ApprovalRequest, on_delete=models.CASCADE, related_name="new_charity"
     )
     charity = models.ForeignKey("charities.Charity", on_delete=models.PROTECT, related_name="+")
+    # A visitor's address for the decision email; NULL when a logged-in user asked
+    # (D-YOSEF-new-charity-email).
+    contact_email = models.EmailField(max_length=254, null=True, blank=True)
 
 
 class OwnerClaimRequest(models.Model):
