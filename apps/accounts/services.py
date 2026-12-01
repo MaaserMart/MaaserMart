@@ -109,6 +109,7 @@ def usernames(user_ids) -> dict[int, str]:
 logger = logging.getLogger(__name__)
 
 ADMIN = "admin"
+MEMBER = RoleAssignment.Role.MEMBER.value
 RABBI = RoleAssignment.Role.RABBI.value
 CHARITY_OWNER = RoleAssignment.Role.CHARITY_OWNER.value
 
@@ -155,41 +156,20 @@ class SignupOutcome(enum.Enum):
     EMAIL_TAKEN = "email_taken"
 
 
-def is_applicant(user):
-    """An applicant: an account with no role that isn't staff (D-YOSEF-rabbi-signup).
-
-    A rabbi or charity owner applicant (D-YOSEF-owner-signup). Staff without a
-    role use Django admin, not an application.
-    """
-    return user.is_authenticated and not user.is_staff and not find_role(user)
-
-
 def submit_member_signup(username, email, password_hash):
     """Create a USER with the member role (§6.2.2.5). Both rows or neither.
+
+    Every signup is a member, rabbi and owner applicants too: roles stack
+    (D-YOSEF-stacked-roles).
 
     Takes the password already hashed, so the plain password never has to be
     kept between signup steps. The unique indexes decide if two people race for
     the same username or email. Returns (SignupOutcome, user or None).
     """
-    return _create_account(username, email, password_hash, RoleAssignment.Role.MEMBER)
-
-
-def submit_applicant_signup(username, email, password_hash):
-    """Create a USER with no role yet: a rabbi or owner applicant (D-YOSEF-rabbi-signup).
-
-    The account logs in, but sees only its application and its status until an
-    admin approves it and grants the role. Returns (SignupOutcome, user or None),
-    as submit_member_signup does.
-    """
-    return _create_account(username, email, password_hash, None)
-
-
-def _create_account(username, email, password_hash, role):
     try:
         with transaction.atomic():
             user = User.objects.create(username=username, email=email, password=password_hash)
-            if role is not None:
-                RoleAssignment.objects.create(user=user, role=role)
+            RoleAssignment.objects.create(user=user, role=RoleAssignment.Role.MEMBER)
     except IntegrityError as error:
         constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
         if constraint == "user_username_ci_uniq":
@@ -221,10 +201,35 @@ def add_charity_owner(user_id, charity_id):
 
 
 def dashboard_for(user):
-    """Where "Dashboard" takes a logged-in user (D-YOSEF-dashboard-router)."""
+    """Where login lands: a rabbi's, owner's or admin's dashboard first (D-YOSEF-stacked-roles)."""
     from .login import dashboard_for as _dashboard_for  # login imports this module.
 
     return _dashboard_for(user)
+
+
+def regular_dashboard_for(user):
+    """Where the nav's "Dashboard" goes: a member's member dashboard (D-YOSEF-stacked-roles)."""
+    from .login import regular_dashboard_for as _regular  # login imports this module.
+
+    return _regular(user)
+
+
+def applicable_roles(user):
+    """The roles a user can still apply for: rabbi and charity owner, less those held."""
+    held = find_role(user)
+    return [role for role in (RABBI, CHARITY_OWNER) if role not in held]
+
+
+ROLE_TAB_LABELS = {
+    ADMIN: "Admin",
+    RABBI: "Rabbi dashboard",
+    CHARITY_OWNER: "Charity owner dashboard",
+}
+
+
+def role_tabs(user):
+    """Nav tabs for the roles beside member, as (label, role): [("Rabbi dashboard", "rabbi")]."""
+    return [(ROLE_TAB_LABELS[role], role) for role in find_role(user) if role in ROLE_TAB_LABELS]
 
 
 def is_member(user_id) -> bool:

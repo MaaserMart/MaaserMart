@@ -60,6 +60,8 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 # The nav's links: only what a URL pattern actually resolves (B1).
                 "apps.support.context_processors.nav",
+                # Role dashboards and "My application" beside it (D-YOSEF-stacked-roles).
+                "apps.accounts.context_processors.account_tabs",
             ],
         },
     },

@@ -43,7 +43,6 @@ from .ratelimit import client_network, take_token
 from .services import (
     SignupOutcome,
     enqueue_signup_code,
-    submit_applicant_signup,
     submit_member_signup,
 )
 
@@ -73,7 +72,7 @@ class SignupResult(enum.Enum):
     INVALID = "invalid"  # The form says which fields.
     TOO_MANY_EMAILS = "too_many_emails"
     OK = "ok"
-    APPLICANT = "applicant"  # A rabbi's or owner's account, with no role until an admin approves.
+    APPLICANT = "applicant"  # A new member who came to apply: the application is next.
     NO_SIGNUP = "no_signup"
     EXPIRED = "expired"
     WRONG_CODE = "wrong_code"
@@ -241,8 +240,9 @@ def verify_signup(request, code):
     # Used up: a copy of this session elsewhere can't try the code again.
     exhaust_tries(_tries_key(pending))
     del request.session[SESSION_KEY]
-    create = submit_applicant_signup if pending.get("applying_for") else submit_member_signup
-    outcome, user = create(pending["username"], pending["email"], pending["password_hash"])
+    outcome, user = submit_member_signup(
+        pending["username"], pending["email"], pending["password_hash"]
+    )
     if outcome is not SignupOutcome.CREATED:
         return SignupResult.TAKEN, None
     login(request, user, backend=BACKEND)

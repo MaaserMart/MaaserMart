@@ -13,9 +13,15 @@ from common.verification import CODE_LENGTH, CODE_LIFETIME_SECONDS, MAX_CODE_TRI
 
 from . import signup
 from .forms import RabbiApplicationForm
-from .login import LoginResult, attempt_login, dashboard_url, redirect_after_login
+from .login import (
+    LoginResult,
+    attempt_login,
+    dashboard_for,
+    dashboard_url,
+    redirect_after_login,
+)
 from .models import RoleAssignment
-from .services import ADMIN, find_role, is_applicant
+from .services import ADMIN, CHARITY_OWNER, RABBI, applicable_roles, find_role, is_member
 
 MESSAGES = {
     LoginResult.MISSING_CREDENTIALS: "Enter your username and password.",
@@ -91,10 +97,16 @@ APPLICATION_PAGES = {
 }
 
 
+# An application's role, as approvals words it, to the role it grants.
+APPLIED_ROLES = {"rabbi": RABBI, "charity owner": CHARITY_OWNER}
+
+
 def _signup_page(request, kind):
     if request.user.is_authenticated:
-        # Already has an account: signing up again isn't a path (D-033). A rabbi
-        # signs up with a different email (D-YOSEF-rabbi-signup).
+        # Already has an account: signing up again isn't a path (D-033). A member
+        # applies from it instead (D-YOSEF-stacked-roles).
+        if kind in APPLICATION_PAGES:
+            return redirect(APPLICATION_PAGES[kind])
         return redirect(redirect_after_login(request, request.user))
     form_class, template = SIGNUP_PAGES[kind]
     form = form_class(request.POST or None)
@@ -170,31 +182,46 @@ def signup_verify_view(request):
     return render(request, "accounts/signup_verify.html", context, status=status)
 
 
-def _applicant_or_redirect(request):
-    """None for an applicant (rabbi or owner); else where to send them.
+def _cannot_apply(request, role=None):
+    """None if this user may apply; else where to send them (D-YOSEF-stacked-roles).
 
-    A member, an approved rabbi or owner, or a staff user has nothing to apply for here.
+    Any member may apply as a rabbi or charity owner, once per account: someone
+    who already applied, whatever the outcome, is shown that application. A role
+    already held, however it was given, can't be applied for (`role`; None means
+    any role).
     """
-    if not is_applicant(request.user):
-        return redirect(redirect_after_login(request, request.user))
+    if not is_member(request.user.id):
+        return redirect(dashboard_for(request.user))
+    if approvals.latest_application(request.user) is not None:
+        return redirect("accounts:pending")
+    applicable = applicable_roles(request.user)
+    if role is not None and role not in applicable:
+        return redirect(dashboard_url(role))
+    if not applicable:
+        return redirect(dashboard_for(request.user))
     return None
+
+
+def _after_submit(outcome, role):
+    """The role was granted between the checks and the submit: nothing was sent."""
+    if outcome is approvals.SubmitOutcome.ALREADY_GRANTED:
+        return redirect(dashboard_url(role))
+    return redirect("accounts:pending")
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def rabbi_application_view(request):
     """The rabbi's details for the admin. The user is the one logged in, never from the URL."""
-    elsewhere = _applicant_or_redirect(request)
+    elsewhere = _cannot_apply(request, RABBI)
     if elsewhere:
         return elsewhere
-    if approvals.latest_application(request.user) is not None:
-        return redirect("accounts:pending")  # Already sent: one application per account.
     form = RabbiApplicationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        approvals.submit_rabbi_request(
+        outcome = approvals.submit_rabbi_request(
             request.user, form.cleaned_data["display_name"], form.cleaned_data["title"]
         )
-        return redirect("accounts:pending")
+        return _after_submit(outcome, RABBI)
     return render(request, "accounts/rabbi_application.html", {"form": form})
 
 
@@ -220,11 +247,9 @@ def owner_application_view(request):
     sends `HX-Request`, and only the results come back). Without JavaScript it
     submits as a normal form and the whole page shows them.
     """
-    elsewhere = _applicant_or_redirect(request)
+    elsewhere = _cannot_apply(request, CHARITY_OWNER)
     if elsewhere:
         return elsewhere
-    if approvals.latest_application(request.user) is not None:
-        return redirect("accounts:pending")  # Already sent: one application per account.
     error = None
     status = 200
     if request.method == "POST":
@@ -235,7 +260,7 @@ def owner_application_view(request):
         if charity_id is not None:
             outcome = approvals.submit_owner_claim(request.user, charity_id)
             if outcome is not approvals.SubmitOutcome.NO_SUCH_CHARITY:
-                return redirect("accounts:pending")
+                return _after_submit(outcome, CHARITY_OWNER)
         error = CLAIM_ERRORS[approvals.SubmitOutcome.NO_SUCH_CHARITY]
         status = 400
     term = request.GET.get("q", "")
@@ -248,24 +273,35 @@ def owner_application_view(request):
 
 
 @login_required
-def pending_view(request):
-    """An applicant's only page: the state of the application."""
-    elsewhere = _applicant_or_redirect(request)
+def apply_view(request):
+    """Pick an application: rabbi or charity owner (D-YOSEF-stacked-roles)."""
+    elsewhere = _cannot_apply(request)
     if elsewhere:
         return elsewhere
+    context = {"applicable": applicable_roles(request.user)}
+    return render(request, "accounts/choose_application.html", context)
+
+
+@login_required
+def pending_view(request):
+    """The nav's "My application": the state of this user's application."""
     application = approvals.latest_application(request.user)
     if application is None:
-        # Nothing sent yet, e.g. logged out before applying. Which one isn't
-        # stored until the application is, so the applicant picks.
-        return render(request, "accounts/choose_application.html")
+        return redirect("accounts:apply")
     role, status = application
     context = {"role": role, "status": status}
     if status == approvals.Status.REJECTED:
         context["message"] = approvals.rejected_message(role)
     elif status == approvals.Status.APPROVED:
-        # Approved, yet the account holds no role (e.g. the role was removed later).
-        context["message"] = (
-            f"Your {role} application was approved, but your account isn't set up yet. "
-            f"Please email {settings.SUPPORT_EMAIL}."
-        )
+        # A request of another kind (a new charity) grants no role, so none can be missing.
+        if role not in APPLIED_ROLES or APPLIED_ROLES[role] in find_role(request.user):
+            context["message"] = (
+                f"Your {role} application was approved. "
+                f"Your {role} dashboard is in the menu at the top."
+            )
+        else:
+            context["message"] = (
+                f"Your {role} application was approved, but your account no longer has "
+                f"that role. If you think this is a mistake, please email {settings.SUPPORT_EMAIL}."
+            )
     return render(request, "accounts/pending.html", context)

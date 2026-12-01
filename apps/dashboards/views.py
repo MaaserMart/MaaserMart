@@ -28,12 +28,15 @@ FROM_CHARITY = "charity"
 @require_GET
 @login_required
 def dashboard_view(request):
-    """The nav's "Dashboard": the user's own dashboard, the chooser, or their application.
+    """The nav's "Dashboard": a member's own member dashboard (D-YOSEF-stacked-roles).
+
+    Someone without the member role goes where login would send them. A rabbi's,
+    owner's or admin's dashboard has its own nav tab.
 
     Each dashboard checks the role again on every request, so typing another
     role's address gets a 404, whatever the nav showed.
     """
-    return redirect(accounts.dashboard_for(request.user))
+    return redirect(accounts.regular_dashboard_for(request.user))
 
 
 @require_GET
