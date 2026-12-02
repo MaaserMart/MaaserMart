@@ -197,10 +197,12 @@ CHATBOT_ANSWER_SECONDS = env.int("CHATBOT_ANSWER_SECONDS", default=120)
 
 # Recommendation thresholds are provisional (§6.2.11 leaves tuning open).
 # They are fractions of all qualifying history, including entries a member hid.
+# The three tier bars are x, then x + the pair offset, then x + the single offset,
+# so the ladder is 0.20 / 0.30 / 0.40 and a later tier is never the easier one (D-087).
 RECOMMENDATIONS_MIN_HISTORY = env.int("RECOMMENDATIONS_MIN_HISTORY", default=3)
 RECOMMENDATIONS_THRESHOLD = env.float("RECOMMENDATIONS_THRESHOLD", default=0.2)
-RECOMMENDATIONS_SINGLE_OFFSET = env.float("RECOMMENDATIONS_SINGLE_OFFSET", default=0.1)
-RECOMMENDATIONS_PAIR_OFFSET = env.float("RECOMMENDATIONS_PAIR_OFFSET", default=0.2)
+RECOMMENDATIONS_SINGLE_OFFSET = env.float("RECOMMENDATIONS_SINGLE_OFFSET", default=0.2)
+RECOMMENDATIONS_PAIR_OFFSET = env.float("RECOMMENDATIONS_PAIR_OFFSET", default=0.1)
 
 # Recommendation audit data is private. Production supplies a restricted file
 # handler; development/test discard it unless explicitly configured.

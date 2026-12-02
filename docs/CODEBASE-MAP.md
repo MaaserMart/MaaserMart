@@ -590,7 +590,7 @@ then the areas in the order the rest of this map reads them.
 ├── config/
 │   ├── settings/
 │   │   ├── __init__.py  (0 lines)
-│   │   ├── base.py  (221 lines)
+│   │   ├── base.py  (223 lines)
 │   │   ├── local.py  (20 lines)
 │   │   ├── prod.py  (104 lines)
 │   │   └── test.py  (22 lines)
@@ -619,8 +619,8 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── PR-31-chatbot-providers.md  (934 lines)
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
-│   ├── CODEBASE-MAP.md  (2513 lines)
-│   ├── DECISIONS.md  (1307 lines)
+│   ├── CODEBASE-MAP.md  (2515 lines)
+│   ├── DECISIONS.md  (1317 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
 │   ├── NOTES.md  (108 lines)
@@ -722,6 +722,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_ratelimit.py  (202 lines)
 │   │   ├── test_rds_wake.py  (203 lines)
 │   │   ├── test_recommendation_audit_logging.py  (64 lines)
+│   │   ├── test_recommendation_thresholds.py  (45 lines)
 │   │   ├── test_recommendations.py  (110 lines)
 │   │   ├── test_repositories.py  (227 lines)
 │   │   ├── test_reviews.py  (124 lines)
@@ -745,7 +746,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── __init__.py  (0 lines)
 │   └── conftest.py  (45 lines)
 ├── .dockerignore  (17 lines)
-├── .env.example  (69 lines)
+├── .env.example  (72 lines)
 ├── .gitignore  (33 lines)
 ├── .python-version  (1 lines)
 ├── CLAUDE.md  (62 lines)
@@ -770,7 +771,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.dockerignore` | file | 17 |  |
-| `.env.example` | example | 69 |  |
+| `.env.example` | example | 72 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
 | `.gitignore` | file | 33 |  |
 | `.python-version` | file | 1 |  |
@@ -2175,7 +2176,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `config/__init__.py` | python (package marker) | 3 | package marker. |
 | `config/celery.py` | python | 9 |  |
 | `config/settings/__init__.py` | python (package marker) | 0 | package marker. |
-| `config/settings/base.py` | python | 221 | Settings shared by every environment. |
+| `config/settings/base.py` | python | 223 | Settings shared by every environment. |
 | `config/settings/local.py` | python | 20 | Local development: DEBUG on, console email unless SES is asked for, Celery inline. |
 | `config/settings/prod.py` | python | 104 | Production: behind Caddy + Gunicorn, Postgres on RDS, SQS for Celery, SES for email. |
 | `config/settings/test.py` | python | 22 | Test runs: fast hashing, in-memory email, Celery inline. |
@@ -2381,6 +2382,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_ratelimit.py` | python | 202 | Token-bucket rate limit and the client IP behind Caddy (D-YOSEF-accounts-login). |
 | `tests/unit/test_rds_wake.py` | python | 203 | The wake gate's conversation with the AWS API, against a fake client (D-070). |
 | `tests/unit/test_recommendation_audit_logging.py` | python | 64 | Personal recommendation signals stay out of ordinary application logs. |
+| `tests/unit/test_recommendation_thresholds.py` | python | 45 | The thresholds production actually ships (D-087). |
 | `tests/unit/test_recommendations.py` | python | 110 | Recommendation ranking, privacy and activity semantics (§6.2.11). |
 | `tests/unit/test_repositories.py` | python | 227 | Tests for the Postgres-backed repository. |
 | `tests/unit/test_reviews.py` | python | 124 | Members can write and edit one review; everyone can read it. |
@@ -2410,7 +2412,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/CODEBASE-MAP.md` | markdown | 2513 |  |
-| `docs/DECISIONS.md` | markdown | 1307 |  |
+| `docs/DECISIONS.md` | markdown | 1317 |  |
 | `docs/NOTES.md` | markdown | 108 |  |
 | `docs/design.docx` | document | 0 |  |
 | `docs/dilbert/PR-28-help-report.md` | markdown | 1374 |  |
