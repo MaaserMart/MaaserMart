@@ -531,7 +531,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── admin.py  (1 lines)
 │   │   ├── apps.py  (7 lines)
 │   │   ├── models.py  (1 lines)
-│   │   └── services.py  (91 lines)
+│   │   └── services.py  (108 lines)
 │   ├── support/
 │   │   ├── management/
 │   │   │   ├── commands/
@@ -619,7 +619,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── PR-31-chatbot-providers.md  (934 lines)
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
-│   ├── CODEBASE-MAP.md  (2515 lines)
+│   ├── CODEBASE-MAP.md  (2516 lines)
 │   ├── DECISIONS.md  (1317 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -722,7 +722,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_ratelimit.py  (202 lines)
 │   │   ├── test_rds_wake.py  (203 lines)
 │   │   ├── test_recommendation_audit_logging.py  (64 lines)
-│   │   ├── test_recommendation_thresholds.py  (45 lines)
+│   │   ├── test_recommendation_thresholds.py  (93 lines)
 │   │   ├── test_recommendations.py  (110 lines)
 │   │   ├── test_repositories.py  (227 lines)
 │   │   ├── test_reviews.py  (124 lines)
@@ -1857,7 +1857,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/recommendations/apps.py` | python | 7 | Django's app configuration for this app. |
 | `apps/recommendations/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/recommendations/models.py` | python | 1 |  |
-| `apps/recommendations/services.py` | python | 91 | Rank recommendations from a member's activity (§6.2.11). |
+| `apps/recommendations/services.py` | python | 108 | Rank recommendations from a member's activity (§6.2.11). |
 
 **`apps/recommendations/apps.py`**
 
@@ -1873,6 +1873,7 @@ objects, functions and tables each module defines, with the kind of each name.
 
 | Function | Takes | Returns |
 |---|---|---|
+| `thresholds` | — | tuple[int, Fraction, Fraction, Fraction] |
 | `recommend_for` | user_id | tuple[Recommendation, ...] |
 
 ### 5.9 chatbot — the panel, the tools, the provider
@@ -2382,7 +2383,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_ratelimit.py` | python | 202 | Token-bucket rate limit and the client IP behind Caddy (D-YOSEF-accounts-login). |
 | `tests/unit/test_rds_wake.py` | python | 203 | The wake gate's conversation with the AWS API, against a fake client (D-070). |
 | `tests/unit/test_recommendation_audit_logging.py` | python | 64 | Personal recommendation signals stay out of ordinary application logs. |
-| `tests/unit/test_recommendation_thresholds.py` | python | 45 | The thresholds production actually ships (D-087). |
+| `tests/unit/test_recommendation_thresholds.py` | python | 93 | The thresholds production actually ships (D-087). |
 | `tests/unit/test_recommendations.py` | python | 110 | Recommendation ranking, privacy and activity semantics (§6.2.11). |
 | `tests/unit/test_repositories.py` | python | 227 | Tests for the Postgres-backed repository. |
 | `tests/unit/test_reviews.py` | python | 124 | Members can write and edit one review; everyone can read it. |
@@ -2411,7 +2412,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2513 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2515 |  |
 | `docs/DECISIONS.md` | markdown | 1317 |  |
 | `docs/NOTES.md` | markdown | 108 |  |
 | `docs/design.docx` | document | 0 |  |

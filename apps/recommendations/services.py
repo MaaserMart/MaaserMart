@@ -22,18 +22,35 @@ class Recommendation:
     tagline: str | None
 
 
+def thresholds() -> tuple[int, Fraction, Fraction, Fraction]:
+    """The four numbers, read from settings and nowhere else (D-087).
+
+    These were `getattr(settings, name, <fallback>)`, so this file carried a second
+    copy of every default beside the one in `config/settings/base.py`. D-087 changed
+    the two offsets there and left these reading 0.1 and 0.2, so the file stated the
+    opposite of the settings it was reading. The copies were dead — `getattr` returns
+    the setting whenever it exists, and `base.py` defines all four — but a fallback
+    is a claim about the default, and this one was wrong. The day a settings module
+    omits a key is the day it starts being right about the wrong number.
+
+    Settings are the single source of truth, so nothing here needs remembering.
+    """
+    return (
+        settings.RECOMMENDATIONS_MIN_HISTORY,
+        Fraction(str(settings.RECOMMENDATIONS_THRESHOLD)),
+        Fraction(str(settings.RECOMMENDATIONS_SINGLE_OFFSET)),
+        Fraction(str(settings.RECOMMENDATIONS_PAIR_OFFSET)),
+    )
+
+
 def recommend_for(user_id) -> tuple[Recommendation, ...]:
     """Return published charities in tier order, excluding every prior rejection.
 
-    Thresholds are proportions, and are strict as in the design. Defaults are
-    provisional: the design leaves them and the minimum history to testing.
-    Hidden events remain in the denominator but not the numerator.
+    Thresholds are proportions, and are strict as in the design. Hidden events
+    remain in the denominator but not the numerator.
     """
     total, counts, rejected = events.recommendation_signals(user_id)
-    minimum = getattr(settings, "RECOMMENDATIONS_MIN_HISTORY", 3)
-    x = Fraction(str(getattr(settings, "RECOMMENDATIONS_THRESHOLD", 0.2)))
-    y = Fraction(str(getattr(settings, "RECOMMENDATIONS_SINGLE_OFFSET", 0.1)))
-    z = Fraction(str(getattr(settings, "RECOMMENDATIONS_PAIR_OFFSET", 0.2)))
+    minimum, x, y, z = thresholds()
     if total < minimum or total == 0:
         logger.info("recommendation user_id=%s total=%s tiers=[]", user_id, total)
         return ()
