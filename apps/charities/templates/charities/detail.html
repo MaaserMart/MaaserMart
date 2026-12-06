@@ -107,7 +107,7 @@
 
     <section class="charity-page__section" aria-labelledby="reviews-heading">
       <h2 class="charity-page__heading" id="reviews-heading">Reviews</h2>
-      {% if user.is_authenticated %}
+      {% if can_review %}
         <form method="post" action="{% url 'charities:review' charity.id %}" class="ticket-form">
           {% csrf_token %}
           <h3>{% if own_review %}Edit your review{% else %}Write a review{% endif %}</h3>
@@ -131,6 +131,8 @@
           </div>
           <button class="button" type="submit">{% if own_review %}Update review{% else %}Submit review{% endif %}</button>
         </form>
+      {% elif user.is_authenticated %}
+        <p class="empty">Only members can write reviews. You can add the member role to your account.</p>
       {% else %}
         <p><a href="{{ login_url }}?next={{ request.path|urlencode }}">Log in to write a review</a></p>
       {% endif %}

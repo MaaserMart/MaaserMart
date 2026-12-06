@@ -106,9 +106,9 @@ def test_admin_only_goes_to_the_admin_dashboard():
 
 
 @pytest.mark.urls(STUB)
-def test_a_rabbi_who_is_also_a_member_goes_to_the_rabbi_dashboard():
-    """Roles stack on member; the role beside it wins (D-YOSEF-stacked-roles)."""
-    assert go(user_with(Role.MEMBER, Role.RABBI)) == "/dashboard/rabbi/"
+def test_a_rabbi_who_is_also_a_member_goes_to_the_chooser():
+    """Two dashboards mean a chooser (§6.2.1.5, D-YOSEF-roles-separate)."""
+    assert go(user_with(Role.MEMBER, Role.RABBI)) == "/accounts/choose-dashboard/"
 
 
 @pytest.mark.urls(STUB)
@@ -118,8 +118,8 @@ def test_two_roles_beside_member_go_to_the_chooser():
 
 
 @pytest.mark.urls(STUB)
-def test_a_member_who_is_also_admin_goes_to_the_admin_dashboard():
-    assert go(user_with(Role.MEMBER, is_superuser=True)) == "/dashboard/admin/"
+def test_a_member_who_is_also_admin_goes_to_the_chooser():
+    assert go(user_with(Role.MEMBER, is_superuser=True)) == "/accounts/choose-dashboard/"
 
 
 @pytest.mark.urls(STUB)
@@ -128,7 +128,7 @@ def test_one_role_never_goes_to_the_chooser():
 
 
 def test_a_user_with_no_roles_goes_home():
-    """Every signup is a member now (D-YOSEF-stacked-roles); no role is e.g. staff."""
+    """A new rabbi or owner signup waits for approval with no role (D-YOSEF-roles-separate)."""
     assert go(user_with()) == reverse("home")
 
 

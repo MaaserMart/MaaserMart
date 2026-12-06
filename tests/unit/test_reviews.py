@@ -5,11 +5,17 @@ from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 
+from apps.accounts.models import RoleAssignment
 from apps.charities.models import Review
 from apps.charities.services import get_user_review, save_review
-from tests.factories import CharityFactory, UserFactory
+from tests.factories import CharityFactory, RoleAssignmentFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
+
+
+def member_user():
+    """A signed-in account that holds the member role (D-YOSEF-roles-separate)."""
+    return RoleAssignmentFactory(role=RoleAssignment.Role.MEMBER).user
 
 
 def test_guest_can_read_but_cannot_submit(client):
@@ -30,7 +36,7 @@ def test_guest_can_read_but_cannot_submit(client):
 
 def test_submit_and_edit_review_updates_summary(client):
     charity = CharityFactory()
-    member = UserFactory()
+    member = member_user()
     client.force_login(member)
     url = reverse("charities:review", args=[charity.id])
     assert client.post(url, {"rating": 5, "body": "Excellent"}).status_code == 302
@@ -52,7 +58,7 @@ def test_submit_and_edit_review_updates_summary(client):
 @pytest.mark.parametrize("rating", ["", "0", "6", "3.5", "not a rating"])
 def test_invalid_ratings_do_not_write(client, rating):
     charity = CharityFactory()
-    member = UserFactory()
+    member = member_user()
     client.force_login(member)
     response = client.post(reverse("charities:review", args=[charity.id]), {"rating": rating})
     assert response.status_code == 400
@@ -64,7 +70,7 @@ def test_review_cannot_overwrite_another_members_review(client):
     charity = CharityFactory()
     other = UserFactory()
     Review.objects.create(charity=charity, author=other, rating=1, body="First")
-    client.force_login(UserFactory())
+    client.force_login(member_user())
     client.post(reverse("charities:review", args=[charity.id]), {"rating": 5, "body": "Second"})
     assert list(
         Review.objects.filter(charity=charity).order_by("rating").values_list("body", flat=True)
@@ -72,7 +78,7 @@ def test_review_cannot_overwrite_another_members_review(client):
 
 
 def test_unknown_charity_and_invalid_service_input(client):
-    member = UserFactory()
+    member = member_user()
     client.force_login(member)
     assert client.post(reverse("charities:review", args=[999999]), {"rating": 5}).status_code == 404
     charity = CharityFactory()
@@ -96,7 +102,7 @@ def test_rating_uses_required_radio_choices_and_preserves_saved_selection(client
                 self.inputs.append(attributes)
 
     charity = CharityFactory()
-    member = UserFactory()
+    member = member_user()
     Review.objects.create(charity=charity, author=member, rating=4)
     client.force_login(member)
     response = client.get(reverse("charities:detail", args=[charity.id]))
@@ -114,7 +120,7 @@ def test_rating_uses_required_radio_choices_and_preserves_saved_selection(client
 
 def test_missing_rating_error_is_associated_with_radio_group(client):
     charity = CharityFactory()
-    client.force_login(UserFactory())
+    client.force_login(member_user())
     response = client.post(reverse("charities:review", args=[charity.id]), {"body": "Text"})
     html = response.content.decode()
     assert response.status_code == 400

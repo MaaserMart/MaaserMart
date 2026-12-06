@@ -4,7 +4,7 @@
 <section class="auth">
   <h1 class="auth__title">Create your account</h1>
   {% if error %}<p class="auth__error" role="alert">{{ error }}</p>{% endif %}
-  <form class="auth__form" method="post" action="{% url 'accounts:signup' %}" novalidate>
+  <form class="auth__form" method="post" action="{% url 'accounts:member_signup' %}" novalidate>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     <label class="auth__field">

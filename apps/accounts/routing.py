@@ -43,27 +43,26 @@ def dashboard_url(role: str) -> str:
 
 
 def dashboard_for_roles(roles: list[str]) -> str:
-    """Where a user holding `roles` lands (D-YOSEF-stacked-roles).
+    """Where a user holding `roles` lands (§6.2.1.5, D-YOSEF-roles-separate).
 
-    Roles stack on top of member, so a role beside member wins: a rabbi who is
-    also a member lands on the rabbi dashboard. Two such roles get the chooser.
-    Only a member lands on the member dashboard. No role at all (staff) goes home,
-    where Django admin is linked.
+    The design gives every role its own dashboard and a chooser to anyone who
+    holds more than one. A single role lands on its own dashboard; an account
+    with no role (staff, or an applicant waiting for approval) goes home, where
+    Django admin is linked.
     """
-    others = [role for role in roles if role != MEMBER_ROLE]
-    if len(others) > 1:
+    dashboards = [role for role in roles if role in DASHBOARD_URL_NAMES]
+    if len(dashboards) > 1:
         return url_or_home(CHOOSER_URL_NAME)
-    if others:
-        return dashboard_url(others[0])
-    if roles:
-        return dashboard_url(MEMBER_ROLE)
+    if dashboards:
+        return dashboard_url(dashboards[0])
     return reverse(HOME_URL_NAME)
 
 
 def regular_dashboard_for_roles(roles: list[str]) -> str:
     """The nav's "Dashboard": the member dashboard for a member, else where login lands.
 
-    A rabbi's own dashboard has its own nav tab beside it (D-YOSEF-stacked-roles).
+    A member who also holds another role gets that role's tab beside this link; a
+    rabbi or owner with no member role lands on their own dashboard from here.
     """
     if MEMBER_ROLE in roles:
         return dashboard_url(MEMBER_ROLE)

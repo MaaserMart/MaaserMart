@@ -23,6 +23,7 @@ from .services import (
     applicable_roles,
     dashboard_for,
     find_role,
+    grant_member_role,
     is_member,
 )
 
@@ -127,8 +128,32 @@ def _signup_page(request, kind):
     return render(request, template, context)
 
 
+def signup_choice_view(request):
+    """§6.2.2's signup landing: choose member, charity owner or rabbi.
+
+    A signed-in account is not creating an account, so it goes to the page that
+    adds a role to the one it has.
+    """
+    if request.user.is_authenticated:
+        return redirect("accounts:apply")
+    return render(request, "accounts/signup_choice.html")
+
+
 @require_http_methods(["GET", "POST"])
 def signup_view(request):
+    """Member signup, or a signed-in user adding the member role (§6.2.2).
+
+    A signed-in rabbi or owner may become a member too: one account may hold
+    several roles (§2.4), but no role grants another (D-YOSEF-roles-separate).
+    Their details are already known, so no email or code is asked.
+    """
+    if request.user.is_authenticated:
+        if is_member(request.user.id):
+            return redirect(redirect_after_login(request, request.user))
+        if request.method == "POST":
+            grant_member_role(request.user.id)
+            return redirect("dashboards:member")
+        return render(request, "accounts/add_member.html")
     return _signup_page(request, "member")
 
 
@@ -186,15 +211,16 @@ def signup_verify_view(request):
 
 
 def _cannot_apply(request, role=None):
-    """None if this user may apply; else where to send them (D-YOSEF-stacked-roles).
+    """None if this user may apply; else where to send them (D-YOSEF-roles-separate).
 
-    Any member may apply as a rabbi or charity owner, once per account: someone
-    who already applied, whatever the outcome, is shown that application. A role
-    already held, however it was given, can't be applied for (`role`; None means
-    any role).
+    Any signed-in account may apply as a rabbi or charity owner, once per account:
+    someone who already applied, whatever the outcome, is shown that application.
+    A role already held, however it was given, can't be applied for (`role`; None
+    means any role). An account with no role yet (a rabbi or owner who signed up
+    but has not completed the application) may apply.
     """
-    if not is_member(request.user.id):
-        return redirect(dashboard_for(request.user))
+    if not request.user.is_authenticated:
+        return redirect("accounts:login")
     if approvals.latest_application(request.user) is not None:
         return redirect("accounts:pending")
     applicable = applicable_roles(request.user)

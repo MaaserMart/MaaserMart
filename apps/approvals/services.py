@@ -481,9 +481,8 @@ def decide_request(request_id, approve, admin_user):
                 lambda: emailed.append(_email_address(visitor_email, subject, message))
             )
         if user_id is not None:
-            if approve and request.kind in ROLE_KINDS:
-                # Roles stack on member (D-YOSEF-stacked-roles); an older account may lack it.
-                accounts.grant_role(user_id, accounts.MEMBER)
+            # Each application grants exactly its own role. No role adds another
+            # (D-YOSEF-roles-separate); a user who wants both applies for both.
             if approve and request.kind == Kind.RABBI:
                 accounts.grant_role(user_id, accounts.RABBI)
             if approve and request.kind == Kind.OWNER_CLAIM:

@@ -24,7 +24,8 @@ from tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
-SIGNUP = "/accounts/signup/"
+CHOOSER = "/accounts/signup/"
+SIGNUP = "/accounts/member-signup/"
 VERIFY = "/accounts/signup/verify/"
 GOOD = {
     "username": "sarah_k",
@@ -217,9 +218,16 @@ def test_username_lookup_uses_the_index(client):
     assert all("LOWER(" in sql and "UPPER(" not in sql for sql in user_sql)
 
 
+def test_the_signup_landing_offers_the_three_kinds(client):
+    page = client.get(CHOOSER).content.decode()
+    assert 'href="{% url' not in page
+    for path in ("/accounts/member-signup/", "/accounts/owner-signup/", "/accounts/rabbi-signup/"):
+        assert f'href="{path}"' in page
+
+
 def test_logged_in_user_opening_signup_is_sent_on(client):
     client.force_login(UserFactory())
-    assert client.get(SIGNUP).status_code == 302
+    assert client.get(CHOOSER).status_code == 302
     assert client.post(SIGNUP, GOOD).status_code == 302
     assert mail.outbox == []
 
@@ -447,8 +455,8 @@ def test_the_fifth_wrong_try_throws_the_code_away(client, started):
         response = client.post(VERIFY, {"code": wrong(started)})
     assert "Start again" in response.context["error"]
     assert signup.SESSION_KEY not in client.session
-    # Even the right code is now useless.
-    assert client.post(VERIFY, {"code": started}).url == SIGNUP
+    # Even the right code is now useless: step one is the signup chooser.
+    assert client.post(VERIFY, {"code": started}).url == CHOOSER
     assert not User.objects.filter(username="sarah_k").exists()
 
 
@@ -467,14 +475,14 @@ def test_the_code_fails_at_sixteen_minutes(client, clock):
 
 
 def test_the_code_page_without_a_signup_goes_back_to_step_one(client):
-    assert client.get(VERIFY).url == SIGNUP
-    assert client.post(VERIFY, {"code": "123456"}).url == SIGNUP
+    assert client.get(VERIFY).url == CHOOSER
+    assert client.post(VERIFY, {"code": "123456"}).url == CHOOSER
 
 
 def test_another_browser_cannot_use_my_code(client, started):
     """The code is tied to the session that asked for it."""
     other = Client()
-    assert other.post(VERIFY, {"code": started}).url == SIGNUP
+    assert other.post(VERIFY, {"code": started}).url == CHOOSER
     assert not User.objects.filter(username="sarah_k").exists()
 
 

@@ -425,7 +425,7 @@ Rules for this file:
 
 - Date: 2026-11-29
 - Decided by: CEO (Yosef)
-- Status: Active
+- Status: Superseded in part by D-YOSEF-roles-separate (2026-12-06). Its nav tabs, the dashboard chooser, the per-role server checks and the "my application" tab stand; the rule that every signup and every approval also creates a member does not.
 - Design doc ref: §6.2.1, §6.2.2, §7.2; reverses the "separate accounts" part of D-YOSEF-rabbi-signup
 - Decision:
   - Every signup creates a member, including the rabbi and owner signup pages. Approving a rabbi or owner application adds that role (and member, for an older account without it). So a rabbi or owner can use everything a member can: the member dashboard, history, recommendations and the Maaser tools.
@@ -467,7 +467,7 @@ Rules for this file:
 
 - Date: 2026-11-25
 - Decided by: CEO (Yosef)
-- Status: Active
+- Status: Active. What the signup creates and what approval grants is changed by D-YOSEF-roles-separate (2026-12-06): an account with no role, then exactly the charity owner role.
 - Design doc ref: §6.2.2, §8.4 (alternate 6a), §5.2.4, §5.2.7, §6.2.13
 - Decision:
   - ~~`/accounts/owner-signup/` is the member signup form with the same checks and emailed code (D-YOSEF-member-signup); the member signup page links to it. The right code creates the account with no role, logs it in and opens `/accounts/owner-application/`.~~ Changed 2026-11-29 by D-YOSEF-stacked-roles: the right code creates a member, then opens the claim page.
@@ -486,7 +486,7 @@ Rules for this file:
 
 - Date: 2026-11-22
 - Decided by: CEO (Yosef), on Shaul's proposal
-- Status: Active
+- Status: Active. What the signup creates and what approval grants is changed by D-YOSEF-roles-separate (2026-12-06): an account with no role, then exactly the rabbi role.
 - Design doc ref: §6.2.2, §8.4 (alternate 6a), §6.2.13
 - Decision:
   - ~~`/accounts/rabbi-signup/` is the member signup form (username, email, password, terms) with the same checks, limits and emailed code (D-YOSEF-member-signup); "email already in use" is caught before any code is sent. The right code creates the account with no role and logs it in.~~ Changed 2026-11-29 by D-YOSEF-stacked-roles: the right code creates a member, then opens the application.
@@ -1315,3 +1315,20 @@ Rules for this file:
 - Why: The offsets were on the wrong sides, which made the ladder descend: 0.20, then 0.40 for the middle tier, then 0.30 for the weakest. With the pair bar at 0.40 a pair had to reach two fifths of everything a member had done, so tier 1 fired only for a member whose whole history was one organisation — the test reaches it at 0.667 — and a tier that almost never fills is not a tier. The reason to want the pair bar *below* the single-tag bar is structural: `pair_counts[(d, l)]` is a sum over charities carrying both tags, so it can never exceed the domain or the location it is built from, and the pair test is therefore already the strictest of the three. The larger offset charged that evidence twice. Swapping them restores the order the design reads as (each tier a weaker claim than the one above it) and makes the first tier reachable, which was the point of having three.
 - Cost, accepted: a single tag must now reach 0.40 rather than 0.30, so a member whose best tag sits between those two shares loses the charities that only a tag match would have offered. That is the direction the change intends — a claim about a whole category needs stronger evidence than a claim about one charity — and it is the tuning D-077 left open. The two numbers remain environment variables, so a deployment can move them without a code change.
 - Where in code: `config/settings/base.py` (`RECOMMENDATIONS_SINGLE_OFFSET`, `RECOMMENDATIONS_PAIR_OFFSET`), `.env.example`, `tests/unit/test_recommendation_thresholds.py`. `apps/recommendations/services.py` is unchanged — it reads both offsets and adds each to the threshold, so the code already expressed the ladder that the defaults contradicted.
+
+## D-YOSEF-roles-separate: Roles are separate; a member role is added deliberately, never granted by another role
+- Date: 2026-12-06
+- Decided by: CEO (Yosef)
+- Status: Active. Supersedes the "every account is a member" rule of D-YOSEF-stacked-roles. Changes no SRS requirement: SRS 2.4 says a user *may* be part of several categories, not that everyone is a member.
+- Design doc ref: §2.4, §6.2.1, §6.2.2, §7.2, D-YOSEF-stacked-roles, D-YOSEF-member-check
+- Decision:
+  - **A signup grants one thing.** A member signup creates a member. A rabbi's or a charity owner's signup creates the account with **no role**; an admin approving the application grants exactly that role. Approving a rabbi does not make him a member, and approving a claim does not either.
+  - **Adding a role is an explicit act.** A signed-in account may add the member role at `/accounts/member-signup/` (the member signup page while logged in), with no email or code, and lands on the member dashboard. A rabbi or owner who wants the member dashboard and the Maaser tools does this himself. Nothing grants it as a side effect.
+  - **Each page asks for its own role.** Reviews are for members (`save_review` and the review view); the member dashboard and its actions and the Maaser tools are for members; the rabbi, owner, admin and technical-supporter pages are for their own roles. A role a user does not hold is a 404, as before (D-YOSEF-member-check).
+  - **The chatbot** is for members, charity owners and rabbis (SRS 2.4), and for admins, who may do everything. A roleless applicant gets no panel.
+  - **The nav and login** keep D-YOSEF-stacked-roles' shape: "Dashboard" is the member dashboard for a member, and for an account without the member role it is that account's own role dashboard (the chooser when there are several); a role held *beside* member gets its own tab, and an admin always gets one.
+  - **Applications are open to any signed-in account** once per account. A role already held cannot be applied for. An account with no role (a rabbi or owner who signed up but has not finished applying) may apply; the application pages do not need the member role.
+  - `manage.py give_member_role` is deleted. It existed only to backfill the old rule, and running it would grant a role nobody asked for.
+- Why: SRS 2.4 describes six categories a user *can* belong to and says a rabbi "has no special permissions other than giving haskamos"; it does not make every account a member. Yosef: keep the roles separate so each one is asked for, while still allowing one account to hold several.
+- Where in code: `apps/accounts/services.py` (`create_account`, `submit_member_signup`, `grant_member_role`, `applicable_roles`, `role_tabs`, `can_use_chatbot`, `is_member`), `apps/accounts/signup.py`, `apps/accounts/views.py` (`signup_view`, `_cannot_apply`, `rabbi_application_view`, `owner_application_view`), `apps/accounts/routing.py`, `apps/approvals/services.py` (`decide_request`), `apps/chatbot/views.py`, `apps/charities/views.py` (`_can_review`), `apps/charities/services/page.py` (`save_review`), `apps/dashboards/views.py` (`member_required`), `apps/tools/views.py` (`member_required`), `templates/base.html`, `tests/integration/test_stacked_roles.py`
+

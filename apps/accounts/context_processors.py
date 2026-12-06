@@ -14,7 +14,7 @@ from django.utils.functional import SimpleLazyObject
 from apps.approvals import services as approvals
 
 from .routing import dashboard_url
-from .services import applicable_roles, role_tabs
+from .services import applicable_roles, can_use_chatbot, role_tabs
 
 
 @dataclass(frozen=True)
@@ -33,13 +33,14 @@ def account_tabs(request) -> dict:
     return {
         "account_tabs": SimpleLazyObject(lambda: state()[0]),
         "can_apply": SimpleLazyObject(lambda: state()[1]),
+        "can_use_chatbot": SimpleLazyObject(lambda: state()[2]),
     }
 
 
 def _state(user):
-    """The tabs, and whether to offer the "Apply" link."""
+    """The tabs, whether to offer the "Apply" link, and whether the chatbot is allowed."""
     if user is None or not user.is_authenticated:
-        return (), False
+        return (), False, False
     tabs = [AccountTab(label, dashboard_url(role)) for label, role in role_tabs(user)]
     application = approvals.latest_application(user)
     if application is not None and application[1] != approvals.Status.APPROVED:
@@ -47,4 +48,4 @@ def _state(user):
     # One application per account: the "Apply" link is only for those who haven't,
     # and who don't hold every role there is to apply for.
     can_apply = application is None and bool(applicable_roles(user))
-    return tuple(tabs), can_apply
+    return tuple(tabs), can_apply, can_use_chatbot(user)

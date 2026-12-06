@@ -6,6 +6,7 @@ import logging
 
 from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect, render, resolve_url
@@ -141,9 +142,15 @@ def _charity_page(charity_id: int):
     return charity
 
 
+def _can_review(user) -> bool:
+    """Only a member writes a review (§8.7, UC-05, D-YOSEF-roles-separate)."""
+    return user.is_authenticated and accounts.is_member(user.id)
+
+
 def _review_context(request: HttpRequest, charity, form=None):
-    review = get_user_review(request.user, charity.id) if request.user.is_authenticated else None
-    if form is None and request.user.is_authenticated:
+    can_review = _can_review(request.user)
+    review = get_user_review(request.user, charity.id) if can_review else None
+    if form is None and can_review:
         form = ReviewForm(
             initial={"rating": review.rating, "body": review.body} if review else None
         )
@@ -151,6 +158,7 @@ def _review_context(request: HttpRequest, charity, form=None):
         "charity": charity,
         "review_form": form,
         "own_review": review,
+        "can_review": can_review,
         "login_url": resolve_url(settings.LOGIN_URL),
         # §6.2.9.1: the rabbi's "Add/Edit your haskama" button, or None for anyone else.
         "haskama_action": _haskama_action(request, charity.id),
@@ -177,6 +185,9 @@ def review(request: HttpRequest, charity_id: int) -> HttpResponse:
     detail_url = reverse("charities:detail", args=[charity_id])
     if not request.user.is_authenticated:
         return redirect_to_login(detail_url)
+    if not _can_review(request.user):
+        # Signed in, but not a member: the form is never offered to them.
+        raise PermissionDenied("Only members can write reviews.")
     charity = _charity_page(charity_id)
     form = ReviewForm(request.POST)
     if not form.is_valid():

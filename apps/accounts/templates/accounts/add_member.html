@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
+{% block title %}Become a member · MaaserMart{% endblock %}
+{% block content %}
+<section class="auth">
+  <h1 class="auth__title">Become a member</h1>
+  <p class="auth__notice">
+    Your account already exists. Adding the member role gives you the member
+    dashboard, the maaser tools, reviews and the chatbot. It does not take away
+    any role you already hold, and it sends no email.
+  </p>
+  <form class="auth__form" method="post" action="{% url 'accounts:member_signup' %}">
+    {% csrf_token %}
+    <button class="filters__apply auth__submit" type="submit">Add the member role</button>
+  </form>
+  <p><a href="{% url 'dashboards:dashboard' %}">Back to my dashboard</a></p>
+</section>
+{% endblock %}

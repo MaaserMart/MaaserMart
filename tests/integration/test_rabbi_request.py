@@ -228,14 +228,12 @@ def test_the_member_signup_page_links_to_it(client):
     assert f'href="{SIGNUP}"' in client.get(reverse("accounts:signup")).content.decode()
 
 
-def test_the_right_code_logs_in_a_member_and_opens_the_application(client):
-    """Every signup is a member; rabbi is stacked on after approval (D-YOSEF-stacked-roles)."""
+def test_the_right_code_logs_in_a_roleless_account_and_opens_the_application(client):
+    """The rabbi role is granted only on approval (D-YOSEF-roles-separate)."""
     response = sign_up_as_rabbi(client)
     assert response.url == APPLY
     user = User.objects.get(username="mcohen")
-    assert list(RoleAssignment.objects.filter(user=user).values_list("role", flat=True)) == [
-        "member"
-    ]
+    assert not RoleAssignment.objects.filter(user=user).exists()
     assert int(client.session[SESSION_KEY]) == user.pk
     assert not ApprovalRequest.objects.exists()  # Nothing is sent until the application.
 
@@ -260,7 +258,7 @@ def test_a_logged_in_member_is_sent_away(client):
 def test_a_member_signup_still_gets_the_member_role(client):
     """Near miss: the member page is unchanged by the rabbi path."""
     client.post(
-        reverse("accounts:signup"),
+        reverse("accounts:member_signup"),
         {
             "username": "sarah",
             "email": "s@example.com",
@@ -329,13 +327,18 @@ def test_a_member_can_apply_from_their_account(client):
     assert approvals.latest_application(user) == ("rabbi", "pending")
 
 
-@pytest.mark.parametrize("who", ["rabbi", "staff"])
-def test_a_rabbi_or_a_roleless_staff_user_has_no_application_page(client, who):
-    user = RabbiProfileFactory().user if who == "rabbi" else UserFactory(is_staff=True)
-    client.force_login(user)
+def test_a_held_role_cannot_be_applied_for_again(client):
+    """An approved rabbi is sent to his dashboard; a roleless staff account may apply."""
+    rabbi = RabbiProfileFactory().user
+    client.force_login(rabbi)
     assert client.get(APPLY).status_code == 302
     client.post(APPLY, APPLICATION)
-    assert not ApprovalRequest.objects.filter(submitted_by=user).exists()
+    assert not ApprovalRequest.objects.filter(submitted_by=rabbi).exists()
+
+    staff = UserFactory(is_staff=True)
+    client.force_login(staff)
+    assert client.post(APPLY, APPLICATION).url == STATUS
+    assert ApprovalRequest.objects.filter(submitted_by=staff).exists()
 
 
 def test_a_guest_is_sent_to_log_in(client):
@@ -358,22 +361,23 @@ def test_the_application_takes_no_user_id_from_the_post(client):
 # --- logging in while the application waits -------------------------------
 
 
-def test_logging_in_before_applying_lands_on_the_member_dashboard_with_an_apply_link(client):
+def test_logging_in_before_applying_lands_on_the_site_with_an_apply_link(client):
     sign_up_as_rabbi(client)
     response = log_in(client)
-    assert response.url == reverse("dashboards:member")
-    assert reverse("accounts:apply") in client.get(response.url).content.decode()
+    assert response.url == reverse("home")
+    page = client.get("/charity/").content.decode()
+    assert reverse("accounts:apply") in page
     page = client.get(reverse("accounts:apply")).content.decode()
     assert APPLY in page
     assert "/accounts/owner-application/" in page
 
 
-def test_while_pending_he_uses_the_site_as_a_member_with_a_my_application_tab(client):
+def test_while_pending_he_uses_the_site_with_a_my_application_tab(client):
     sign_up_as_rabbi(client)
     apply(client)
     response = log_in(client)
-    assert response.url == reverse("dashboards:member")
-    page = client.get(response.url).content.decode()
+    assert response.url == reverse("home")
+    page = client.get("/charity/").content.decode()
     assert f'href="{STATUS}">My application<' in page
     assert "still under review" in client.get(STATUS).content.decode()
 
@@ -401,16 +405,16 @@ def test_a_rejected_applicant_is_told_where_to_write(client, settings):
     assert client.get(APPLY).url == STATUS  # Can't apply again.
 
 
-def test_an_approved_rabbi_lands_on_his_dashboard_and_the_tab_becomes_it(client):
+def test_an_approved_rabbi_lands_on_his_dashboard(client):
     sign_up_as_rabbi(client)
     apply(client)
     approvals.decide_request(ApprovalRequest.objects.get().pk, True, admin())
     response = log_in(client)
     assert response.url == "/dashboard/rabbi/"
     page = client.get(response.url).content.decode()
-    assert 'href="/dashboard/rabbi/">Rabbi dashboard<' in page
     assert "My application" not in page
-    assert client.get("/dashboard/member/").status_code == 200  # Still a member.
+    # A rabbi is not a member unless they add that role (D-YOSEF-roles-separate).
+    assert client.get("/dashboard/member/").status_code == 404
 
 
 def test_a_member_who_never_applied_is_sent_to_apply(client):
@@ -535,13 +539,14 @@ def test_django_admin_cannot_change_a_request(client):
     assert ApprovalRequest.objects.filter(pk=request.pk, status="pending").exists()
 
 
-def test_a_staff_user_with_no_role_is_not_a_rabbi_applicant(client):
+def test_a_staff_user_with_no_role_is_not_an_admin(client):
+    """Staff alone is not a MaaserMart admin, but it may apply like anyone signed in."""
     staff = UserFactory(is_staff=True)
     response = log_in(client, staff.username, "password")
     assert response.url != STATUS
     client.force_login(staff)
     client.post(APPLY, APPLICATION)
-    assert not ApprovalRequest.objects.exists()
+    assert ApprovalRequest.objects.filter(submitted_by=staff).exists()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -573,9 +578,10 @@ def test_the_status_page_of_an_approved_application_points_to_the_dashboard(clie
     assert "still under review" not in page
 
 
-def test_approving_an_older_account_without_the_member_role_adds_it():
+def test_approving_an_application_grants_only_that_role():
+    """No role is stacked on another (D-YOSEF-roles-separate)."""
     user = UserFactory()
     request = submitted(user)
     approvals.decide_request(request.pk, True, admin())
     roles = set(RoleAssignment.objects.filter(user=user).values_list("role", flat=True))
-    assert roles == {"member", "rabbi"}
+    assert roles == {"rabbi"}

@@ -10,7 +10,9 @@ account with the member role and logs the user in.
 
 A rabbi signs up on his own page with the same form and steps (D-YOSEF-rabbi-signup).
 His right code creates the account with no role and logs him in; his only page is
-then the rabbi application, and its status until an admin decides.
+then the rabbi application, and its status until an admin decides. A charity
+owner's signup does the same. The role is granted only when an admin approves it:
+no role stacks another automatically (D-YOSEF-roles-separate).
 """
 
 import enum
@@ -42,6 +44,7 @@ from .models import User
 from .ratelimit import client_network, take_token
 from .services import (
     SignupOutcome,
+    create_account,
     enqueue_signup_code,
     submit_member_signup,
 )
@@ -240,9 +243,11 @@ def verify_signup(request, code):
     # Used up: a copy of this session elsewhere can't try the code again.
     exhaust_tries(_tries_key(pending))
     del request.session[SESSION_KEY]
-    outcome, user = submit_member_signup(
-        pending["username"], pending["email"], pending["password_hash"]
-    )
+    # A member signup grants the member role now. A rabbi or owner signup creates
+    # the account with no role; an admin's approval grants that one role. No role
+    # stacks on another automatically (D-YOSEF-roles-separate).
+    create = submit_member_signup if pending.get("applying_for") is None else create_account
+    outcome, user = create(pending["username"], pending["email"], pending["password_hash"])
     if outcome is not SignupOutcome.CREATED:
         return SignupResult.TAKEN, None
     login(request, user, backend=BACKEND)

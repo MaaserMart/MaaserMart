@@ -17,7 +17,6 @@ from typing import NamedTuple
 import factory.random
 from django.apps import apps as django_apps
 from django.conf import settings
-from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -318,8 +317,10 @@ class Command(BaseCommand):
         rabbis = self.users("rabbi", RABBIS, Role.RABBI)
         for rabbi in rabbis:
             f.RabbiProfileFactory(user=rabbi)
-        # Every account is a member; the other roles stack on it (D-YOSEF-stacked-roles).
-        call_command("give_member_role", stdout=self.stdout)
+        # Each seeded account has exactly the role its name says (D-YOSEF-roles-separate):
+        # member1 is a member, owner1 a charity owner, rabbi1 a rabbi. No role is added
+        # to another automatically, so a rabbi cannot use the member tools unless they
+        # deliberately add the member role.
 
         # One batch id per group of requests, so the queue can decide several at once.
         batch_ids = [uuid.uuid4() for _ in range(-(-(APPROVED + PENDING) // BATCH_SIZE))]

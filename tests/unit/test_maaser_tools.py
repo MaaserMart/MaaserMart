@@ -33,7 +33,11 @@ DONATIONS_URL = reverse("tools:donations")
 
 @pytest.fixture
 def member(client):
-    user = UserFactory()
+    """A member: the tools are for the member role, not merely for anyone signed in."""
+    from apps.accounts.models import RoleAssignment
+    from tests.factories import RoleAssignmentFactory
+
+    user = RoleAssignmentFactory(role=RoleAssignment.Role.MEMBER).user
     client.login(username=user.username, password=DEFAULT_PASSWORD)
     return user
 

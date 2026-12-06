@@ -3,7 +3,7 @@
 import pytest
 from django.core.management import CommandError, call_command
 
-from apps.accounts.models import RoleAssignment, User
+from apps.accounts.models import RoleAssignment
 from apps.approvals.models import ApprovalRequest, NewCharityRequest
 from apps.charities.models import Charity, Haskama, Review
 from apps.events.models import Event
@@ -35,8 +35,8 @@ def test_seed_fills_an_empty_database(settings):
     assert set(published.values_list("charity_id", flat=True)) == approved_ids
 
 
-def test_every_seeded_account_is_a_member_beside_its_own_role(settings):
-    """Roles stack on member (D-YOSEF-stacked-roles)."""
+def test_each_seeded_account_has_exactly_its_own_role(settings):
+    """No role is stacked on another (D-YOSEF-roles-separate)."""
     settings.DEBUG = True
     call_command("seed")
 
@@ -44,11 +44,10 @@ def test_every_seeded_account_is_a_member_beside_its_own_role(settings):
         rows = RoleAssignment.objects.filter(user__username=username)
         return set(rows.values_list("role", flat=True))
 
-    assert roles("admin") == {"member"}
-    assert roles("owner1") == {"member", "charity_owner"}
-    assert roles("rabbi1") == {"member", "rabbi"}
+    assert roles("admin") == set()
+    assert roles("owner1") == {"charity_owner"}
+    assert roles("rabbi1") == {"rabbi"}
     assert roles("member1") == {"member"}
-    assert not User.objects.exclude(role_assignments__role="member").exists()
 
 
 def test_second_run_is_refused_and_leaves_data_untouched(settings):

@@ -167,14 +167,13 @@ def test_the_member_signup_page_links_the_owner_signup(client):
     assert SIGNUP in client.get("/accounts/signup/").content.decode()
 
 
-def test_the_code_creates_a_member_and_opens_the_claim_page(client):
+def test_the_code_creates_a_roleless_account_and_opens_the_claim_page(client):
+    """The charity owner role waits for an admin (D-YOSEF-roles-separate)."""
     response = sign_up_as_owner(client)
     assert response.status_code == 302
     assert response.url == CLAIM
     user = User.objects.get(username="dlevi")
-    assert list(RoleAssignment.objects.filter(user=user).values_list("role", flat=True)) == [
-        "member"
-    ]
+    assert not RoleAssignment.objects.filter(user=user).exists()
     assert int(client.session[SESSION_KEY]) == user.pk
 
 
@@ -239,17 +238,12 @@ def test_after_claiming_the_claim_page_shows_the_status(client):
     assert ApprovalRequest.objects.filter(submitted_by=user).count() == 1
 
 
-@pytest.mark.parametrize(
-    "who",
-    [lambda: RoleAssignmentFactory(role=OWNER).user, admin],
-    ids=["owner without member", "admin without member"],
-)
-def test_only_members_can_claim(client, who):
-    """The claim page needs the member role, not just login (D-YOSEF-stacked-roles)."""
-    client.force_login(who())
+def test_an_admin_without_the_owner_role_can_claim(client):
+    """Any signed-in account may apply once; a held role is refused instead."""
+    client.force_login(admin())
     response = client.post(CLAIM, {"charity_id": CharityFactory().pk})
     assert response.status_code == 302
-    assert not ApprovalRequest.objects.exists()
+    assert ApprovalRequest.objects.filter(kind="owner_claim").exists()
 
 
 def test_a_guest_is_sent_to_log_in(client):
@@ -265,15 +259,16 @@ def test_add_a_charity_links_to_the_add_page_with_the_owner_box_ticked(client):
     assert "disabled" not in page
 
 
-def test_after_claiming_the_owner_is_a_member_with_a_my_application_tab(client):
+def test_after_claiming_the_account_has_a_my_application_tab(client):
     sign_up_as_owner(client)
     client.post(CLAIM, {"charity_id": CharityFactory().pk})
     client.logout()
     response = client.post(
         "/accounts/login/", {"username": "dlevi", "password": ACCOUNT["password"]}
     )
-    assert response.url == "/dashboard/member/"
-    assert ">My application<" in client.get(response.url).content.decode()
+    assert response.url == "/"
+    client.get(response.url)  # Follows home to the listing, where the nav lives.
+    assert "My application" in client.get("/charity/").content.decode()
     assert "under review" in client.get(STATUS).content.decode()
 
 

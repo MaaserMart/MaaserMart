@@ -1,10 +1,14 @@
 """The maaser tools pages under /tools/ (§6.3.1, SRS FR 20–22, D-027, D-074).
 
-Members only. Every account is a member (D-YOSEF-accounts-login), so signing in
-is the check; tools depends on nothing (§6.1) and does not ask accounts.
+Members only. A role is no longer granted by another (D-YOSEF-roles-separate), so
+signing in is not enough: a rabbi or owner without the member role gets the same
+404 the member dashboard gives, and a visitor is sent to log in. tools calls
+accounts' public `is_member`, the one dependency this app needs to keep that rule.
 """
 
 from __future__ import annotations
+
+import functools
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -12,6 +16,8 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+
+from apps.accounts import services as accounts
 
 from .services import (
     DONATION,
@@ -41,13 +47,26 @@ LEDGERS = {
 }
 
 
-@login_required
+def member_required(view):
+    """Log in first; then 404 for a signed-in account without the member role."""
+
+    @login_required
+    @functools.wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not accounts.is_member(request.user.id):
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return wrapped
+
+
+@member_required
 def index(request: HttpRequest) -> HttpResponse:
     """The tools front page: what is owed now, and the way to each page."""
     return render(request, "tools/index.html", {"summary": maaser_summary(request.user.id)})
 
 
-@login_required
+@member_required
 def maaser(request: HttpRequest) -> HttpResponse:
     """The maaser calculator (FR 20): income / 10 − donations, never below zero."""
     return render(request, "tools/maaser.html", {"summary": maaser_summary(request.user.id)})
@@ -89,19 +108,19 @@ def _ledger(request: HttpRequest, type: str) -> HttpResponse:
     )
 
 
-@login_required
+@member_required
 def income(request: HttpRequest) -> HttpResponse:
     """Income history and the form to add to it (FR 21)."""
     return _ledger(request, INCOME)
 
 
-@login_required
+@member_required
 def donations(request: HttpRequest) -> HttpResponse:
     """Donation history and the form to add to it (FR 22)."""
     return _ledger(request, DONATION)
 
 
-@login_required
+@member_required
 @require_POST
 def delete(request: HttpRequest, type: str, transaction_id: int) -> HttpResponse:
     """Remove one of the member's own entries and return to its page."""

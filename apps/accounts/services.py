@@ -157,27 +157,48 @@ class SignupOutcome(enum.Enum):
     EMAIL_TAKEN = "email_taken"
 
 
-def submit_member_signup(username, email, password_hash):
-    """Create a USER with the member role (§6.2.2.5). Both rows or neither.
+def _taken(error) -> SignupOutcome | None:
+    """Which unique index rejected a signup, or None when it was another error."""
+    constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
+    if constraint == "user_username_ci_uniq":
+        return SignupOutcome.USERNAME_TAKEN
+    if constraint == "user_email_ci_uniq":
+        return SignupOutcome.EMAIL_TAKEN
+    return None
 
-    Every signup is a member, rabbi and owner applicants too: roles stack
-    (D-YOSEF-stacked-roles).
+
+def create_account(username, email, password_hash):
+    """Create a USER with **no role** (§6.2.2.5). Returns (SignupOutcome, user or None).
+
+    A rabbi's or owner's signup creates the account first and their role waits for
+    an admin (D-YOSEF-roles-separate). Only the member signup adds a role at once.
 
     Takes the password already hashed, so the plain password never has to be
     kept between signup steps. The unique indexes decide if two people race for
-    the same username or email. Returns (SignupOutcome, user or None).
+    the same username or email.
     """
     try:
-        with transaction.atomic():
-            user = User.objects.create(username=username, email=email, password=password_hash)
-            RoleAssignment.objects.create(user=user, role=RoleAssignment.Role.MEMBER)
+        user = User.objects.create(username=username, email=email, password=password_hash)
     except IntegrityError as error:
-        constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
-        if constraint == "user_username_ci_uniq":
-            return SignupOutcome.USERNAME_TAKEN, None
-        if constraint == "user_email_ci_uniq":
-            return SignupOutcome.EMAIL_TAKEN, None
-        raise
+        outcome = _taken(error)
+        if outcome is None:
+            raise
+        return outcome, None
+    return SignupOutcome.CREATED, user
+
+
+def submit_member_signup(username, email, password_hash):
+    """Create a USER with the member role (§6.2.2.5). Both rows or neither.
+
+    The member signup is the only signup that grants a role at once. A rabbi or
+    charity owner signs up on their own page, gets an account with no role, and
+    receives the role when an admin approves the application (D-YOSEF-roles-separate).
+    """
+    with transaction.atomic():
+        outcome, user = create_account(username, email, password_hash)
+        if user is None:
+            return outcome, None
+        RoleAssignment.objects.create(user=user, role=RoleAssignment.Role.MEMBER)
     return SignupOutcome.CREATED, user
 
 
@@ -189,6 +210,16 @@ def enqueue_signup_code(email, code):
 def grant_role(user_id, role):
     """Give a user a role (§6.2.13.5). Granting a role they already hold changes nothing."""
     RoleAssignment.objects.get_or_create(user_id=user_id, role=role)
+
+
+def grant_member_role(user_id):
+    """Make an existing account a member, for a signed-in user adding that role.
+
+    A user may hold several roles (§2.4) but no role grants another automatically
+    (D-YOSEF-roles-separate), so this is a deliberate action, never a side effect
+    of approving a rabbi or charity owner.
+    """
+    grant_role(user_id, RoleAssignment.Role.MEMBER)
 
 
 def add_charity_owner(user_id, charity_id):
@@ -229,8 +260,20 @@ ROLE_TAB_LABELS = {
 
 
 def role_tabs(user):
-    """Nav tabs for the roles beside member, as (label, role): [("Rabbi dashboard", "rabbi")]."""
-    return [(ROLE_TAB_LABELS[role], role) for role in find_role(user) if role in ROLE_TAB_LABELS]
+    """Nav tabs beside the shared "Dashboard" link, as (label, role).
+
+    A member's "Dashboard" is the member dashboard, so each role held on top of
+    it gets a tab of its own. A rabbi or owner with no member role is sent to
+    their own dashboard by "Dashboard" itself, so they get no second link to it.
+    An admin is not a role assignment and always gets the admin tab.
+    """
+    roles = find_role(user)
+    tabs = []
+    if MEMBER in roles:
+        tabs += [(ROLE_TAB_LABELS[role], role) for role in (RABBI, CHARITY_OWNER) if role in roles]
+    if ADMIN in roles:
+        tabs.append((ROLE_TAB_LABELS[ADMIN], ADMIN))
+    return tabs
 
 
 def is_member(user_id) -> bool:
@@ -241,6 +284,30 @@ def is_member(user_id) -> bool:
     if user_id is None:
         return False
     return RoleAssignment.objects.filter(user_id=user_id, role=RoleAssignment.Role.MEMBER).exists()
+
+
+# Roles that may open the chatbot panel (§6.3.2: members, charity owners and rabbis;
+# an admin may do everything). A guest, or an account waiting for a role, may not.
+CHATBOT_ROLES = frozenset(
+    {
+        RoleAssignment.Role.MEMBER,
+        RoleAssignment.Role.CHARITY_OWNER,
+        RoleAssignment.Role.RABBI,
+    }
+)
+
+
+def can_use_chatbot(user) -> bool:
+    """Whether this user may use the chatbot (§6.3.2).
+
+    Takes a user object because the panel and the nav both ask on every page; an
+    anonymous user costs no query.
+    """
+    if user is None or not user.is_authenticated:
+        return False
+    if user.is_admin:
+        return True
+    return RoleAssignment.objects.filter(user=user, role__in=CHATBOT_ROLES).exists()
 
 
 def is_charity_owner(user_id) -> bool:

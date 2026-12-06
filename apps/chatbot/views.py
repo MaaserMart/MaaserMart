@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import functools
+
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
+
+from apps.accounts import services as accounts
 
 from . import services
 
@@ -18,7 +22,20 @@ def _history(request: HttpRequest) -> list[dict]:
     return request.session.get(HISTORY_KEY, [])
 
 
-@login_required
+def allowed(view):
+    """Log in first; then 404 unless a role that may use the chatbot holds it (§6.3.2)."""
+
+    @login_required
+    @functools.wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not accounts.can_use_chatbot(request.user):
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return wrapped
+
+
+@allowed
 @require_GET
 def panel(request: HttpRequest) -> HttpResponse:
     return render(
@@ -28,7 +45,7 @@ def panel(request: HttpRequest) -> HttpResponse:
     )
 
 
-@login_required
+@allowed
 @require_POST
 def ask(request: HttpRequest) -> HttpResponse:
     question = services.clean_question(request.POST.get("question", ""))
@@ -42,7 +59,7 @@ def ask(request: HttpRequest) -> HttpResponse:
     return render(request, "chatbot/_exchange.html", {"question": question, "task_id": task_id})
 
 
-@login_required
+@allowed
 @require_GET
 def status(request: HttpRequest, task_id: str) -> HttpResponse:
     found = services.poll_status(request.user.pk, task_id)
@@ -55,7 +72,7 @@ def status(request: HttpRequest, task_id: str) -> HttpResponse:
     return render(request, "chatbot/_reply.html", {"status": found, "task_id": task_id})
 
 
-@login_required
+@allowed
 @require_POST
 def clear(request: HttpRequest) -> HttpResponse:
     request.session.pop(HISTORY_KEY, None)

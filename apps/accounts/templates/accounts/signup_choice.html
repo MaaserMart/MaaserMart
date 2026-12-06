@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
+{% block title %}Sign up · MaaserMart{% endblock %}
+{% block content %}
+<section class="auth">
+  <h1 class="auth__title">Sign up</h1>
+  <p class="auth__notice">
+    One account, one role for now. If you hold more than one, you get a chooser
+    when you log in, and you can add another role later from your dashboard.
+  </p>
+  <ul class="charity-list">
+    <li>
+      <a class="charity-card auth__choice" href="{% url 'accounts:member_signup' %}">
+        <strong>I want to give tzedaka</strong>
+        <span>Browse, review, track maaser and get recommendations.</span>
+      </a>
+    </li>
+    <li>
+      <a class="charity-card auth__choice" href="{% url 'accounts:owner_signup' %}">
+        <strong>I run a charity</strong>
+        <span>Claim a listed charity or ask for a new one. An admin approves it.</span>
+      </a>
+    </li>
+    <li>
+      <a class="charity-card auth__choice" href="{% url 'accounts:rabbi_signup' %}">
+        <strong>I am a rabbi</strong>
+        <span>Give haskamos. An admin approves the account.</span>
+      </a>
+    </li>
+  </ul>
+  <p class="auth__switch">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+</section>
+{% endblock %}

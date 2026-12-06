@@ -30,7 +30,11 @@ def status_url(task_id):
 
 @pytest.fixture
 def member(client):
-    user = UserFactory()
+    """The panel is for a member (or a rabbi/owner); a roleless account gets 404."""
+    from apps.accounts.models import RoleAssignment
+    from tests.factories import RoleAssignmentFactory
+
+    user = RoleAssignmentFactory(role=RoleAssignment.Role.MEMBER).user
     client.login(username=user.username, password=DEFAULT_PASSWORD)
     return user
 
