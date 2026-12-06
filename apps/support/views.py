@@ -69,6 +69,9 @@ def _context(request: HttpRequest, **extra) -> dict:
         "pending_email": verification.pending_email(request.session) if guest else None,
         "body": request.POST.get("body", ""),
         "max_body_length": MAX_BODY_LENGTH,
+        # The consent box is drawn only on the help form; keeping its state makes a
+        # failed submit cost nothing (D-090).
+        "allow_logs": request.POST.get("allow_logs") == "on",
         **extra,
     }
 
@@ -82,7 +85,11 @@ def help_page(request: HttpRequest) -> HttpResponse:
             notice, error = _guest_step(request, action)
         else:
             try:
-                submit_help(request.POST.get("body", ""), **_submitter(request))
+                submit_help(
+                    request.POST.get("body", ""),
+                    allow_logs=request.POST.get("allow_logs") == "on",
+                    **_submitter(request),
+                )
             except TicketError as exc:
                 error = str(exc)
             else:

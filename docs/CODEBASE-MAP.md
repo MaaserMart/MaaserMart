@@ -522,14 +522,15 @@ then the areas in the order the rest of this map reads them.
 │   │   │       ├── haskama_form.html  (34 lines)
 │   │   │       ├── owner.html  (105 lines)
 │   │   │       ├── rabbi.html  (51 lines)
-│   │   │       └── supporter.html  (52 lines)
+│   │   │       ├── supporter.html  (54 lines)
+│   │   │       └── supporter_logs.html  (39 lines)
 │   │   ├── __init__.py  (1 lines)
 │   │   ├── admin.py  (1 lines)
 │   │   ├── apps.py  (7 lines)
 │   │   ├── forms.py  (27 lines)
 │   │   ├── models.py  (1 lines)
-│   │   ├── urls.py  (31 lines)
-│   │   └── views.py  (306 lines)
+│   │   ├── urls.py  (32 lines)
+│   │   └── views.py  (322 lines)
 │   ├── events/
 │   │   ├── migrations/
 │   │   │   ├── 0001_initial.py  (33 lines)
@@ -556,12 +557,13 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── migrations/
 │   │   │   ├── 0001_initial.py  (35 lines)
 │   │   │   ├── 0002_ticket_email_response.py  (28 lines)
+│   │   │   ├── 0003_logconsent.py  (23 lines)
 │   │   │   └── __init__.py  (0 lines)
 │   │   ├── templates/
 │   │   │   └── support/
 │   │   │       ├── _guest_email.html  (24 lines)
 │   │   │       ├── _messages.html  (2 lines)
-│   │   │       ├── help.html  (22 lines)
+│   │   │       ├── help.html  (29 lines)
 │   │   │       ├── report.html  (55 lines)
 │   │   │       ├── sent.html  (16 lines)
 │   │   │       └── ticket_queue.html  (79 lines)
@@ -570,15 +572,15 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── admin_urls.py  (15 lines)
 │   │   ├── apps.py  (15 lines)
 │   │   ├── context_processors.py  (74 lines)
-│   │   ├── contracts.py  (31 lines)
+│   │   ├── contracts.py  (56 lines)
 │   │   ├── middleware.py  (137 lines)
-│   │   ├── models.py  (49 lines)
+│   │   ├── models.py  (64 lines)
 │   │   ├── rds.py  (235 lines)
-│   │   ├── services.py  (214 lines)
+│   │   ├── services.py  (269 lines)
 │   │   ├── tasks.py  (50 lines)
 │   │   ├── urls.py  (12 lines)
 │   │   ├── verification.py  (202 lines)
-│   │   └── views.py  (195 lines)
+│   │   └── views.py  (202 lines)
 │   ├── tools/
 │   │   ├── migrations/
 │   │   │   ├── 0001_initial.py  (34 lines)
@@ -635,8 +637,8 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── PR-31-chatbot-providers.md  (934 lines)
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
-│   ├── CODEBASE-MAP.md  (2612 lines)
-│   ├── DECISIONS.md  (1364 lines)
+│   ├── CODEBASE-MAP.md  (2626 lines)
+│   ├── DECISIONS.md  (1382 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -752,8 +754,8 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_services.py  (304 lines)
 │   │   ├── test_sort_repository.py  (404 lines)
 │   │   ├── test_sorting.py  (143 lines)
-│   │   ├── test_support_tickets.py  (368 lines)
-│   │   ├── test_supporter_dashboard.py  (87 lines)
+│   │   ├── test_support_tickets.py  (396 lines)
+│   │   ├── test_supporter_dashboard.py  (172 lines)
 │   │   ├── test_template_contract.py  (379 lines)
 │   │   ├── test_ticket_queue.py  (253 lines)
 │   │   ├── test_verification_helper.py  (42 lines)
@@ -1662,27 +1664,28 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/admin_urls.py` | python | 15 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-027). |
 | `apps/support/apps.py` | python | 15 | Django's app configuration for this app. |
 | `apps/support/context_processors.py` | python | 74 | The nav bar's links, so the template cannot advertise a page that 404s. |
-| `apps/support/contracts.py` | python | 31 | Values support hands to its own templates (D-073). |
+| `apps/support/contracts.py` | python | 56 | Values support hands to its own templates (D-073). |
 | `apps/support/management/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/support/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/support/management/commands/wake_db.py` | python | 102 | Start the RDS instance from the command line, where waiting is fine (D-070). |
 | `apps/support/middleware.py` | python | 137 | Cross-cutting HTTP behaviour that no single domain app owns. |
 | `apps/support/migrations/0001_initial.py` | python | 35 | migration: one schema change; never edited after it is merged (D-007). |
 | `apps/support/migrations/0002_ticket_email_response.py` | python | 28 | migration: one schema change; never edited after it is merged (D-007). |
+| `apps/support/migrations/0003_logconsent.py` | python | 23 | migration: one schema change; never edited after it is merged (D-007). |
 | `apps/support/migrations/__init__.py` | python (package marker) | 0 | package marker. |
-| `apps/support/models.py` | python | 49 | Tables owned by support (design doc §5.2.19). |
+| `apps/support/models.py` | python | 64 | Tables owned by support (design doc §5.2.19). |
 | `apps/support/rds.py` | python | 235 | Wake the RDS instance the database lives on, through the AWS API (D-070). |
-| `apps/support/services.py` | python | 214 | Public interface of the support app. |
+| `apps/support/services.py` | python | 269 | Public interface of the support app. |
 | `apps/support/tasks.py` | python | 50 | Emails support sends, queued through Celery (§4.14: email goes out through SES). |
 | `apps/support/templates/support/_guest_email.html` | template | 24 | template |
 | `apps/support/templates/support/_messages.html` | template | 2 | template |
-| `apps/support/templates/support/help.html` | template | 22 | page: Help &middot; MaaserMart |
+| `apps/support/templates/support/help.html` | template | 29 | page: Help &middot; MaaserMart |
 | `apps/support/templates/support/report.html` | template | 55 | page: Report a charity &middot; MaaserMart |
 | `apps/support/templates/support/sent.html` | template | 16 | page: Sent &middot; MaaserMart |
 | `apps/support/templates/support/ticket_queue.html` | template | 79 | Page through the open tickets rather than one long page (issue #34); Prev and Next are enough for a queue somebody works through. |
 | `apps/support/urls.py` | python | 12 | Support's pages under /support/ (D-026). |
 | `apps/support/verification.py` | python | 202 | A guest proves they own an email address before filing a ticket (§6.3 Tickets, D-072). |
-| `apps/support/views.py` | python | 195 | The help and report pages (§6.2, SRS FR 18 and FR 19, D-072). |
+| `apps/support/views.py` | python | 202 | The help and report pages (§6.2, SRS FR 18 and FR 19, D-072). |
 
 **`apps/support/admin.py`**
 
@@ -1718,7 +1721,8 @@ objects, functions and tables each module defines, with the kind of each name.
 
 | Name | Kind | Fields / notes |
 |---|---|---|
-| `TicketCard` | dataclass | `id: int`, `kind: str`, `kind_label: str`, `body: str`, `email: str | None`, `from_member: bool`, `charity_id: int | None`, `charity_name: str | None`, `status: str`, `status_label: str`, `response: str | None`, `responded: datetime | None`, `created: datetime` |
+| `TicketCard` | dataclass | `id: int`, `kind: str`, `kind_label: str`, `body: str`, `email: str | None`, `from_member: bool`, `charity_id: int | None`, `charity_name: str | None`, `status: str`, `status_label: str`, `response: str | None`, `responded: datetime | None`, `created: datetime`, `logs_approved: bool` |
+| `TicketLog` | dataclass | `ticket_id: int`, `approved: bool`, `decided: datetime | None`, `filed: datetime`, `answered: datetime | None`, `closed: datetime | None`, `status_label: str`, `body: str`, `response: str | None` |
 
 **`apps/support/management/commands/wake_db.py`**
 
@@ -1758,11 +1762,18 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|
 | `Migration` | class |  |
 
+**`apps/support/migrations/0003_logconsent.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Migration` | class |  |
+
 **`apps/support/models.py`**
 
 | Name | Kind | Fields / notes |
 |---|---|---|
 | `Ticket` | model |  |
+| `LogConsent` | model |  |
 
 **`apps/support/rds.py`**
 
@@ -1792,7 +1803,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `count_open_tickets` | — | int |
 | `get_tickets` | offset, limit, kind | list[TicketCard] |
 | `get_help_tickets` | limit | list[TicketCard] |
-| `ask_for_log_permission` | ticket_id, user_id | bool |
+| `help_ticket_approved` | ticket_id | bool |
+| `get_ticket_logs` | ticket_id, user_id | TicketLog | None |
 | `resolve_ticket` | ticket_id, user_id, text, action | None |
 
 | Name | Kind |
@@ -2169,9 +2181,10 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/dashboards/templates/dashboards/haskama_form.html` | template | 34 | page: Haskama for {{ charity_name }} · MaaserMart |
 | `apps/dashboards/templates/dashboards/owner.html` | template | 105 | page: Charity owner dashboard · MaaserMart |
 | `apps/dashboards/templates/dashboards/rabbi.html` | template | 51 | page: Rabbi dashboard · MaaserMart |
-| `apps/dashboards/templates/dashboards/supporter.html` | template | 52 | page: Technical supporter · MaaserMart |
-| `apps/dashboards/urls.py` | python | 31 | Role dashboards and the member dashboard (§6.2.1, D-YOSEF-dashboard-router). |
-| `apps/dashboards/views.py` | python | 306 | Role dashboards (§6.2.1): the admin's, the rabbi's and the charity owner's so far. |
+| `apps/dashboards/templates/dashboards/supporter.html` | template | 54 | page: Technical supporter · MaaserMart |
+| `apps/dashboards/templates/dashboards/supporter_logs.html` | template | 39 | page: Ticket {{ log.ticket_id }} record · MaaserMart |
+| `apps/dashboards/urls.py` | python | 32 | Role dashboards and the member dashboard (§6.2.1, D-YOSEF-dashboard-router). |
+| `apps/dashboards/views.py` | python | 322 | Role dashboards (§6.2.1): the admin's, the rabbi's and the charity owner's so far. |
 
 **`apps/dashboards/apps.py`**
 
@@ -2218,6 +2231,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `rabbi_dashboard_view` | request | — |
 | `rabbi_haskama_view` | request, charity_id | — |
 | `supporter_dashboard_view` | request | — |
+| `supporter_logs_view` | request, ticket_id | — |
 | `member_required` | view | — |
 | `dashboard` | request | HttpResponse |
 | `hide` | request, event_id | HttpResponse |
@@ -2487,8 +2501,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_services.py` | python | 304 | Tests for the listing rules, using a stand-in repository. |
 | `tests/unit/test_sort_repository.py` | python | 404 | Every §6.2.5 sort order, applied to real rows (D-048). |
 | `tests/unit/test_sorting.py` | python | 143 | The §6.2.5 sort vocabulary and the URL it reads (D-048). |
-| `tests/unit/test_support_tickets.py` | python | 368 | Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072). |
-| `tests/unit/test_supporter_dashboard.py` | python | 87 | The technical supporter's read-only help-ticket page (§6.3.4, SRS 2.4, D-089). |
+| `tests/unit/test_support_tickets.py` | python | 396 | Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072). |
+| `tests/unit/test_supporter_dashboard.py` | python | 172 | The technical supporter's pages and the submitter's consent (§6.3.4, SRS 2.4, D-089, D-090). |
 | `tests/unit/test_template_contract.py` | python | 379 | Contract tests between the listing template and the values it receives. |
 | `tests/unit/test_ticket_queue.py` | python | 253 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-073). |
 | `tests/unit/test_verification_helper.py` | python | 42 | The verification plumbing shared by accounts and support (D-079). |
@@ -2507,8 +2521,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2612 |  |
-| `docs/DECISIONS.md` | markdown | 1364 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2616 |  |
+| `docs/DECISIONS.md` | markdown | 1382 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 108 |  |
 | `docs/design.docx` | document | 0 |  |

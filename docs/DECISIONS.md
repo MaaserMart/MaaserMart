@@ -1354,7 +1354,7 @@ Rules for this file:
 ## D-089: A technical supporter sees help tickets and records a log request, but no logs until consent has a table
 - Date: 2026-12-06
 - Decided by: Platform Lead (Shaul), recorded by the completeness pass
-- Status: Active. Leaves SRS 2.4's "with permission" branch open (open question, 2026-12-06).
+- Status: Active. Completed by D-090 (2026-12-06), which adds LOG_CONSENT and the submitter's answer, so the open question this entry left is answered.
 - Design doc ref: §6.3.4, §5.2 (no consent table), SRS 2.4, 3.4.1
 - Decision:
   - `/dashboard/supporter/` (`dashboards:technical_supporter`) is open to an account holding the technical supporter role, and to an admin (SRS 2.4: an admin may do everything). Anyone else gets a 404.
@@ -1363,3 +1363,20 @@ Rules for this file:
 - Why: Building the page is what §6.3.4 describes; showing logs without a durable, auditable consent record would break SRS 3.4.1's promise. The honest half is built and the missing half is stated, rather than a consent flag hidden in a cache.
 - To finish: a migration adding a consent/decision field (or a small table) to TICKET, a submitter-facing "Allow this supporter to see my logs?" page, and a supporter view that reads only the lines for that ticket. Until then, `ask_for_log_permission` is the whole of the access trail.
 - Where in code: `apps/dashboards/views.py` (`supporter_dashboard_view`), `apps/dashboards/urls.py`, `apps/dashboards/templates/dashboards/supporter.html`, `apps/support/services.py` (`get_help_tickets`, `ask_for_log_permission`, `resolve_ticket`), `apps/accounts/services.py` (`is_technical_supporter`), `tests/unit/test_supporter_dashboard.py`
+
+## D-090: A help ticket's submitter decides whether a technical supporter may read it
+- Date: 2026-12-06
+- Decided by: CEO/tech lead (Yosef) on Shaul's question; recorded by the completeness pass
+- Status: Active. Completes D-089 and answers the open question of 2026-12-06. Makes one schema change, made with the tech lead's instruction that day (the D-007 exception, stated here because D-007 reserves migrations to the Platform Lead).
+- Design doc ref: §5.2, §6.3.4; SRS 2.4, 3.4.1
+- Decision:
+  - **The answer is a row, not a flag in a cache.** `LOG_CONSENT` (`apps/support/models.py`, migration `0003_logconsent`) holds one row per help ticket: `approved` (yes/no) and `decided` (when). It is written in the same transaction as the ticket, so a ticket never exists without its answer. A report gets no row: it is about a charity and stays with the admins.
+  - **The submitter is asked when filing.** `/support/help/` carries a checkbox, "A technical supporter may read this request and its record if you need help diagnosing a problem". It is off unless ticked, so silence is never consent, and its state survives a failed submit.
+  - **No approval, no content.** The supporter page lists an unapproved ticket as an id, its kind, its date and its status, and says the submitter did not approve access. The text, the answer and the reply box are absent, because replying means reading what was not approved.
+  - **Approved, the supporter reads the record and replies.** `/dashboard/supporter/<ticket_id>/logs/` (`dashboards:supporter_logs`) shows what MaaserMart holds about the ticket — when it was filed, answered and closed, what was written and the answer — and the consent line with its date. Reading it is logged at INFO, naming the supporter and the ticket and nothing of its content.
+  - **The "ask to view logs" button is gone.** The answer is given at submission; a request nobody can answer after the fact was the half-measure D-089 shipped. `ask_for_log_permission` is removed with it.
+  - **An admin sees everything**, approved or not (SRS 2.4: an administrator has access to everything), on both pages.
+- Why: SRS 2.4 is explicit that logs are read "when approved by the user", and SRS 3.4.1 makes privacy a promise. A table is the only durable record of that approval; D-089 declined to fake it with a cache entry. The smallest honest shape was one row beside the ticket, written where the submitter already is.
+- Not covered, deliberately: the submitter cannot change the answer after filing — there is no page for it and no requirement for one. If a supporter is refused, the ticket is the admins' to handle. MaaserMart keeps no per-request server log, so the ticket's own record is the "necessary information" a supporter may read; a real request-log store would be its own decision.
+- Where in code: `apps/support/models.py` (`LogConsent`), `apps/support/migrations/0003_logconsent.py`, `apps/support/contracts.py` (`TicketCard.logs_approved`, `TicketLog`), `apps/support/services.py` (`submit_help`, `get_help_tickets`, `get_ticket_logs`, `help_ticket_approved`), `apps/support/views.py` (`help_page`), `apps/support/templates/support/help.html`, `apps/dashboards/views.py` (`supporter_dashboard_view`, `supporter_logs_view`), `apps/dashboards/urls.py`, `apps/dashboards/templates/dashboards/supporter.html`, `apps/dashboards/templates/dashboards/supporter_logs.html`, `tests/unit/test_supporter_dashboard.py`, `tests/unit/test_support_tickets.py`
+

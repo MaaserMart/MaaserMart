@@ -5,6 +5,7 @@ Other apps call only the functions defined here, never this app's models.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 
 from django.db import transaction
@@ -13,8 +14,8 @@ from django.utils import timezone
 
 from apps.charities import services as charities
 
-from .contracts import TicketCard
-from .models import Ticket
+from .contracts import TicketCard, TicketLog
+from .models import LogConsent, Ticket
 from .tasks import send_ticket_reply
 
 MAX_BODY_LENGTH = 5000
@@ -42,18 +43,25 @@ def _reply_to(email: str | None) -> str:
     return email
 
 
-def submit_help(body: str, *, email: str, user_id: int | None = None) -> int:
+def submit_help(
+    body: str, *, email: str, user_id: int | None = None, allow_logs: bool = False
+) -> int:
     """File a help request (§6.3 Tickets, SRS FR 18). Returns the ticket id.
 
     `email` is where the answer goes: a guest's verified address, or a signed-in
     user's account address (D-073). `user_id` is the account, if there is one.
+    `allow_logs` is the submitter's answer to SRS 2.4's question, recorded in
+    LOG_CONSENT beside the ticket so a technical supporter reads only what was
+    approved (D-090).
     """
-    ticket = Ticket.objects.create(
-        kind=Ticket.Kind.HELP,
-        body=_clean_text(body, "Write your message first."),
-        email=_reply_to(email),
-        submitted_by_id=user_id,
-    )
+    with transaction.atomic():
+        ticket = Ticket.objects.create(
+            kind=Ticket.Kind.HELP,
+            body=_clean_text(body, "Write your message first."),
+            email=_reply_to(email),
+            submitted_by_id=user_id,
+        )
+        LogConsent.objects.create(ticket=ticket, approved=bool(allow_logs))
     return ticket.id
 
 
@@ -125,6 +133,12 @@ def get_tickets(
     window = window.annotate(status_rank=_status_rank()).order_by("status_rank", "created", "id")
     rows = list(window[offset : None if limit is None else offset + limit])
     named = charities.get_charity_choices(row.charity_id for row in rows)
+    # One query for every ticket's consent, so the queue never asks per card.
+    consent = dict(
+        LogConsent.objects.filter(ticket_id__in=[row.id for row in rows]).values_list(
+            "ticket_id", "approved"
+        )
+    )
     cards = []
     for row in rows:
         charity = named.get(row.charity_id)
@@ -143,31 +157,72 @@ def get_tickets(
                 response=row.response,
                 responded=row.responded,
                 created=row.created,
+                logs_approved=consent.get(row.id, False),
             )
         )
     return cards
 
 
-def get_help_tickets(limit: int | None = None) -> list[TicketCard]:
-    """Help requests for the technical supporter's dashboard (§6.3.4).
+def get_help_tickets(
+    limit: int | None = None, *, show_unapproved: bool = False
+) -> list[TicketCard]:
+    """Help requests for the technical supporter's dashboard (§6.3.4, D-090).
 
     Reports are about a charity and are the admins' to judge, so they are not here.
+    A ticket whose submitter did not approve log access is listed without its text
+    and answer, so the page never carries what the consent does not cover;
+    `show_unapproved` is for an admin, who may do everything (SRS 2.4).
     """
-    return get_tickets(0, limit, kind=Ticket.Kind.HELP)
+    cards = get_tickets(0, limit, kind=Ticket.Kind.HELP)
+    if show_unapproved:
+        return cards
+    return [
+        card if card.logs_approved else dataclasses.replace(card, body="", response=None)
+        for card in cards
+    ]
 
 
-def ask_for_log_permission(ticket_id: int, user_id: int) -> bool:
-    """Record that a technical supporter asked the submitter to see their logs (§6.3.4).
+def help_ticket_approved(ticket_id: int) -> bool:
+    """Whether the submitter of this help ticket approved log access (D-090).
 
-    Returns False when the ticket does not exist or is not a help request. There is
-    no table for the submitter's answer in the design's data dictionary, so the
-    request is logged rather than stored; the log line names the ticket and the
-    supporter, never the ticket body or a user's private data.
+    A report has no consent row and answers False: it is the admins' to judge.
     """
-    exists = Ticket.objects.filter(pk=ticket_id, kind=Ticket.Kind.HELP).exists()
-    if exists:
-        logger.info("Technical supporter %s asked for log access on ticket %s", user_id, ticket_id)
-    return exists
+    return LogConsent.objects.filter(
+        ticket_id=ticket_id, ticket__kind=Ticket.Kind.HELP, approved=True
+    ).exists()
+
+
+def get_ticket_logs(ticket_id: int, user_id: int, *, is_admin: bool = False) -> TicketLog | None:
+    """The record of one help ticket a supporter asked to read (D-090).
+
+    Returns None when there is no such help ticket. Without the submitter's
+    approval the record is returned with `approved` false and no text: the page
+    decides what to show, and an admin sees it either way (SRS 2.4). Reading it
+    is logged at INFO, naming the supporter and the ticket and nothing of the
+    ticket's content.
+    """
+    ticket = (
+        Ticket.objects.filter(pk=ticket_id, kind=Ticket.Kind.HELP)
+        .select_related("log_consent")
+        .first()
+    )
+    if ticket is None:
+        return None
+    consent = getattr(ticket, "log_consent", None)
+    approved = bool(consent and consent.approved)
+    if approved or is_admin:
+        logger.info("Technical supporter %s read the record of ticket %s", user_id, ticket_id)
+    return TicketLog(
+        ticket_id=ticket.id,
+        approved=approved,
+        decided=consent.decided if consent else None,
+        filed=ticket.created,
+        answered=ticket.responded,
+        closed=ticket.closed,
+        status_label=ticket.get_status_display(),
+        body=ticket.body if (approved or is_admin) else "",
+        response=ticket.response if (approved or is_admin) else None,
+    )
 
 
 RESPOND = "respond"

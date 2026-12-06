@@ -47,3 +47,18 @@ class Ticket(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["status", "created"], name="ticket_status_created")]
+
+
+class LogConsent(models.Model):
+    """A submitter's answer to "may a technical supporter read this ticket's logs?"
+
+    SRS 2.4 lets a technical supporter read relevant logs "when approved by the
+    user", and §5.2 has no row that holds that approval. This is it (D-090): one
+    row per help ticket, written when the ticket is filed, so the answer is a
+    record rather than a cache entry that could expire. A report has no row: it
+    is about a charity and stays with the admins.
+    """
+
+    ticket = models.OneToOneField(Ticket, on_delete=models.CASCADE, related_name="log_consent")
+    approved = models.BooleanField()
+    decided = models.DateTimeField(auto_now_add=True)

@@ -19,8 +19,9 @@ urlpatterns = [
     # §6.2.12.2: one owned charity's engagement and feedback.
     path("owner/<int:charity_id>/", views.owner_charity_view, name="owner_charity"),
     path("admin/", views.admin_dashboard_view, name="admin"),
-    # §6.3.4: a technical supporter's read-only help-ticket view.
+    # §6.3.4: a technical supporter's read-only help-ticket view (D-089, D-090).
     path("supporter/", views.supporter_dashboard_view, name="technical_supporter"),
+    path("supporter/<int:ticket_id>/logs/", views.supporter_logs_view, name="supporter_logs"),
     # §6.2.9.2: haskama writing lives on the rabbi's dashboard.
     path("rabbi/", views.rabbi_dashboard_view, name="rabbi"),
     path("rabbi/haskama/<int:charity_id>/", views.rabbi_haskama_view, name="rabbi_haskama"),

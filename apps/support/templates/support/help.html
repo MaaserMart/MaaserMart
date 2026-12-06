@@ -15,6 +15,13 @@
       <label for="ticket-body">How can we help?</label>
       <textarea id="ticket-body" name="body" rows="8" maxlength="{{ max_body_length }}">{{ body }}</textarea>
 
+      {# SRS 2.4: a technical supporter reads logs only when the submitter approves (D-090). #}
+      <label class="ticket-form__consent">
+        <input type="checkbox" name="allow_logs"{% if allow_logs %} checked{% endif %}>
+        A technical supporter may read this request and its record if you need help
+        diagnosing a problem. Leave it unticked and only an admin will see it.
+      </label>
+
       <button class="button" type="submit" name="action" value="submit"
               {% if guest and not verified_email %}disabled{% endif %}>Send</button>
     </form>

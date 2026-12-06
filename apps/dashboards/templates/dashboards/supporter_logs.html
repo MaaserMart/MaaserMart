@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ log.ticket_id }} record · MaaserMart{% endblock %}
+{% block content %}
+<section class="charity-page">
+  <h1 class="charity-page__name">Ticket {{ log.ticket_id }}</h1>
+  <p><a href="{% url 'dashboards:technical_supporter' %}">Back to the help requests</a></p>
+
+  {# SRS 2.4, D-090: the submitter's approval is what makes this page readable. #}
+  <p class="empty">
+    {% if log.approved and log.decided %}
+      The submitter approved log access on {{ log.decided|date:"j M Y, H:i" }} UTC.
+    {% elif log.approved %}
+      The submitter approved log access.
+    {% else %}
+      The submitter did not approve log access. You are reading this as an admin.
+    {% endif %}
+  </p>
+
+  <section class="charity-page__section" aria-labelledby="record-heading">
+    <h2 class="charity-page__heading" id="record-heading">The record MaaserMart holds</h2>
+    <dl class="ticket-record">
+      <dt>Filed</dt><dd>{{ log.filed|date:"j M Y, H:i" }} UTC</dd>
+      <dt>Status</dt><dd>{{ log.status_label }}</dd>
+      {% if log.answered %}<dt>Answered</dt><dd>{{ log.answered|date:"j M Y, H:i" }} UTC</dd>{% endif %}
+      {% if log.closed %}<dt>Closed</dt><dd>{{ log.closed|date:"j M Y, H:i" }} UTC</dd>{% endif %}
+    </dl>
+
+    <h3>What the submitter wrote</h3>
+    <p class="review__body">{{ log.body|linebreaksbr }}</p>
+
+    <h3>The answer</h3>
+    {% if log.response %}
+      <p class="review__body">{{ log.response|linebreaksbr }}</p>
+    {% else %}
+      <p class="empty">Not answered yet.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

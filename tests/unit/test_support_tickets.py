@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from apps.charities.services import find_charities_by_name, get_charity_choice
 from apps.support import verification
-from apps.support.models import Ticket
+from apps.support.models import LogConsent, Ticket
 from apps.support.services import (
     MAX_BODY_LENGTH,
     TicketError,
@@ -83,6 +83,34 @@ class TestSubmit:
     def test_report_needs_a_charity(self):
         with pytest.raises(TicketError):
             submit_report("Hi", None, email="a@b.co")
+
+
+class TestLogConsent:
+    """SRS 2.4's approval, stored beside the ticket rather than assumed (D-090)."""
+
+    def test_a_help_request_records_the_answer_it_was_given(self):
+        approved = Ticket.objects.get(pk=submit_help("Hi", email="a@b.co", allow_logs=True))
+        refused = Ticket.objects.get(pk=submit_help("Hi", email="a@b.co"))
+
+        assert LogConsent.objects.get(ticket=approved).approved is True
+        assert LogConsent.objects.get(ticket=refused).approved is False
+
+    def test_a_report_has_no_consent_row(self):
+        charity = CharityFactory()
+        ticket = Ticket.objects.get(pk=submit_report("Wrong phone", charity.id, email="a@b.co"))
+
+        assert not LogConsent.objects.filter(ticket=ticket).exists()
+
+    def test_the_help_page_asks_and_stores_the_answer(self, client):
+        user = UserFactory()
+        client.force_login(user)
+
+        page = client.get(HELP).content.decode()
+        assert 'name="allow_logs"' in page
+
+        client.post(HELP, {"body": "Please help", "allow_logs": "on"})
+        ticket = Ticket.objects.get(body="Please help")
+        assert LogConsent.objects.get(ticket=ticket).approved is True
 
 
 class TestCharityLookups:

@@ -4,18 +4,13 @@
 <section class="charity-page">
   <h1 class="charity-page__name">Technical supporter</h1>
   <p class="empty">
-    Read-only help requests. You see the ticket and can reply; ask the submitter
-    before looking at any private log. Reports about charities stay with the admins.
+    Read-only help requests. A submitter who approved log access lets you read the
+    ticket and answer it; one who did not shows only that the request exists, and
+    stays with the admins. Reports about charities always stay with the admins.
   </p>
 
   {% if messages %}{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}{% endif %}
   {% if error %}<p class="ticket-form__error" role="alert">{{ error }}</p>{% endif %}
-  {% if requested %}
-    <p class="auth__notice" role="status">
-      Your request to view ticket {{ requested }}'s logs was recorded. No logs are shown
-      until the person who filed it agrees.
-    </p>
-  {% endif %}
 
   {% if tickets %}
     <ul class="review-list">
@@ -25,23 +20,30 @@
             <span class="review__author">Ticket {{ ticket.id }} &middot; {{ ticket.kind_label }}</span>
             <span class="review__date">{{ ticket.created|date:"j M Y, H:i" }} UTC</span>
           </p>
-          <p class="review__body">{{ ticket.body|linebreaksbr }}</p>
-          <p class="review__date">{{ ticket.status_label }}{% if ticket.response %} &middot; replied {{ ticket.responded|date:"j M Y" }}{% endif %}</p>
 
-          <form class="ticket-form" method="post" action="{% url 'dashboards:technical_supporter' %}">
-            {% csrf_token %}
-            <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
-            <input type="hidden" name="action" value="respond">
-            <label>Reply<textarea name="text" rows="3" maxlength="{{ max_body_length }}" required></textarea></label>
-            <button class="button" type="submit">Send reply</button>
-          </form>
+          {% if ticket.logs_approved or admin_view %}
+            <p class="review__body">{{ ticket.body|linebreaksbr }}</p>
+            <p class="review__date">
+              {{ ticket.status_label }}{% if ticket.response %} &middot; replied {{ ticket.responded|date:"j M Y" }}{% endif %}
+              {% if ticket.logs_approved %}&middot; the submitter approved log access{% else %}&middot; an admin is reading this without approval{% endif %}
+            </p>
+            <p class="charity-page__actions">
+              <a class="button button--link" href="{% url 'dashboards:supporter_logs' ticket.id %}">Read the record</a>
+            </p>
 
-          <form method="post" action="{% url 'dashboards:technical_supporter' %}">
-            {% csrf_token %}
-            <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
-            <input type="hidden" name="action" value="logs">
-            <button class="button" type="submit">Ask to view logs</button>
-          </form>
+            <form class="ticket-form" method="post" action="{% url 'dashboards:technical_supporter' %}">
+              {% csrf_token %}
+              <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+              <input type="hidden" name="action" value="respond">
+              <label>Reply<textarea name="text" rows="3" maxlength="{{ max_body_length }}" required></textarea></label>
+              <button class="button" type="submit">Send reply</button>
+            </form>
+          {% else %}
+            <p class="empty">
+              The submitter did not approve log access, so the request's text and
+              answer are not shown here.
+            </p>
+          {% endif %}
         </li>
       {% endfor %}
     </ul>

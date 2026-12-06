@@ -29,3 +29,28 @@ class TicketCard:
     response: str | None
     responded: datetime | None
     created: datetime
+    # The submitter's answer to "may a technical supporter read this ticket's
+    # logs?" (D-090). False when there is no consent row at all, e.g. a report.
+    logs_approved: bool = False
+
+
+@dataclass(frozen=True)
+class TicketLog:
+    """What MaaserMart holds about one help ticket, for a supporter it may read (D-090).
+
+    `approved` is the submitter's answer and `decided` when they gave it. There is
+    no per-request server log in the app, so the ticket's own record — what was
+    filed, the answer and when — is the "necessary information" SRS 2.4 lets an
+    approved supporter read. Nothing here identifies anyone beyond the address the
+    submitter chose to file with.
+    """
+
+    ticket_id: int
+    approved: bool
+    decided: datetime | None
+    filed: datetime
+    answered: datetime | None
+    closed: datetime | None
+    status_label: str
+    body: str
+    response: str | None
