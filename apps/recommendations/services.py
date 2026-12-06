@@ -43,6 +43,17 @@ def thresholds() -> tuple[int, Fraction, Fraction, Fraction]:
     )
 
 
+def has_enough_history(user_id) -> bool:
+    """Whether the member has enough activity for the algorithm to run (§6.2.11).
+
+    The dashboard uses this to say "not enough history yet" rather than the
+    vaguer "no recommendations", which the design lists as the failure path.
+    """
+    total, _, _ = events.recommendation_signals(user_id)
+    minimum, *_ = thresholds()
+    return total > 0 and total >= minimum
+
+
 def recommend_for(user_id) -> tuple[Recommendation, ...]:
     """Return published charities in tier order, excluding every prior rejection.
 

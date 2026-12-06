@@ -28,6 +28,7 @@ def _own_haskama(haskama: Haskama) -> OwnHaskama:
         verdict=haskama.verdict,
         importance=haskama.importance,
         body=haskama.body or "",
+        created=haskama.created,
         updated=haskama.updated,
     )
 

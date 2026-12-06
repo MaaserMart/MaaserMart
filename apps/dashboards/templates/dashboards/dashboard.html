@@ -41,6 +41,7 @@
               </li>
             {% endfor %}
           </ul>
+        {% elif not enough_history %}<p>Not enough history to recommend yet. Visit a few charities and check back.</p>
         {% else %}<p>No recommendations available yet.</p>{% endif %}
       </section>
     </div>

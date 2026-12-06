@@ -16,6 +16,8 @@ urlpatterns = [
     # The member's own dashboard, which the router sends a member to (§6.2.7-6.2.11).
     path("member/", views.dashboard, name="member"),
     path("owner/", views.owner_dashboard_view, name="charity_owner"),
+    # §6.2.12.2: one owned charity's engagement and feedback.
+    path("owner/<int:charity_id>/", views.owner_charity_view, name="owner_charity"),
     path("admin/", views.admin_dashboard_view, name="admin"),
     # §6.2.9.2: haskama writing lives on the rabbi's dashboard.
     path("rabbi/", views.rabbi_dashboard_view, name="rabbi"),

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ ledger.noun }} &middot; MaaserMart{% endblock %}
+
+{% block content %}
+  <section class="tools-page">
+    <h1>Edit {{ ledger.noun }}</h1>
+    {% include "tools/_nav.html" %}
+
+    <form class="tools-form" method="post" action="{% url 'tools:edit' type entry.id %}">
+      {% csrf_token %}
+      {% if error %}<p class="ticket-form__error" role="alert">{{ error }}</p>{% endif %}
+      <label>Amount
+        <input type="text" name="amount" inputmode="decimal" required value="{{ form.amount }}">
+      </label>
+      <label>Date
+        <input type="date" name="date" max="{{ today }}" value="{{ form.date }}">
+      </label>
+      <label class="tools-form__note">Note (optional)
+        <input type="text" name="note" maxlength="{{ max_note_length }}" value="{{ form.note }}">
+      </label>
+      <button class="button" type="submit">Save {{ ledger.noun }}</button>
+      <a class="button button--secondary" href="{% url ledger.url_name %}">Cancel</a>
+    </form>
+  </section>
+{% endblock %}

@@ -49,6 +49,7 @@ from .lookups import (
 )
 from .page import get_charity_page, get_link_url, get_user_review, save_review
 from .sidebar import filter_form, list_domains, list_locations, list_rabbis
+from .stats import get_charity_stats
 from .writes import (
     EDITABLE_FIELDS,
     IMAGE_SCHEMES,
@@ -90,6 +91,7 @@ __all__ = [
     "get_charity_choices",
     "get_charity_name",
     "get_charity_page",
+    "get_charity_stats",
     "get_haskama",
     "get_link_url",
     "get_published_charity_name",

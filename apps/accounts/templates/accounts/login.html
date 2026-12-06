@@ -5,6 +5,7 @@
 {% block content %}
 <section class="auth">
   <h1 class="auth__title">Log in</h1>
+  {% if notice %}<p class="auth__notice" role="status">{{ notice }}</p>{% endif %}
   {% if error %}<p class="auth__error" role="alert">{{ error }}</p>{% endif %}
   <form class="auth__form" method="post" action="{% url 'accounts:login' %}">
     {% csrf_token %}
@@ -19,6 +20,7 @@
     </label>
     <button class="filters__apply auth__submit" type="submit">Log in</button>
   </form>
+  <p class="auth__switch"><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></p>
   <p class="auth__switch">New here? <a href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign up</a></p>
 </section>
 {% endblock %}

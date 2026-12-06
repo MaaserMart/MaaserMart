@@ -80,6 +80,16 @@ def test_anyone_but_a_rabbi_gets_404(client, who):
     assert not Haskama.objects.exists()
 
 
+def test_a_haskama_says_when_it_was_given(client):
+    """§2.3.6: the haskama's date is part of what everyone reads."""
+    user = rabbi()
+    haskama = HaskamaFactory(rabbi_user=user, charity=CharityFactory())
+    dashboard = logged_in(client, user).get(DASHBOARD)
+    assert b"Given " in dashboard.content
+    page = logged_in(client, user).get(reverse("charities:detail", args=[haskama.charity_id]))
+    assert b"Given " in page.content
+
+
 def test_the_dashboard_lists_only_his_own_haskamos(client):
     user = rabbi()
     mine = HaskamaFactory(rabbi_user=user, charity=CharityFactory(name="Mine Fund"))

@@ -38,17 +38,54 @@ def dashboard_view(request):
     return redirect(accounts.regular_dashboard_for(request.user))
 
 
-@require_GET
-def owner_dashboard_view(request):
-    """The charities this owner manages (§7.1.4). Approved charity owners only; else 404."""
+def _owned_ids(request):
+    """The ids this charity owner manages; 404 for anyone else (§6.2.12.3)."""
     if not (request.user.is_authenticated and accounts.is_charity_owner(request.user.id)):
         raise Http404
-    owned = []
-    for charity_id in accounts.owned_charity_ids(request.user.id):
-        name = charities.get_charity_name(charity_id)
-        if name is not None:
-            owned.append({"id": charity_id, "name": name})
-    return render(request, "dashboards/owner.html", {"charities": owned})
+    return accounts.owned_charity_ids(request.user.id)
+
+
+def _totals(stats):
+    """Overview numbers for an owner with several charities (§6.2.12.1)."""
+    return {
+        "views": sum(stat.views for stat in stats),
+        "link_clicks": sum(stat.link_clicks for stat in stats),
+        "reviews": sum(stat.review_summary.count for stat in stats),
+        "approving_haskamas": sum(stat.approving_haskamas for stat in stats),
+        "charities": len(stats),
+    }
+
+
+@require_GET
+def owner_dashboard_view(request):
+    """An owner's charities and their engagement (§6.2.12, FR 10). Owners only; else 404.
+
+    One charity shows its full stats here; several show an overview and a link to
+    each charity's own page (`owner_charity_view`). Only aggregate numbers are
+    shown, never who visited or clicked (SRS 3.4.1).
+    """
+    stats = charities.get_charity_stats(_owned_ids(request))
+    return render(
+        request,
+        "dashboards/owner.html",
+        {"stats": stats, "totals": _totals(stats), "single": len(stats) == 1},
+    )
+
+
+@require_GET
+def owner_charity_view(request, charity_id):
+    """One owned charity's stats (§6.2.12.2). Someone else's id is a 404, like a missing one."""
+    owned = _owned_ids(request)
+    if charity_id not in owned:
+        raise Http404
+    stats = charities.get_charity_stats([charity_id])
+    if not stats:
+        raise Http404
+    return render(
+        request,
+        "dashboards/owner.html",
+        {"stats": stats, "totals": _totals(stats), "single": True},
+    )
 
 
 @require_GET
@@ -184,6 +221,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
                 for item in history
             ],
             "recommendations": recommendations.recommend_for(request.user.id),
+            "enough_history": recommendations.has_enough_history(request.user.id),
             "summary": tools.maaser_summary(request.user.id),
         },
     )

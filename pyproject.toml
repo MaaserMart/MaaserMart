@@ -12,6 +12,7 @@ dependencies = [
     "concurrent-log-handler>=0.9",
     "gunicorn>=23",
     "boto3>=1.44.1",
+    "django-auditlog>=3.0",
 ]
 
 [dependency-groups]

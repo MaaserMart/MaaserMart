@@ -104,3 +104,13 @@ def test_the_nav_dashboard_falls_back_to_where_login_lands_without_the_member_ro
 
     assert response.status_code == 302
     assert response["Location"] == reverse("dashboards:admin")
+
+
+def test_the_django_admin_front_page_links_both_queues(client):
+    """§6.2.13.7: the admin's Django page carries the links its custom page carries."""
+    client.force_login(admin())
+
+    html = client.get(reverse("admin:index")).content.decode()
+
+    assert reverse("approvals:queue") in html
+    assert reverse("support_admin:tickets") in html

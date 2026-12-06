@@ -44,6 +44,58 @@ class HistoryEvent:
     created: datetime
 
 
+@dataclass(frozen=True)
+class CharityActivity:
+    """The engagement numbers a charity's owner sees (§6.2.12, §5.2.21).
+
+    Only page views and outbound clicks count: those are what the owner's page
+    reports. `links` maps LINK id to clicks, so each link can be shown on its own.
+    A member who hid an event from his own history does not contribute (D-057).
+    """
+
+    views: int
+    link_clicks: int
+    links: dict[int, int]
+
+
+NO_ACTIVITY = CharityActivity(views=0, link_clicks=0, links={})
+
+
+def activity_counts(charity_ids) -> dict[int, CharityActivity]:
+    """Page views and per-link clicks for each charity, in one query (§6.2.12).
+
+    Charity owners see numbers, never who (SRS 2.4, 3.4.1): this returns no user
+    ids and no event rows. Guest activity is included, as it must be: the owner's
+    "how many people viewed" counts visitors without accounts too.
+    """
+    ids = [int(i) for i in dict.fromkeys(charity_ids) if i is not None]
+    if not ids:
+        return {}
+    rows = (
+        Event.objects.filter(
+            charity_id__in=ids,
+            action__in=(Event.Action.VIEW, Event.Action.LINK_CLICK),
+            hidden_by_user=False,
+        )
+        .order_by()
+        .values("charity_id", "action", "link_id")
+        .annotate(total=Count("pk"))
+    )
+    counts: dict[int, dict] = {cid: {"views": 0, "clicks": 0, "links": {}} for cid in ids}
+    for row in rows:
+        bucket = counts[row["charity_id"]]
+        if row["action"] == Event.Action.VIEW:
+            bucket["views"] += row["total"]
+        else:
+            bucket["clicks"] += row["total"]
+            if row["link_id"] is not None:
+                bucket["links"][row["link_id"]] = row["total"]
+    return {
+        cid: CharityActivity(views=b["views"], link_clicks=b["clicks"], links=b["links"])
+        for cid, b in counts.items()
+    }
+
+
 def _member_history(user_id):
     """Scope history operations to a real member, never anonymous events."""
     if user_id is None:

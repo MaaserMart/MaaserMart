@@ -37,7 +37,7 @@
             </p>
             {% if haskama.body %}<p class="haskama__body">{{ haskama.body|linebreaksbr }}</p>{% endif %}
             <p class="haskama__date">
-              Updated {{ haskama.updated|date:"j M Y" }} &middot;
+              Given {{ haskama.created|date:"j M Y" }}{% if haskama.updated|date:"Y-m-d" != haskama.created|date:"Y-m-d" %} &middot; updated {{ haskama.updated|date:"j M Y" }}{% endif %} &middot;
               <a href="{% url 'dashboards:rabbi_haskama' haskama.charity_id %}">Edit</a>
             </p>
           </li>

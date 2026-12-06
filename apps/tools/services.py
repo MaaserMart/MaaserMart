@@ -108,13 +108,42 @@ def add_transaction(user_id: int, type: str, amount, date=None, note: str = "") 
     return row.id
 
 
+def _entry(row: Transaction) -> Entry:
+    return Entry(id=row.id, type=row.type, amount=row.amount, date=row.date, note=row.note or "")
+
+
 def list_transactions(user_id: int, type: str) -> list[Entry]:
     """A member's income or donations, newest first."""
     rows = Transaction.objects.filter(user_id=user_id, type=type).order_by("-date", "-id")
-    return [
-        Entry(id=row.id, type=row.type, amount=row.amount, date=row.date, note=row.note or "")
-        for row in rows
-    ]
+    return [_entry(row) for row in rows]
+
+
+def get_transaction(user_id: int, transaction_id: int) -> Entry | None:
+    """One of the member's own entries, or None. Someone else's id reads as missing."""
+    row = Transaction.objects.filter(user_id=user_id, pk=transaction_id).first()
+    return _entry(row) if row is not None else None
+
+
+def update_transaction(
+    user_id: int, transaction_id: int, amount, date=None, note: str = ""
+) -> bool:
+    """Change one of the member's own entries (SRS FR 20/21).
+
+    The values pass the same checks as a new entry: a ledger is edited, not
+    exempted from its rules. False when the id is not this member's row, which
+    the page answers with a 404 exactly like a missing id.
+    """
+    row = Transaction.objects.filter(user_id=user_id, pk=transaction_id).first()
+    if row is None:
+        return False
+    note = (note or "").strip()
+    if len(note) > MAX_NOTE_LENGTH:
+        raise TransactionError(f"Keep the note under {MAX_NOTE_LENGTH} characters.")
+    row.amount = _clean_amount(amount)
+    row.date = _clean_date(date)
+    row.note = note or None
+    row.save(update_fields=["amount", "date", "note"])
+    return True
 
 
 def delete_transaction(user_id: int, transaction_id: int) -> bool:

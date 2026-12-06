@@ -36,6 +36,13 @@ def test_dashboard_displays_only_own_history_and_maaser(client):
     assert "no-store" in response.headers["Cache-Control"]
 
 
+def test_a_new_member_is_told_there_is_not_enough_history(client):
+    """§6.2.11's failure path, worded as the design words it."""
+    client.force_login(member_user())
+    html = client.get(reverse("dashboards:member")).content.decode()
+    assert "Not enough history to recommend yet" in html
+
+
 def test_history_actions_are_scoped_and_post_only(client):
     member, other = member_user(), member_user()
     charity = CharityFactory()

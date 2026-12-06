@@ -7,6 +7,14 @@ app_name = "accounts"
 urlpatterns = [
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
+    # SRS FR 14-16: a forgotten password is reset through an emailed link.
+    path("password-reset/", views.password_reset_view, name="password_reset"),
+    path("password-reset/done/", views.password_reset_done_view, name="password_reset_done"),
+    path(
+        "password-reset/<uidb64>/<token>/",
+        views.password_reset_confirm_view,
+        name="password_reset_confirm",
+    ),
     # §6.2.2 / §7.1.1: `/signup/` is the chooser; each kind has its own page.
     path("signup/", views.signup_choice_view, name="signup"),
     path("member-signup/", views.signup_view, name="member_signup"),

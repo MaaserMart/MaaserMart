@@ -26,8 +26,10 @@ from .services import (
     TransactionError,
     add_transaction,
     delete_transaction,
+    get_transaction,
     list_transactions,
     maaser_summary,
+    update_transaction,
 )
 
 # Each ledger page's type, URL name and wording.
@@ -118,6 +120,55 @@ def income(request: HttpRequest) -> HttpResponse:
 def donations(request: HttpRequest) -> HttpResponse:
     """Donation history and the form to add to it (FR 22)."""
     return _ledger(request, DONATION)
+
+
+@member_required
+def edit(request: HttpRequest, type: str, transaction_id: int) -> HttpResponse:
+    """Change one of the member's entries (SRS FR 20/21: add, edit or delete).
+
+    A type the URL does not name, or an id that is not this member's row of that
+    type, is a 404. The same checks as a new entry run before the write, so an
+    edit cannot put a value into the ledger that adding would have refused.
+    """
+    ledger = LEDGERS.get(type)
+    entry = get_transaction(request.user.id, transaction_id) if ledger else None
+    if entry is None or entry.type != type:
+        raise Http404
+    error = None
+    if request.method == "POST":
+        try:
+            if not update_transaction(
+                request.user.id,
+                transaction_id,
+                request.POST.get("amount", ""),
+                request.POST.get("date", ""),
+                request.POST.get("note", ""),
+            ):
+                raise Http404
+        except TransactionError as exc:
+            error = str(exc)
+        else:
+            messages.success(request, f"Updated the {ledger['noun']}.")
+            return redirect(ledger["url_name"])
+    form = (
+        request.POST
+        if error
+        else {"amount": entry.amount, "date": entry.date.isoformat(), "note": entry.note}
+    )
+    return render(
+        request,
+        "tools/edit.html",
+        {
+            "ledger": ledger,
+            "type": type,
+            "entry": entry,
+            "form": form,
+            "error": error,
+            "today": timezone.localdate().isoformat(),
+            "max_note_length": MAX_NOTE_LENGTH,
+        },
+        status=400 if error else 200,
+    )
 
 
 @member_required

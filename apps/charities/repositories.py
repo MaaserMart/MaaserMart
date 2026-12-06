@@ -340,6 +340,7 @@ class DjangoCharityRepository:
                     approving=haskama.verdict == Haskama.Verdict.APPROVE,
                     importance=haskama.importance,
                     body=haskama.body or "",
+                    created=haskama.created,
                     updated=haskama.updated,
                 )
                 for haskama in haskamas

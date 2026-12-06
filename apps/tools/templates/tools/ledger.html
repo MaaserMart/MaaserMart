@@ -30,7 +30,7 @@
     {% if entries %}
       <table class="tools-ledger">
         <thead>
-          <tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Note</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr>
+          <tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Note</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
         </thead>
         <tbody>
           {% for entry in entries %}
@@ -39,6 +39,8 @@
               <td>{{ entry.amount|floatformat:"2g" }}</td>
               <td>{{ entry.note }}</td>
               <td>
+                {# SRS FR 20/21: a line can be changed as well as removed. #}
+                <a class="button button--link" href="{% url 'tools:edit' type entry.id %}">Edit</a>
                 <form method="post" action="{% url 'tools:delete' type entry.id %}">
                   {% csrf_token %}
                   <button class="button button--link" type="submit">Remove</button>

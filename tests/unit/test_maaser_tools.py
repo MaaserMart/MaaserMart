@@ -16,9 +16,11 @@ from apps.tools.services import (
     TransactionError,
     add_transaction,
     delete_transaction,
+    get_transaction,
     list_transactions,
     maaser_owed,
     maaser_summary,
+    update_transaction,
 )
 from tests.factories import TransactionFactory, UserFactory
 from tests.factories.accounts import DEFAULT_PASSWORD
@@ -120,6 +122,47 @@ class TestListAndDelete:
         assert delete_transaction(user.id, mine.id) is True
         assert not Transaction.objects.filter(pk=mine.id).exists()
 
+    def test_gets_one_of_the_members_own_rows(self):
+        user = UserFactory()
+        row = TransactionFactory(user=user, note="Salary")
+        entry = get_transaction(user.id, row.id)
+        assert (entry.id, entry.amount, entry.note) == (row.id, row.amount, "Salary")
+        assert get_transaction(user.id, TransactionFactory().id) is None
+
+
+class TestUpdateTransaction:
+    def test_changes_the_amount_date_and_note(self):
+        row = TransactionFactory(amount=Decimal("10.00"), note="old")
+        assert update_transaction(row.user_id, row.id, "42.50", "2026-02-03", " new ") is True
+        row.refresh_from_db()
+        assert row.amount == Decimal("42.50")
+        assert row.date == datetime.date(2026, 2, 3)
+        assert row.note == "new"
+
+    def test_an_empty_note_clears_it(self):
+        row = TransactionFactory(note="typo")
+        assert update_transaction(row.user_id, row.id, row.amount, row.date.isoformat(), "")
+        row.refresh_from_db()
+        assert row.note is None
+
+    def test_refuses_another_members_row(self):
+        row = TransactionFactory()
+        assert update_transaction(UserFactory().id, row.id, "5") is False
+        row.refresh_from_db()
+        assert row.amount != Decimal("5")
+
+    def test_applies_the_same_checks_as_adding(self):
+        row = TransactionFactory()
+        with pytest.raises(TransactionError, match="more than zero"):
+            update_transaction(row.user_id, row.id, "0")
+        with pytest.raises(TransactionError, match="future"):
+            tomorrow = timezone.localdate() + datetime.timedelta(days=1)
+            update_transaction(row.user_id, row.id, "5", tomorrow.isoformat())
+        with pytest.raises(TransactionError, match="note"):
+            update_transaction(row.user_id, row.id, "5", note="x" * (MAX_NOTE_LENGTH + 1))
+        row.refresh_from_db()
+        assert row.amount != Decimal("5") and row.amount != Decimal("0")
+
 
 class TestMaaserCalculator:
     def test_nothing_recorded_owes_nothing(self):
@@ -219,6 +262,49 @@ class TestPages:
         response = client.post(reverse("tools:delete", args=[DONATION, row.id]))
         assert response.status_code == 302 and response.url == DONATIONS_URL
         assert not Transaction.objects.exists()
+
+    def test_editing_an_entry(self, client, member):
+        row = TransactionFactory(user=member, amount=Decimal("10.00"), note="old")
+        url = reverse("tools:edit", args=[INCOME, row.id])
+        page = client.get(url)
+        assert page.status_code == 200
+        assert 'value="10.00"' in page.content.decode()
+        assert 'value="old"' in page.content.decode()
+        response = client.post(url, {"amount": "55", "date": "2026-01-02", "note": "new"})
+        assert response.status_code == 302 and response.url == INCOME_URL
+        row.refresh_from_db()
+        assert (row.amount, row.date, row.note) == (Decimal("55"), datetime.date(2026, 1, 2), "new")
+        assert "Updated the income." in client.get(INCOME_URL).content.decode()
+
+    def test_a_bad_edit_keeps_what_was_typed(self, client, member):
+        row = TransactionFactory(user=member, amount=Decimal("10.00"))
+        response = client.post(
+            reverse("tools:edit", args=[INCOME, row.id]), {"amount": "lots", "note": "Bonus"}
+        )
+        assert response.status_code == 400
+        html = response.content.decode()
+        assert "as a number" in html
+        assert 'value="lots"' in html and 'value="Bonus"' in html
+        row.refresh_from_db()
+        assert row.amount == Decimal("10.00")
+
+    def test_cannot_edit_someone_elses_entry(self, client, member):
+        row = TransactionFactory()
+        url = reverse("tools:edit", args=[INCOME, row.id])
+        assert client.get(url).status_code == 404
+        assert client.post(url, {"amount": "5"}).status_code == 404
+        row.refresh_from_db()
+        assert row.amount != Decimal("5")
+
+    def test_edit_needs_a_matching_type(self, client, member):
+        row = TransactionFactory(user=member, type=DONATION)
+        assert client.get(reverse("tools:edit", args=[INCOME, row.id])).status_code == 404
+        assert client.get(reverse("tools:edit", args=["gift", row.id])).status_code == 404
+
+    def test_the_ledger_links_to_edit(self, client, member):
+        row = TransactionFactory(user=member)
+        html = client.get(INCOME_URL).content.decode()
+        assert reverse("tools:edit", args=[INCOME, row.id]) in html
 
     def test_cannot_remove_someone_elses_entry(self, client, member):
         row = TransactionFactory()

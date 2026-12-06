@@ -11,5 +11,6 @@ urlpatterns = [
     path("maaser/", views.maaser, name="maaser"),
     path("income/", views.income, name="income"),
     path("donations/", views.donations, name="donations"),
+    path("<str:type>/<int:transaction_id>/edit/", views.edit, name="edit"),
     path("<str:type>/<int:transaction_id>/delete/", views.delete, name="delete"),
 ]

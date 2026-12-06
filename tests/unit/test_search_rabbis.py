@@ -1,4 +1,4 @@
-"""search_rabbis lists only approved rabbis (D-YOSEF-rabbi-request)."""
+"""search_rabbis lists only approved rabbis (D-058)."""
 
 import pytest
 
