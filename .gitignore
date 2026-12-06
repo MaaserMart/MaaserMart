@@ -31,3 +31,10 @@ docs/design/
 # Generated local secret for dev.sh; never committed
 .env.local-key
 .tmp-shots/
+
+# Local agent tooling and generated artifacts
+.agents/
+.claude/
+.timeaudit/
+artifacts/
+skills-lock.json
