@@ -5,6 +5,8 @@ Other apps call only the functions defined here, never this app's models.
 
 from __future__ import annotations
 
+import logging
+
 from django.db import transaction
 from django.db.models import Case, IntegerField, Value, When
 from django.utils import timezone
@@ -16,6 +18,8 @@ from .models import Ticket
 from .tasks import send_ticket_reply
 
 MAX_BODY_LENGTH = 5000
+
+logger = logging.getLogger(__name__)
 
 
 class TicketError(ValueError):
@@ -103,20 +107,22 @@ def count_open_tickets() -> int:
     return Ticket.objects.exclude(status=Ticket.Status.CLOSED).count()
 
 
-def get_tickets(offset: int = 0, limit: int | None = None) -> list[TicketCard]:
+def get_tickets(
+    offset: int = 0, limit: int | None = None, kind: str | None = None
+) -> list[TicketCard]:
     """Open tickets, unanswered first, oldest first within each, one window of them.
 
     `limit` bounds the window so the queue can be paged; `None` reads them all, which
-    the tests and any caller that wants the whole list still do.
+    the tests and any caller that wants the whole list still do. `kind` narrows the
+    queue to help requests or reports; None keeps both.
     """
     # Ordered by rank rather than by the status word, so the order survives a new
     # status (§5.3's (status, created) index no longer serves it; the queue is small,
     # and being wrong quietly is worse than a sort).
-    window = (
-        Ticket.objects.exclude(status=Ticket.Status.CLOSED)
-        .annotate(status_rank=_status_rank())
-        .order_by("status_rank", "created", "id")
-    )
+    window = Ticket.objects.exclude(status=Ticket.Status.CLOSED)
+    if kind is not None:
+        window = window.filter(kind=kind)
+    window = window.annotate(status_rank=_status_rank()).order_by("status_rank", "created", "id")
     rows = list(window[offset : None if limit is None else offset + limit])
     named = charities.get_charity_choices(row.charity_id for row in rows)
     cards = []
@@ -140,6 +146,28 @@ def get_tickets(offset: int = 0, limit: int | None = None) -> list[TicketCard]:
             )
         )
     return cards
+
+
+def get_help_tickets(limit: int | None = None) -> list[TicketCard]:
+    """Help requests for the technical supporter's dashboard (§6.3.4).
+
+    Reports are about a charity and are the admins' to judge, so they are not here.
+    """
+    return get_tickets(0, limit, kind=Ticket.Kind.HELP)
+
+
+def ask_for_log_permission(ticket_id: int, user_id: int) -> bool:
+    """Record that a technical supporter asked the submitter to see their logs (§6.3.4).
+
+    Returns False when the ticket does not exist or is not a help request. There is
+    no table for the submitter's answer in the design's data dictionary, so the
+    request is logged rather than stored; the log line names the ticket and the
+    supporter, never the ticket body or a user's private data.
+    """
+    exists = Ticket.objects.filter(pk=ticket_id, kind=Ticket.Kind.HELP).exists()
+    if exists:
+        logger.info("Technical supporter %s asked for log access on ticket %s", user_id, ticket_id)
+    return exists
 
 
 RESPOND = "respond"

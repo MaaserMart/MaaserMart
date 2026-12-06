@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 14,
+  "next_id": 16,
   "tasks": [
     {
       "id": 1,
@@ -185,6 +185,28 @@
       "closed_by": "ab7ea5275bc54fec627f26abe3fc1781c6b61beb",
       "created": "2026-12-02T20:03:09.100391962Z",
       "updated": "2026-12-02T20:03:50.023683460Z"
+    },
+    {
+      "id": 14,
+      "title": "Technical supporter log access: add the consent store (migration), a submitter approval page, and an approved-log view (D-089, SRS 2.4)",
+      "state": "todo",
+      "branch": "finish",
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-06T22:09:53.686949572Z",
+      "updated": "2026-12-06T22:09:53.686949572Z"
+    },
+    {
+      "id": 15,
+      "title": "Decide whether a donation may name a charity; it needs a tools -> charities dependency (D-074, SRS FR 20)",
+      "state": "todo",
+      "branch": "finish",
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-06T22:09:53.695979091Z",
+      "updated": "2026-12-06T22:09:53.695979091Z"
     }
   ],
   "last_commit": "24e4d1022b621f2429f1a77d0ae387badd2eab01"

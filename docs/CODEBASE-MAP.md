@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (191 lines)
+│   └── tasks.json  (213 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -404,7 +404,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── password_reset.py  (92 lines)
 │   │   ├── ratelimit.py  (37 lines)
 │   │   ├── routing.py  (69 lines)
-│   │   ├── services.py  (353 lines)
+│   │   ├── services.py  (365 lines)
 │   │   ├── signup.py  (269 lines)
 │   │   ├── tasks.py  (37 lines)
 │   │   ├── urls.py  (29 lines)
@@ -521,14 +521,15 @@ then the areas in the order the rest of this map reads them.
 │   │   │       ├── dashboard.html  (49 lines)
 │   │   │       ├── haskama_form.html  (34 lines)
 │   │   │       ├── owner.html  (105 lines)
-│   │   │       └── rabbi.html  (51 lines)
+│   │   │       ├── rabbi.html  (51 lines)
+│   │   │       └── supporter.html  (52 lines)
 │   │   ├── __init__.py  (1 lines)
 │   │   ├── admin.py  (1 lines)
 │   │   ├── apps.py  (7 lines)
 │   │   ├── forms.py  (27 lines)
 │   │   ├── models.py  (1 lines)
-│   │   ├── urls.py  (29 lines)
-│   │   └── views.py  (255 lines)
+│   │   ├── urls.py  (31 lines)
+│   │   └── views.py  (306 lines)
 │   ├── events/
 │   │   ├── migrations/
 │   │   │   ├── 0001_initial.py  (33 lines)
@@ -573,7 +574,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── middleware.py  (137 lines)
 │   │   ├── models.py  (49 lines)
 │   │   ├── rds.py  (235 lines)
-│   │   ├── services.py  (186 lines)
+│   │   ├── services.py  (214 lines)
 │   │   ├── tasks.py  (50 lines)
 │   │   ├── urls.py  (12 lines)
 │   │   ├── verification.py  (202 lines)
@@ -634,8 +635,8 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── PR-31-chatbot-providers.md  (934 lines)
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
-│   ├── CODEBASE-MAP.md  (2604 lines)
-│   ├── DECISIONS.md  (1351 lines)
+│   ├── CODEBASE-MAP.md  (2612 lines)
+│   ├── DECISIONS.md  (1364 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -752,6 +753,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_sort_repository.py  (404 lines)
 │   │   ├── test_sorting.py  (143 lines)
 │   │   ├── test_support_tickets.py  (368 lines)
+│   │   ├── test_supporter_dashboard.py  (87 lines)
 │   │   ├── test_template_contract.py  (379 lines)
 │   │   ├── test_ticket_queue.py  (253 lines)
 │   │   ├── test_verification_helper.py  (42 lines)
@@ -792,7 +794,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 191 |  |
+| `.comtai/tasks.json` | json | 213 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 72 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
@@ -845,7 +847,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/password_reset.py` | python | 92 | Password reset by email (SRS FR 14-16, §6.1 accounts' public interface). |
 | `apps/accounts/ratelimit.py` | python | 37 | Per-client rate limiting with a token bucket (D-YOSEF-accounts-login). |
 | `apps/accounts/routing.py` | python | 69 | Where each role's dashboard lives, and which one a stack of roles lands on (#84). |
-| `apps/accounts/services.py` | python | 353 | Public interface of the accounts app. |
+| `apps/accounts/services.py` | python | 365 | Public interface of the accounts app. |
 | `apps/accounts/signup.py` | python | 269 | Member signup with an emailed 6-digit code (§6.2.2, D-YOSEF-member-signup). |
 | `apps/accounts/tasks.py` | python | 37 | Emails accounts sends, through Celery (§4.14). |
 | `apps/accounts/templates/accounts/_owner_charity_results.html` | template | 16 | template |
@@ -1012,6 +1014,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `applicable_roles` | user | — |
 | `role_tabs` | user | — |
 | `is_member` | user_id | bool |
+| `is_technical_supporter` | user_id | bool |
 | `can_use_chatbot` | user | bool |
 | `is_charity_owner` | user_id | bool |
 | `owned_charity_ids` | user_id | list[int] |
@@ -1669,7 +1672,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/support/models.py` | python | 49 | Tables owned by support (design doc §5.2.19). |
 | `apps/support/rds.py` | python | 235 | Wake the RDS instance the database lives on, through the AWS API (D-070). |
-| `apps/support/services.py` | python | 186 | Public interface of the support app. |
+| `apps/support/services.py` | python | 214 | Public interface of the support app. |
 | `apps/support/tasks.py` | python | 50 | Emails support sends, queued through Celery (§4.14: email goes out through SES). |
 | `apps/support/templates/support/_guest_email.html` | template | 24 | template |
 | `apps/support/templates/support/_messages.html` | template | 2 | template |
@@ -1787,7 +1790,9 @@ objects, functions and tables each module defines, with the kind of each name.
 | `submit_help` | body | int |
 | `submit_report` | body, charity_id | int |
 | `count_open_tickets` | — | int |
-| `get_tickets` | offset, limit | list[TicketCard] |
+| `get_tickets` | offset, limit, kind | list[TicketCard] |
+| `get_help_tickets` | limit | list[TicketCard] |
+| `ask_for_log_permission` | ticket_id, user_id | bool |
 | `resolve_ticket` | ticket_id, user_id, text, action | None |
 
 | Name | Kind |
@@ -2164,8 +2169,9 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/dashboards/templates/dashboards/haskama_form.html` | template | 34 | page: Haskama for {{ charity_name }} · MaaserMart |
 | `apps/dashboards/templates/dashboards/owner.html` | template | 105 | page: Charity owner dashboard · MaaserMart |
 | `apps/dashboards/templates/dashboards/rabbi.html` | template | 51 | page: Rabbi dashboard · MaaserMart |
-| `apps/dashboards/urls.py` | python | 29 | Role dashboards and the member dashboard (§6.2.1, D-YOSEF-dashboard-router). |
-| `apps/dashboards/views.py` | python | 255 | Role dashboards (§6.2.1): the admin's, the rabbi's and the charity owner's so far. |
+| `apps/dashboards/templates/dashboards/supporter.html` | template | 52 | page: Technical supporter · MaaserMart |
+| `apps/dashboards/urls.py` | python | 31 | Role dashboards and the member dashboard (§6.2.1, D-YOSEF-dashboard-router). |
+| `apps/dashboards/views.py` | python | 306 | Role dashboards (§6.2.1): the admin's, the rabbi's and the charity owner's so far. |
 
 **`apps/dashboards/apps.py`**
 
@@ -2211,6 +2217,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `admin_dashboard_view` | request | — |
 | `rabbi_dashboard_view` | request | — |
 | `rabbi_haskama_view` | request, charity_id | — |
+| `supporter_dashboard_view` | request | — |
 | `member_required` | view | — |
 | `dashboard` | request | HttpResponse |
 | `hide` | request, event_id | HttpResponse |
@@ -2481,6 +2488,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_sort_repository.py` | python | 404 | Every §6.2.5 sort order, applied to real rows (D-048). |
 | `tests/unit/test_sorting.py` | python | 143 | The §6.2.5 sort vocabulary and the URL it reads (D-048). |
 | `tests/unit/test_support_tickets.py` | python | 368 | Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072). |
+| `tests/unit/test_supporter_dashboard.py` | python | 87 | The technical supporter's read-only help-ticket page (§6.3.4, SRS 2.4, D-089). |
 | `tests/unit/test_template_contract.py` | python | 379 | Contract tests between the listing template and the values it receives. |
 | `tests/unit/test_ticket_queue.py` | python | 253 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-073). |
 | `tests/unit/test_verification_helper.py` | python | 42 | The verification plumbing shared by accounts and support (D-079). |
@@ -2500,7 +2508,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/CODEBASE-MAP.md` | markdown | 2612 |  |
-| `docs/DECISIONS.md` | markdown | 1351 |  |
+| `docs/DECISIONS.md` | markdown | 1364 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 108 |  |
 | `docs/design.docx` | document | 0 |  |

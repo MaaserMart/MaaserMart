@@ -286,6 +286,18 @@ def is_member(user_id) -> bool:
     return RoleAssignment.objects.filter(user_id=user_id, role=RoleAssignment.Role.MEMBER).exists()
 
 
+def is_technical_supporter(user_id) -> bool:
+    """Whether this user holds the technical supporter role (§2.4).
+
+    None (a visitor) is never a supporter and costs no query.
+    """
+    if user_id is None:
+        return False
+    return RoleAssignment.objects.filter(
+        user_id=user_id, role=RoleAssignment.Role.TECHNICAL_SUPPORTER
+    ).exists()
+
+
 # Roles that may open the chatbot panel (§6.3.2: members, charity owners and rabbis;
 # an admin may do everything). A guest, or an account waiting for a role, may not.
 CHATBOT_ROLES = frozenset(

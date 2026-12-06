@@ -15,6 +15,7 @@ from apps.approvals import services as approvals
 from apps.charities import services as charities
 from apps.events import services as events
 from apps.recommendations import services as recommendations
+from apps.support import services as support
 from apps.tools import services as tools
 
 from .forms import HaskamaForm
@@ -179,6 +180,56 @@ def rabbi_haskama_view(request, charity_id):
         + (f"?from={FROM_CHARITY}" if back_to_charity else ""),
     }
     return render(request, "dashboards/haskama_form.html", context)
+
+
+@require_http_methods(["GET", "POST"])
+def supporter_dashboard_view(request):
+    """A technical supporter's read-only view of help tickets (§6.3.4, SRS 2.4).
+
+    There is no table for a user's permission to read logs (the design's data
+    dictionary has none), so the button files the request and logs it; it does
+    not expose logs on its own. An admin may open this page too, as an admin may
+    do everything (SRS 2.4).
+    """
+    allowed = request.user.is_authenticated and (
+        request.user.is_admin or accounts.is_technical_supporter(request.user.id)
+    )
+    if not allowed:
+        raise Http404
+    requested = None
+    error = None
+    if request.method == "POST":
+        try:
+            ticket_id = int(request.POST.get("ticket_id", ""))
+        except ValueError:
+            raise Http404 from None
+        if request.POST.get("action") == "respond":
+            try:
+                support.resolve_ticket(
+                    ticket_id,
+                    request.user.id,
+                    request.POST.get("text", ""),
+                    support.RESPOND,
+                )
+            except support.TicketError as exc:
+                error = str(exc)
+            else:
+                messages.success(request, f"Ticket {ticket_id} answered.")
+                return redirect("dashboards:technical_supporter")
+        else:
+            if not support.ask_for_log_permission(ticket_id, request.user.id):
+                raise Http404
+            requested = ticket_id
+    return render(
+        request,
+        "dashboards/supporter.html",
+        {
+            "tickets": support.get_help_tickets(),
+            "requested": requested,
+            "error": error,
+            "max_body_length": support.MAX_BODY_LENGTH,
+        },
+    )
 
 
 # --- The member's own dashboard (§6.2.7-6.2.11, D-077) -------------------------
