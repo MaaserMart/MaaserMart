@@ -14,6 +14,8 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from django.db.models import Sum
 from django.utils import timezone
 
+from apps.charities import services as charities
+
 from .models import Transaction
 
 INCOME = Transaction.Type.INCOME
@@ -39,6 +41,9 @@ class Entry:
     amount: Decimal
     date: datetime.date
     note: str
+    # A donation may name the charity it went to (SRS FR 20, D-091); income never does.
+    charity_id: int | None = None
+    charity_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -87,11 +92,50 @@ def _clean_date(raw) -> datetime.date:
     return date
 
 
-def add_transaction(user_id: int, type: str, amount, date=None, note: str = "") -> int:
+def _clean_charity(type: str, charity_id) -> int | None:
+    """The charity a donation names, checked through charities' own service (D-091).
+
+    None means "no charity" and is the only answer income accepts: a charity on an
+    income line would be a statement about money the member received. An id that is
+    not a published charity is refused here rather than stored, exactly like a
+    picker choice that went stale.
+    """
+    if charity_id in (None, ""):
+        return None
+    if type != DONATION:
+        raise TransactionError("An income line cannot name a charity.")
+    choice = charities.get_charity_choice(charity_id)
+    if choice is None:
+        raise TransactionError("Choose a charity from the list.")
+    return choice.id
+
+
+def _entries(rows) -> list[Entry]:
+    """Ledger rows with their charity's name, in one lookup rather than one per row."""
+    rows = list(rows)
+    names = charities.get_charity_choices(row.charity_id for row in rows)
+    return [
+        Entry(
+            id=row.id,
+            type=row.type,
+            amount=row.amount,
+            date=row.date,
+            note=row.note or "",
+            charity_id=row.charity_id,
+            charity_name=names[row.charity_id].name if row.charity_id in names else None,
+        )
+        for row in rows
+    ]
+
+
+def add_transaction(
+    user_id: int, type: str, amount, date=None, note: str = "", charity_id=None
+) -> int:
     """Record one income or donation for a member. Returns the new row's id.
 
     `date` defaults to today (D-055). Future dates are refused: the ledger is
     what already happened, and a future donation would lower maaser owed today.
+    A donation may name a charity (SRS FR 20, D-091); an income line may not.
     """
     if type not in (INCOME, DONATION):
         raise TransactionError("Choose income or donation.")
@@ -104,24 +148,21 @@ def add_transaction(user_id: int, type: str, amount, date=None, note: str = "") 
         amount=_clean_amount(amount),
         date=_clean_date(date),
         note=note or None,
+        charity_id=_clean_charity(type, charity_id),
     )
     return row.id
 
 
-def _entry(row: Transaction) -> Entry:
-    return Entry(id=row.id, type=row.type, amount=row.amount, date=row.date, note=row.note or "")
-
-
 def list_transactions(user_id: int, type: str) -> list[Entry]:
-    """A member's income or donations, newest first."""
+    """A member's income or donations, newest first, with a donation's charity named."""
     rows = Transaction.objects.filter(user_id=user_id, type=type).order_by("-date", "-id")
-    return [_entry(row) for row in rows]
+    return _entries(rows)
 
 
 def get_transaction(user_id: int, transaction_id: int) -> Entry | None:
     """One of the member's own entries, or None. Someone else's id reads as missing."""
-    row = Transaction.objects.filter(user_id=user_id, pk=transaction_id).first()
-    return _entry(row) if row is not None else None
+    entry = _entries(Transaction.objects.filter(user_id=user_id, pk=transaction_id))
+    return entry[0] if entry else None
 
 
 def update_transaction(

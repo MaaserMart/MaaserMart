@@ -18,6 +18,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.accounts import services as accounts
+from apps.charities import services as charities
 
 from .services import (
     DONATION,
@@ -85,6 +86,7 @@ def _ledger(request: HttpRequest, type: str) -> HttpResponse:
                 request.POST.get("amount", ""),
                 request.POST.get("date", ""),
                 request.POST.get("note", ""),
+                charity_id=request.POST.get("charity"),
             )
         except TransactionError as exc:
             error = str(exc)
@@ -93,21 +95,32 @@ def _ledger(request: HttpRequest, type: str) -> HttpResponse:
             # Post/redirect/get, so a refresh does not record it twice.
             return redirect(ledger["url_name"])
     entries = list_transactions(request.user.id, type)
-    return render(
-        request,
-        "tools/ledger.html",
-        {
-            "ledger": ledger,
-            "type": type,
-            "entries": entries,
-            "total": sum((entry.amount for entry in entries), start=0),
-            "error": error,
-            "form": request.POST if error else {},
-            "today": timezone.localdate().isoformat(),
-            "max_note_length": MAX_NOTE_LENGTH,
-        },
-        status=400 if error else 200,
-    )
+    context = {
+        "ledger": ledger,
+        "type": type,
+        "entries": entries,
+        "total": sum((entry.amount for entry in entries), start=0),
+        "error": error,
+        "form": request.POST if error else {},
+        "today": timezone.localdate().isoformat(),
+        "max_note_length": MAX_NOTE_LENGTH,
+        "show_charity": type == DONATION,
+    }
+    if type == DONATION:
+        # The picker is a plain GET search plus a hidden id, the same shape the
+        # report page uses, so no script is needed to choose a charity (D-091).
+        query = request.GET.get("q", "").strip()
+        picked = (
+            request.POST.get("charity") if request.method == "POST" else request.GET.get("charity")
+        )
+        context.update(
+            {
+                "query": query,
+                "matches": charities.find_charities_by_name(query) if query else (),
+                "chosen": charities.get_charity_choice(picked),
+            }
+        )
+    return render(request, "tools/ledger.html", context, status=400 if error else 200)
 
 
 @member_required

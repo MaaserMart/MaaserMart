@@ -189,13 +189,14 @@
     {
       "id": 14,
       "title": "Technical supporter log access: add the consent store (migration), a submitter approval page, and an approved-log view (D-089, SRS 2.4)",
-      "state": "todo",
+      "state": "done",
       "branch": "finish",
       "origin": {
         "kind": "manual"
       },
+      "closed_by": "6ea5ad6a99e9f293d63c4f3fe3ba9e2a3a7b385e",
       "created": "2026-12-06T22:09:53.686949572Z",
-      "updated": "2026-12-06T22:09:53.686949572Z"
+      "updated": "2026-12-06T23:52:38.003577186Z"
     },
     {
       "id": 15,
@@ -209,5 +210,5 @@
       "updated": "2026-12-06T22:09:53.695979091Z"
     }
   ],
-  "last_commit": "24e4d1022b621f2429f1a77d0ae387badd2eab01"
+  "last_commit": "6ea5ad6a99e9f293d63c4f3fe3ba9e2a3a7b385e"
 }

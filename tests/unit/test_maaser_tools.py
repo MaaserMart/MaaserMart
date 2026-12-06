@@ -22,7 +22,7 @@ from apps.tools.services import (
     maaser_summary,
     update_transaction,
 )
-from tests.factories import TransactionFactory, UserFactory
+from tests.factories import CharityFactory, TransactionFactory, UserFactory
 from tests.factories.accounts import DEFAULT_PASSWORD
 
 pytestmark = pytest.mark.django_db
@@ -68,6 +68,38 @@ class TestAddTransaction:
         day = datetime.date(2026, 3, 1)
         row = Transaction.objects.get(pk=add_transaction(user.id, INCOME, Decimal("5"), day))
         assert row.date == day
+
+    def test_a_donation_may_name_a_charity(self):
+        """SRS FR 20, D-091: "how much maaser you gave, and optionally when and where"."""
+        user, charity = UserFactory(), CharityFactory(name="Tomchei Shabbos")
+        row = Transaction.objects.get(
+            pk=add_transaction(user.id, DONATION, "18", charity_id=charity.id)
+        )
+
+        assert row.charity_id == charity.id
+        assert list_transactions(user.id, DONATION)[0].charity_name == "Tomchei Shabbos"
+
+    def test_a_donation_without_a_charity_is_fine(self):
+        user = UserFactory()
+        row = Transaction.objects.get(pk=add_transaction(user.id, DONATION, "18"))
+        assert row.charity_id is None
+
+    def test_an_income_line_cannot_name_a_charity(self):
+        user, charity = UserFactory(), CharityFactory()
+        with pytest.raises(TransactionError, match="income line"):
+            add_transaction(user.id, INCOME, "18", charity_id=charity.id)
+        assert not Transaction.objects.exists()
+
+    @pytest.mark.parametrize("charity_id", ["999999", "abc", ""])
+    def test_an_unknown_charity_is_refused(self, charity_id):
+        user = UserFactory()
+        if charity_id == "":
+            row = Transaction.objects.get(pk=add_transaction(user.id, DONATION, "5", charity_id))
+            assert row.charity_id is None
+            return
+        with pytest.raises(TransactionError, match="charity"):
+            add_transaction(user.id, DONATION, "5", charity_id=charity_id)
+        assert not Transaction.objects.exists()
 
     @pytest.mark.parametrize(
         ("amount", "message"),
@@ -243,6 +275,40 @@ class TestPages:
     def test_adding_a_donation(self, client, member):
         client.post(DONATIONS_URL, {"amount": "18"})
         assert Transaction.objects.get().type == DONATION
+
+    def test_the_donation_page_offers_a_charity_search(self, client, member):
+        CharityFactory(name="Bikur Cholim")
+
+        html = client.get(f"{DONATIONS_URL}?q=bikur").content.decode()
+
+        assert "Bikur Cholim" in html
+        assert "Find a charity by name" in html
+
+    def test_a_donation_with_a_charity_shows_its_name_in_the_ledger(self, client, member):
+        charity = CharityFactory(name="Bikur Cholim")
+
+        client.post(DONATIONS_URL, {"amount": "18", "charity": charity.id})
+
+        row = Transaction.objects.get()
+        assert row.charity_id == charity.id
+        html = client.get(DONATIONS_URL).content.decode()
+        assert "Bikur Cholim" in html
+
+    def test_an_unknown_charity_keeps_the_page_with_an_error(self, client, member):
+        response = client.post(DONATIONS_URL, {"amount": "18", "charity": "999999"})
+
+        assert response.status_code == 400
+        assert "Choose a charity from the list" in response.content.decode()
+        assert not Transaction.objects.exists()
+
+    def test_editing_a_donation_leaves_its_charity_alone(self, client, member):
+        charity = CharityFactory()
+        row = TransactionFactory(user=member, type=DONATION, charity=charity)
+
+        client.post(reverse("tools:edit", args=[DONATION, row.id]), {"amount": "20", "note": "x"})
+
+        row.refresh_from_db()
+        assert row.charity_id == charity.id
 
     def test_a_bad_amount_keeps_what_was_typed(self, client, member):
         response = client.post(INCOME_URL, {"amount": "lots", "note": "Bonus"})

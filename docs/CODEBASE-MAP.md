@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (213 lines)
+│   └── tasks.json  (214 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -591,15 +591,15 @@ then the areas in the order the rest of this map reads them.
 │   │   │       ├── _nav.html  (5 lines)
 │   │   │       ├── edit.html  (26 lines)
 │   │   │       ├── index.html  (20 lines)
-│   │   │       ├── ledger.html  (60 lines)
+│   │   │       ├── ledger.html  (99 lines)
 │   │   │       └── maaser.html  (29 lines)
 │   │   ├── __init__.py  (1 lines)
 │   │   ├── admin.py  (5 lines)
 │   │   ├── apps.py  (16 lines)
 │   │   ├── models.py  (35 lines)
-│   │   ├── services.py  (183 lines)
+│   │   ├── services.py  (224 lines)
 │   │   ├── urls.py  (16 lines)
-│   │   └── views.py  (183 lines)
+│   │   └── views.py  (196 lines)
 │   └── __init__.py  (0 lines)
 ├── common/
 │   ├── __init__.py  (5 lines)
@@ -638,7 +638,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── CODEBASE-MAP.md  (2626 lines)
-│   ├── DECISIONS.md  (1382 lines)
+│   ├── DECISIONS.md  (1396 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -736,7 +736,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_listing_order_audit.py  (40 lines)
 │   │   ├── test_login_lockout.py  (288 lines)
 │   │   ├── test_login_redirect.py  (154 lines)
-│   │   ├── test_maaser_tools.py  (319 lines)
+│   │   ├── test_maaser_tools.py  (385 lines)
 │   │   ├── test_member_history.py  (83 lines)
 │   │   ├── test_models.py  (118 lines)
 │   │   ├── test_page_state.py  (162 lines)
@@ -796,7 +796,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 213 |  |
+| `.comtai/tasks.json` | json | 214 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 72 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
@@ -1870,14 +1870,14 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/tools/migrations/0002_alter_transaction_date_and_more.py` | python | 26 | migration: one schema change; never edited after it is merged (D-007). |
 | `apps/tools/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/tools/models.py` | python | 35 | Tables owned by tools (design doc §5.2.18). |
-| `apps/tools/services.py` | python | 183 | Public interface of the tools app (§6.1: income and donation CRUD, maaser calculation). |
+| `apps/tools/services.py` | python | 224 | Public interface of the tools app (§6.1: income and donation CRUD, maaser calculation). |
 | `apps/tools/templates/tools/_nav.html` | template | 5 | template |
 | `apps/tools/templates/tools/edit.html` | template | 26 | page: Edit {{ ledger.noun }} &middot; MaaserMart |
 | `apps/tools/templates/tools/index.html` | template | 20 | page: Maaser tools &middot; MaaserMart |
-| `apps/tools/templates/tools/ledger.html` | template | 60 | page: {{ ledger.title }} &middot; MaaserMart |
+| `apps/tools/templates/tools/ledger.html` | template | 99 | page: {{ ledger.title }} &middot; MaaserMart |
 | `apps/tools/templates/tools/maaser.html` | template | 29 | page: Maaser calculator &middot; MaaserMart |
 | `apps/tools/urls.py` | python | 16 | The maaser tools pages under /tools/ (D-026, D-027). |
-| `apps/tools/views.py` | python | 183 | The maaser tools pages under /tools/ (§6.3.1, SRS FR 20–22, D-027, D-074). |
+| `apps/tools/views.py` | python | 196 | The maaser tools pages under /tools/ (§6.3.1, SRS FR 20–22, D-027, D-074). |
 
 **`apps/tools/apps.py`**
 
@@ -1908,12 +1908,12 @@ objects, functions and tables each module defines, with the kind of each name.
 | Name | Kind | Fields / notes |
 |---|---|---|
 | `TransactionError` | class |  |
-| `Entry` | dataclass | `id: int`, `type: str`, `amount: Decimal`, `date: datetime.date`, `note: str` |
+| `Entry` | dataclass | `id: int`, `type: str`, `amount: Decimal`, `date: datetime.date`, `note: str`, `charity_id: int | None`, `charity_name: str | None` |
 | `MaaserSummary` | dataclass | `income: Decimal`, `donations: Decimal`, `due: Decimal`, `owed: Decimal`, `given_beyond: Decimal` |
 
 | Function | Takes | Returns |
 |---|---|---|
-| `add_transaction` | user_id, type, amount, date, note | int |
+| `add_transaction` | user_id, type, amount, date, note, charity_id | int |
 | `list_transactions` | user_id, type | list[Entry] |
 | `get_transaction` | user_id, transaction_id | Entry | None |
 | `update_transaction` | user_id, transaction_id, amount, date, note | bool |
@@ -2483,7 +2483,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_listing_order_audit.py` | python | 40 | The default listing order is logged at the times the audit asks for (SRS 3.4.2). |
 | `tests/unit/test_login_lockout.py` | python | 288 | attempt_login and the 5-tries, 1-hour lockout (§6.2.1.8, D-YOSEF-accounts-login). |
 | `tests/unit/test_login_redirect.py` | python | 154 | Where a user goes after login (§6.2.1.6, D-YOSEF-accounts-login). |
-| `tests/unit/test_maaser_tools.py` | python | 319 | Maaser tools: income, donations and the calculator (§6.3.1, §6.4, SRS FR 20–22, D-074). |
+| `tests/unit/test_maaser_tools.py` | python | 385 | Maaser tools: income, donations and the calculator (§6.3.1, §6.4, SRS FR 20–22, D-074). |
 | `tests/unit/test_member_history.py` | python | 83 | A member's history and recommendation inputs stay private and scoped. |
 | `tests/unit/test_models.py` | python | 118 | Database constraints that the schema relies on (design doc §5.2, D-014, D-019). |
 | `tests/unit/test_page_state.py` | python | 162 | The listing's whole URL state (audit S1, S7; D-068). |
@@ -2521,8 +2521,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2616 |  |
-| `docs/DECISIONS.md` | markdown | 1382 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2626 |  |
+| `docs/DECISIONS.md` | markdown | 1396 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 108 |  |
 | `docs/design.docx` | document | 0 |  |

@@ -1380,3 +1380,17 @@ Rules for this file:
 - Not covered, deliberately: the submitter cannot change the answer after filing — there is no page for it and no requirement for one. If a supporter is refused, the ticket is the admins' to handle. MaaserMart keeps no per-request server log, so the ticket's own record is the "necessary information" a supporter may read; a real request-log store would be its own decision.
 - Where in code: `apps/support/models.py` (`LogConsent`), `apps/support/migrations/0003_logconsent.py`, `apps/support/contracts.py` (`TicketCard.logs_approved`, `TicketLog`), `apps/support/services.py` (`submit_help`, `get_help_tickets`, `get_ticket_logs`, `help_ticket_approved`), `apps/support/views.py` (`help_page`), `apps/support/templates/support/help.html`, `apps/dashboards/views.py` (`supporter_dashboard_view`, `supporter_logs_view`), `apps/dashboards/urls.py`, `apps/dashboards/templates/dashboards/supporter.html`, `apps/dashboards/templates/dashboards/supporter_logs.html`, `tests/unit/test_supporter_dashboard.py`, `tests/unit/test_support_tickets.py`
 
+## D-091: A donation may name a charity, and tools may call charities to offer one
+- Date: 2026-12-06
+- Decided by: CEO/tech lead (Yosef), on the completeness pass's open question
+- Status: Active. Reverses the "unused" part of D-074 for TRANSACTION.charity and adds tools → charities to §6.1's dependency list. Completes the sentence D-088 left out.
+- Design doc ref: §5.2.18, §6.1, §6.3.1; SRS FR 20
+- Decision:
+  - **§6.1 gains one dependency**: tools may call `apps.charities.services`; it still may not import charities' models or query its tables. The call is `get_charity_choice`, `get_charity_choices` and `find_charities_by_name`, the reads support's report form already uses.
+  - **A donation may name one charity, optionally** (SRS FR 20: "when and where"). `add_transaction(..., charity_id=...)` stores `TRANSACTION.charity`; a donation without one is unchanged. An income line cannot name a charity: money received is not a gift to an organisation, so the service refuses it rather than storing a meaningless FK.
+  - **The id must be a published charity.** It is resolved through charities' own service, so an unknown, deleted or hidden id is refused with "Choose a charity from the list." before anything is written.
+  - **The picker is a link, not a script.** The donations page takes `?q=` and lists up to ten published matches by name; choosing one puts its id in a hidden field of the add form. No HTMX, no inline script, so the CSP is untouched (D-062).
+  - **The ledger names it.** Each donation row shows its charity's name, read in one lookup for the whole page; income rows gain no column.
+  - **Editing leaves the charity alone.** The edit form changes amount, date and note; switching a donation from one charity to another, or a donation into an income, is not part of editing a line's values. The totals do not change: a donation counts against maaser whether or not it names a charity.
+- Why: the design's own sentence says where a donation went, and §5.2 already carries the column, so this is the shape the schema was built for. The dependency is the cost, and the tech lead accepted it rather than inventing a second way to name a charity.
+- Where in code: `apps/tools/services.py` (`add_transaction`, `_clean_charity`, `_entries`, `Entry.charity_id`/`charity_name`), `apps/tools/views.py` (`_ledger`), `apps/tools/templates/tools/ledger.html`, `apps/charities/services/lookups.py` (reused, unchanged), `tests/unit/test_maaser_tools.py`

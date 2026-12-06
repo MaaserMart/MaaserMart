@@ -24,19 +24,58 @@
       <label class="tools-form__note">Note (optional)
         <input type="text" name="note" maxlength="{{ max_note_length }}" value="{{ form.note }}">
       </label>
+
+      {% if show_charity %}
+        {# SRS FR 20, D-091: a donation may name the charity it went to. #}
+        <fieldset class="tools-form__charity">
+          <legend>Charity (optional)</legend>
+          {% if chosen %}
+            <p>
+              {{ chosen.name }}
+              <a class="button button--link" href="{% url ledger.url_name %}">Change</a>
+            </p>
+            <input type="hidden" name="charity" value="{{ chosen.id }}">
+          {% else %}
+            <p class="tools-note">Leave it empty for a donation that is not tied to one charity.</p>
+          {% endif %}
+        </fieldset>
+      {% endif %}
+
       <button class="button" type="submit">Add {{ ledger.noun }}</button>
     </form>
+
+    {% if show_charity %}
+      <form class="tools-form" method="get" action="{% url ledger.url_name %}">
+        <label>Find a charity by name
+          <input type="search" name="q" value="{{ query }}">
+        </label>
+        <button class="button button--secondary" type="submit">Find</button>
+      </form>
+      {% if matches %}
+        <ul class="charity-list">
+          {% for match in matches %}
+            <li>
+              <a class="charity-card auth__choice"
+                 href="{% url ledger.url_name %}?q={{ query|urlencode }}&charity={{ match.id }}">{{ match.name }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% elif query %}
+        <p class="tools-note">No charity matched "{{ query }}".</p>
+      {% endif %}
+    {% endif %}
 
     {% if entries %}
       <table class="tools-ledger">
         <thead>
-          <tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Note</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+          <tr><th scope="col">Date</th><th scope="col">Amount</th>{% if show_charity %}<th scope="col">Charity</th>{% endif %}<th scope="col">Note</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
         </thead>
         <tbody>
           {% for entry in entries %}
             <tr>
               <td>{{ entry.date|date:"Y-m-d" }}</td>
               <td>{{ entry.amount|floatformat:"2g" }}</td>
+              {% if show_charity %}<td>{{ entry.charity_name|default:"" }}</td>{% endif %}
               <td>{{ entry.note }}</td>
               <td>
                 {# SRS FR 20/21: a line can be changed as well as removed. #}
@@ -50,7 +89,7 @@
           {% endfor %}
         </tbody>
         <tfoot>
-          <tr><th scope="row">Total</th><td>{{ total|floatformat:"2g" }}</td><td colspan="2"></td></tr>
+          <tr><th scope="row">Total</th><td>{{ total|floatformat:"2g" }}</td><td colspan="{% if show_charity %}3{% else %}2{% endif %}"></td></tr>
         </tfoot>
       </table>
     {% else %}
