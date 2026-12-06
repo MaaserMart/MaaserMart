@@ -1,0 +1,191 @@
+{
+  "version": 2,
+  "next_id": 14,
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Dilbert walkthroughs for PRs 28-32, plus the three review fixes (job settle, tool-result cut, ticket order rank)",
+      "state": "done",
+      "branch": "docs/dilbert-and-review-fixes",
+      "location": {
+        "file": "docs/dilbert"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-11-24T19:08:06.647543472Z",
+      "updated": "2026-11-24T19:22:53.716063687Z"
+    },
+    {
+      "id": 2,
+      "title": "Count guest verification tries outside the session (issue #45)",
+      "state": "done",
+      "branch": "support/help-report",
+      "location": {
+        "file": "apps/support/verification.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "closed_by": "59f4bcf91cf01402ca7a334871cc76928022cb9d",
+      "created": "2026-11-26T14:38:42.244782795Z",
+      "updated": "2026-11-26T14:53:05.606966390Z"
+    },
+    {
+      "id": 3,
+      "title": "Cap guest verification sends per client network (issue #33)",
+      "state": "done",
+      "branch": "support/help-report",
+      "location": {
+        "file": "apps/support/verification.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "closed_by": "59f4bcf91cf01402ca7a334871cc76928022cb9d",
+      "created": "2026-11-26T14:38:42.249564314Z",
+      "updated": "2026-11-26T14:53:05.606966390Z"
+    },
+    {
+      "id": 4,
+      "title": "Share the verification code, email and try counter from common (D-078)",
+      "state": "done",
+      "branch": "support/help-report",
+      "location": {
+        "file": "common/verification.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "closed_by": "59f4bcf91cf01402ca7a334871cc76928022cb9d",
+      "created": "2026-11-26T14:38:42.254521134Z",
+      "updated": "2026-11-26T14:53:05.606966390Z"
+    },
+    {
+      "id": 5,
+      "title": "Cap guest code tries per client network in support",
+      "state": "done",
+      "branch": "support/help-report",
+      "location": {
+        "file": "apps/support/verification.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "closed_by": "540de103d909f4df65bd242fd093b984e5ca869a",
+      "created": "2026-11-26T15:59:01.453590392Z",
+      "updated": "2026-11-26T16:23:16.778565597Z"
+    },
+    {
+      "id": 6,
+      "title": "Review PRs #28-#32 (help/report, ticket queue, maaser tools, chatbot providers, chatbot panel)",
+      "note": "PR #29 reviewed file-by-file (D-073 admin ticket queue). INVENTORY: 1 commit fbb7079, +602/-34, 13 files, CI green. Open findings, ranked: (1) tasks.send_ticket_reply catches only OSError; a refused/bouncing recipient raises smtplib.SMTPException and escapes the task entirely - no retry, no ERROR log with ticket id, so D-073's stated promise is not kept. Same narrowness in send_ticket_email_code. (2) get_tickets order_by(status,created,id) relies on 'not_responded' sorting before 'responded' by SPELLING; the comment credits a 2-column index that the 3rd key breaks. PR #41 already fixed this properly with STATUS_RANK (db218f0). (3) No pagination: get_tickets loads every open ticket and the template renders a textarea per card. (4) No double-submit guard: a double click sends two emails. (5) Two admin predicates: queue checks user.is_admin (over is_staff), django-admin checks is_staff, so staff-but-not-admin sees the link and gets 403. (6) admin_urls.py docstring cites D-027 (the /tools/ prefix decision); the real authority is D-009/D-008. (7) No enforcement that report=>charity set and help=>no charity; filed as issue #47 (Django admin bypasses all service checks). (8) get_charity_choices raises ValueError on a non-numeric id while its sibling get_charity_choice returns None. DONE TODAY: commit 43afeed on new branch support/contracts (cut from main, NOT pushed) moves TicketCard into apps/support/contracts.py; issue #47 filed. ENV: no Postgres binaries on this machine despite a populated .pgdata, so pytest cannot run locally - CI is the only gate.",
+      "state": "doing",
+      "branch": "support/help-report",
+      "location": {
+        "file": "docs/dilbert/PR-28-help-report.md"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-11-29T01:56:24.700925999Z",
+      "updated": "2026-11-29T03:32:19.772052457Z"
+    },
+    {
+      "id": 7,
+      "title": "Land PR #41: the five walkthroughs plus the three review bug fixes",
+      "state": "todo",
+      "branch": "support/help-report",
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-11-29T01:56:24.714952365Z",
+      "updated": "2026-11-29T01:56:24.714952365Z"
+    },
+    {
+      "id": 8,
+      "title": "Decide what happens to the 6 D-078 commits stranded on the merged support/help-report branch",
+      "state": "todo",
+      "branch": "support/help-report",
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-11-29T01:56:24.719565678Z",
+      "updated": "2026-11-29T01:56:24.719565678Z"
+    },
+    {
+      "id": 9,
+      "title": "Fold the 7 conflicting branches into shaul, cheapest first: #4 aws, #44 role-router, #43 owner-signup, #24 rabbi-haskama, #16 signup, #23 rabbi-request, #15 login-ui",
+      "note": "Done. #4 and #44 merged into shaul with full conflict resolution; #43/#24/#23/#16/#15 left open (someone else's) but their content is entirely in shaul already via #44. Verified per-function, not by eyeball: the only symbols they have that shaul lacks are renamed tests and helpers that moved to apps/charities/state.py. shaul gate: 1063 tests, 97.04%, ruff clean, no migration drift. main untouched: still only #28-#32. Next decision: merge shaul into main as the reviewed landing.",
+      "state": "done",
+      "branch": "shaul",
+      "location": {
+        "file": "docs/DECISIONS.md"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-11-29T15:47:48.034110745Z",
+      "updated": "2026-11-29T16:07:52.403534022Z"
+    },
+    {
+      "id": 10,
+      "title": "Refresh the codebase map: common/ is stale, /charity/add/ never existed",
+      "state": "done",
+      "branch": "shaul",
+      "location": {
+        "file": "docs/CODEBASE-MAP.md"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-01T00:12:03.565956004Z",
+      "updated": "2026-12-01T00:13:29.520522827Z"
+    },
+    {
+      "id": 11,
+      "title": "Make the codebase map explanatory: orientation, per-app cards, glossary",
+      "state": "done",
+      "branch": "shaul",
+      "location": {
+        "file": "docs/CODEBASE-MAP.md"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-01T00:12:03.602823169Z",
+      "updated": "2026-12-01T00:13:29.560318658Z"
+    },
+    {
+      "id": 12,
+      "title": "Add flow diagrams to the codebase map (request, app deps, signup, listing, approvals, chatbot)",
+      "state": "done",
+      "branch": "shaul",
+      "location": {
+        "file": "artifacts/reference/codebase-map.html"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-01T00:12:03.642262003Z",
+      "updated": "2026-12-01T00:15:32.021849715Z"
+    },
+    {
+      "id": 13,
+      "title": "Make the three recommendation tier bars a monotone ladder (D-087)",
+      "state": "done",
+      "branch": "shaul-merges",
+      "location": {
+        "file": "config/settings/base.py",
+        "line": 202
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "closed_by": "ab7ea5275bc54fec627f26abe3fc1781c6b61beb",
+      "created": "2026-12-02T20:03:09.100391962Z",
+      "updated": "2026-12-02T20:03:50.023683460Z"
+    }
+  ],
+  "last_commit": "24e4d1022b621f2429f1a77d0ae387badd2eab01"
+}
