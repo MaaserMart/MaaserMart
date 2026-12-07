@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.shortcuts import redirect, render
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.approvals import services as approvals
@@ -312,12 +312,8 @@ def rabbi_application_view(request):
 
 
 def _add_charity_url():
-    """Where "Add a charity" goes, or None while that page isn't built (D-YOSEF-owner-signup)."""
-    try:
-        # `owner=1` ticks "I run this charity" (D-YOSEF-charity-addition).
-        return reverse("charities:add") + "?owner=1"
-    except NoReverseMatch:
-        return None
+    """Where "Add a charity" goes, with `owner=1` ticking "I run this charity"."""
+    return reverse("charities:add") + "?owner=1"
 
 
 CLAIM_ERRORS = {

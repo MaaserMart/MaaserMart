@@ -18,12 +18,6 @@
   <div id="charity-results">{% include "accounts/_owner_charity_results.html" %}</div>
 
   <h2 class="auth__label">Not listed?</h2>
-  {% if add_charity_url %}
-    <p><a class="filters__apply auth__submit" href="{{ add_charity_url }}">Add a charity</a></p>
-  {% else %}
-    {# /charity/add/ isn't built yet (D-YOSEF-owner-signup); this becomes a link when it is. #}
-    <p><button class="filters__apply auth__submit" type="button" disabled>Add a charity</button></p>
-    <p class="empty">Adding a new charity is coming soon.</p>
-  {% endif %}
+  <p><a class="filters__apply auth__submit" href="{{ add_charity_url }}">Add a charity</a></p>
 </section>
 {% endblock %}
