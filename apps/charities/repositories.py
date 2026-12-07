@@ -20,6 +20,7 @@ from django.db.models import (
     F,
     IntegerField,
     OuterRef,
+    Prefetch,
     Q,
     QuerySet,
     Subquery,
@@ -52,6 +53,7 @@ from apps.charities.models import (
     Haskama,
     Link,
     Location,
+    Review,
 )
 from apps.charities.search import Search
 from apps.charities.sorting import (
@@ -157,6 +159,10 @@ class CharityReader(Protocol):
 
     def link_url(self, charity_id: int, link_id: int) -> str | None:
         """Return the outbound URL of one of a charity's links, or None."""
+        ...
+
+    def details(self, charity_ids) -> dict[int, CharityPage]:
+        """Return the pages of several charities, keyed by id, read together."""
         ...
 
 
@@ -291,19 +297,49 @@ class DjangoCharityRepository:
         listing uses, so the page and the card cannot disagree. Author and
         rabbi names come from accounts' services, never from its tables (D-006).
         """
+        return self.details([charity_id]).get(charity_id)
+
+    def details(self, charity_ids) -> dict[int, CharityPage]:
+        """Every page asked for, read in one pass, keyed by charity id.
+
+        Used where several charities are shown together (an owner's dashboard),
+        so the page, its links, reviews and haskamas are read in a fixed number
+        of queries rather than one detail read per charity (P1). Missing ids are
+        simply absent from the result.
+        """
+        ids = [int(charity_id) for charity_id in dict.fromkeys(charity_ids)]
+        if not ids:
+            return {}
         rows = self._annotated(reviews=True, approving=True, disapproving=True)
         if self.published_only:
             rows = rows.filter(is_visible=True)
-        row = self._with_activity_values(rows, DEFAULT_SORT).filter(pk=charity_id).first()
-        if row is None:
-            return None
-        reviews = tuple(row.reviews.order_by("-created", "-id"))
-        haskamas = tuple(row.haskamas.order_by("-updated", "-id"))
-        members = accounts.usernames(
-            [review.author_id for review in reviews]
-            + [haskama.rabbi_user_id for haskama in haskamas]
+        return self._pages(rows.filter(pk__in=ids))
+
+    def _pages(self, rows: QuerySet[Charity]) -> dict[int, CharityPage]:
+        """Build the page value for every row, reading the names in two queries."""
+        rows = list(
+            self._with_activity_values(rows, DEFAULT_SORT).prefetch_related(
+                "domains",
+                "locations",
+                Prefetch("links", queryset=Link.objects.order_by("kind")),
+                Prefetch("reviews", queryset=Review.objects.order_by("-created", "-id")),
+                Prefetch("haskamas", queryset=Haskama.objects.order_by("-updated", "-id")),
+            )
         )
-        rabbis = accounts.rabbi_identities(haskama.rabbi_user_id for haskama in haskamas)
+        members = accounts.usernames(
+            [review.author_id for row in rows for review in row.reviews.all()]
+            + [haskama.rabbi_user_id for row in rows for haskama in row.haskamas.all()]
+        )
+        rabbis = accounts.rabbi_identities(
+            haskama.rabbi_user_id for row in rows for haskama in row.haskamas.all()
+        )
+        return {row.id: self._page(row, members, rabbis) for row in rows}
+
+    @staticmethod
+    def _page(row: Charity, members: dict[int, str], rabbis) -> CharityPage:
+        """One row, already annotated and prefetched, as the page value object."""
+        reviews = tuple(row.reviews.all())
+        haskamas = tuple(row.haskamas.all())
         return CharityPage(
             id=row.id,
             name=row.name,
@@ -322,7 +358,7 @@ class DjangoCharityRepository:
                     label=LINK_LABELS.get(link.kind, link.get_kind_display()),
                     url=link.url,
                 )
-                for link in row.links.order_by("kind")
+                for link in row.links.all()
             ),
             reviews=tuple(
                 ReviewEntry(

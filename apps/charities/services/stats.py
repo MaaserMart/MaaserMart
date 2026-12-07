@@ -26,9 +26,12 @@ def get_charity_stats(charity_ids) -> tuple[CharityStats, ...]:
         return NO_STATS
     activity = events.activity_counts(ids)
     repository = DjangoCharityRepository(published_only=False)
+    # One read for all of them: an owner with five charities used to cost five
+    # detail reads, each with its own reviews, links and haskamas (P1).
+    pages = repository.details(ids)
     stats = []
     for charity_id in ids:
-        page = repository.detail(charity_id)
+        page = pages.get(charity_id)
         if page is None:
             continue
         counts = activity.get(charity_id, events.NO_ACTIVITY)
