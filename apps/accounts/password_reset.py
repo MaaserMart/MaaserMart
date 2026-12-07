@@ -14,15 +14,15 @@ import enum
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
-from django.db.models import Value
-from django.db.models.functions import Lower
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
-from .models import User
 from .ratelimit import client_network, take_token
+from .repositories import DjangoAccountRepository
 from .tasks import send_password_reset
+
+_repo = DjangoAccountRepository()
 
 
 class ResetOutcome(enum.Enum):
@@ -42,11 +42,7 @@ RESET_REFILL_SECONDS = 12 * 60
 
 def _find_by_email(email: str):
     """The account with this address, ignoring capitals (D-032's unique index)."""
-    return (
-        User.objects.alias(email_lower=Lower("email"))
-        .filter(email_lower=Lower(Value(email)))
-        .first()
-    )
+    return _repo.find_by_email(email)
 
 
 def request_reset(request, email: str) -> ResetOutcome:
@@ -74,7 +70,7 @@ def user_from_token(uidb64: str, token: str):
         user_id = urlsafe_base64_decode(uidb64).decode()
     except (TypeError, ValueError, UnicodeDecodeError):
         return None
-    user = User.objects.filter(pk=user_id).first()
+    user = _repo.find_by_id(user_id)
     if user is not None and default_token_generator.check_token(user, token):
         return user
     return None
@@ -88,5 +84,4 @@ def set_password(user, password: str, confirm: str) -> None:
         validate_password(password, user)
     except ValidationError as error:
         raise PasswordError(" ".join(error.messages)) from None
-    user.set_password(password)
-    user.save(update_fields=["password"])
+    _repo.set_password(user, password)

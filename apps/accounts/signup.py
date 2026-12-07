@@ -30,8 +30,6 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.cache import caches
 from django.core.exceptions import ValidationError
-from django.db.models import Value
-from django.db.models.functions import Lower
 from django.utils.crypto import constant_time_compare
 
 from common.verification import (
@@ -45,6 +43,7 @@ from common.verification import (
 from .backends import find_user
 from .models import User
 from .ratelimit import client_network, take_token
+from .repositories import DjangoAccountRepository
 from .services import (
     SignupOutcome,
     create_account,
@@ -66,6 +65,8 @@ VERIFY_CAPACITY = 10
 VERIFY_REFILL_SECONDS = 60
 
 BACKEND = "apps.accounts.backends.CaseInsensitiveModelBackend"
+
+_repo = DjangoAccountRepository()
 
 
 def _now():
@@ -97,7 +98,7 @@ class SignupForm(forms.Form):
     agree = forms.BooleanField(error_messages={"required": "Tick the box to agree to the terms."})
 
     def clean_email(self):
-        return User.objects.normalize_email(self.cleaned_data["email"])
+        return _repo.normalize_email(self.cleaned_data["email"])
 
     def clean(self):
         data = super().clean()
@@ -114,11 +115,7 @@ class SignupForm(forms.Form):
 
 def email_taken(email):
     """Any capitals. Uses the user_email_ci_uniq index; iexact would scan (see find_user)."""
-    return (
-        User.objects.alias(email_lower=Lower("email"))
-        .filter(email_lower=Lower(Value(email)))
-        .exists()
-    )
+    return _repo.email_taken(email)
 
 
 def mailbox(email):

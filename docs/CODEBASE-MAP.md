@@ -401,11 +401,12 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── forms.py  (13 lines)
 │   │   ├── login.py  (170 lines)
 │   │   ├── models.py  (77 lines)
-│   │   ├── password_reset.py  (92 lines)
+│   │   ├── password_reset.py  (87 lines)
 │   │   ├── ratelimit.py  (46 lines)
+│   │   ├── repositories.py  (202 lines)
 │   │   ├── routing.py  (69 lines)
-│   │   ├── services.py  (390 lines)
-│   │   ├── signup.py  (287 lines)
+│   │   ├── services.py  (348 lines)
+│   │   ├── signup.py  (284 lines)
 │   │   ├── tasks.py  (41 lines)
 │   │   ├── urls.py  (29 lines)
 │   │   └── views.py  (390 lines)
@@ -643,7 +644,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2718 lines)
+│   ├── CODEBASE-MAP.md  (2727 lines)
 │   ├── DECISIONS.md  (1446 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -849,11 +850,12 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/migrations/0002_initial.py` | python | 55 | migration: one schema change; never edited after it is merged (D-007). |
 | `apps/accounts/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/accounts/models.py` | python | 77 | Tables owned by accounts (design doc §5.2.1-5.2.4). |
-| `apps/accounts/password_reset.py` | python | 92 | Password reset by email (SRS FR 14-16, §6.1 accounts' public interface). |
+| `apps/accounts/password_reset.py` | python | 87 | Password reset by email (SRS FR 14-16, §6.1 accounts' public interface). |
 | `apps/accounts/ratelimit.py` | python | 46 | Per-client rate limiting with a token bucket (D-YOSEF-accounts-login). |
+| `apps/accounts/repositories.py` | python | 202 | Data access for USER, ROLE_ASSIGNMENT, RABBI_PROFILE and CHARITY_OWNER (§5.2.1-5.2.4). |
 | `apps/accounts/routing.py` | python | 69 | Where each role's dashboard lives, and which one a stack of roles lands on (#84). |
-| `apps/accounts/services.py` | python | 390 | Public interface of the accounts app. |
-| `apps/accounts/signup.py` | python | 287 | Member signup with an emailed 6-digit code (§6.2.2, D-YOSEF-member-signup). |
+| `apps/accounts/services.py` | python | 348 | Public interface of the accounts app. |
+| `apps/accounts/signup.py` | python | 284 | Member signup with an emailed 6-digit code (§6.2.2, D-YOSEF-member-signup). |
 | `apps/accounts/tasks.py` | python | 41 | Emails accounts sends, through Celery (§4.14). |
 | `apps/accounts/templates/accounts/_owner_charity_results.html` | template | 16 | template |
 | `apps/accounts/templates/accounts/_password_input.html` | template | 12 | A password box with an eye button that shows or hides what was typed. Without JavaScript the button stays hidden and the box stays a password box. Use |
@@ -983,6 +985,14 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|
 | `take_token` | key, capacity, refill_seconds | — |
 
+**`apps/accounts/repositories.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `RabbiIdentity` | dataclass | `user_id: int`, `display_name: str`, `title: str | None` |
+| `AccountRepository` | protocol |  |
+| `DjangoAccountRepository` | class |  |
+
 **`apps/accounts/routing.py`**
 
 | Function | Takes | Returns |
@@ -1003,7 +1013,6 @@ objects, functions and tables each module defines, with the kind of each name.
 
 | Name | Kind | Fields / notes |
 |---|---|---|
-| `RabbiIdentity` | dataclass | `user_id: int`, `display_name: str`, `title: str | None` |
 | `SignupOutcome` | enum |  |
 
 | Function | Takes | Returns |
@@ -2613,7 +2622,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2705 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2718 |  |
 | `docs/DECISIONS.md` | markdown | 1446 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |

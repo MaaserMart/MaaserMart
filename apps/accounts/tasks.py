@@ -5,7 +5,7 @@ from django.core.mail import send_mail
 
 from common.verification import send_verification_code
 
-from .models import User
+from .repositories import DjangoAccountRepository
 
 # An SES throttle or a dropped connection is an OSError. Left unretried it
 # loses a signup code or a reset link with nothing to show for it (C1).
@@ -36,6 +36,6 @@ def send_password_reset(email, url):
 @shared_task(**_EMAIL_RETRY)
 def send_notice(user_id, subject, message):
     """Email one user, e.g. an admin's decision. Nothing is sent if the account is gone."""
-    email = User.objects.filter(pk=user_id).values_list("email", flat=True).first()
+    email = DjangoAccountRepository().email_for(user_id)
     if email:
         send_mail(subject=subject, message=message, from_email=None, recipient_list=[email])

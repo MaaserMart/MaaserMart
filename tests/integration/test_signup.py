@@ -558,7 +558,7 @@ def test_service_reports_a_taken_email_and_writes_nothing():
 
 
 def test_service_leaves_no_user_if_the_role_cannot_be_written():
-    with mock.patch.object(RoleAssignment.objects, "create", side_effect=RuntimeError):
+    with mock.patch.object(RoleAssignment.objects, "get_or_create", side_effect=RuntimeError):
         with pytest.raises(RuntimeError):
             submit_member_signup("dov", "dov@example.com", "hash")
     assert not User.objects.filter(username="dov").exists()
