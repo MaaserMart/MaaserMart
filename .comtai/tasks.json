@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 16,
+  "next_id": 45,
   "tasks": [
     {
       "id": 1,
@@ -201,14 +201,407 @@
     {
       "id": 15,
       "title": "Decide whether a donation may name a charity; it needs a tools -> charities dependency (D-074, SRS FR 20)",
-      "state": "todo",
+      "state": "done",
       "branch": "finish",
       "origin": {
         "kind": "manual"
       },
+      "closed_by": "1750789ff2f8b4ada3430f5c52e90a6f6d73577b",
       "created": "2026-12-06T22:09:53.695979091Z",
-      "updated": "2026-12-06T22:09:53.695979091Z"
+      "updated": "2026-12-06T23:53:08.677539175Z"
+    },
+    {
+      "id": 16,
+      "title": "Require TLS in the production DATABASE_URL (sslmode=require) and refuse to boot without it",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": ".env.example"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.444827110Z",
+      "updated": "2026-12-07T00:57:34.444827110Z"
+    },
+    {
+      "id": 17,
+      "title": "Give the four email tasks the same OSError retry the ticket tasks have",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/accounts/tasks.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.481770019Z",
+      "updated": "2026-12-07T00:57:34.481770019Z"
+    },
+    {
+      "id": 18,
+      "title": "Enforce the locale-aware collation D-084 requires, or amend the decision (dev.sh uses --locale=C)",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "deploy/predeploy.sh"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.504319428Z",
+      "updated": "2026-12-07T00:57:34.504319428Z"
+    },
+    {
+      "id": 19,
+      "title": "Bound the review body and the charity description, like every other user text field",
+      "state": "done",
+      "branch": "finish",
+      "location": {
+        "file": "apps/charities/forms.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.526570939Z",
+      "updated": "2026-12-07T03:20:21.165674144Z"
+    },
+    {
+      "id": 20,
+      "title": "Read the approval queue's charity names in one query, not one per request",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/approvals/services.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.547789038Z",
+      "updated": "2026-12-07T00:57:34.547789038Z"
+    },
+    {
+      "id": 21,
+      "title": "Read an owner's stats in one query, not one detail read per charity",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/charities/services/stats.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.568102969Z",
+      "updated": "2026-12-07T00:57:34.568102969Z"
+    },
+    {
+      "id": 22,
+      "title": "Mark D-063 superseded: django-auditlog is installed and registers 16 models",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "docs/DECISIONS.md"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.587675726Z",
+      "updated": "2026-12-07T00:57:34.587675726Z"
+    },
+    {
+      "id": 23,
+      "title": "Use global-bundle.pem for verify-full or delete it, and settle index.html/CNAME",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "global-bundle.pem"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.608854889Z",
+      "updated": "2026-12-07T00:57:34.608854889Z"
+    },
+    {
+      "id": 24,
+      "title": "Record a charity_updated event when Django admin edits a LINK",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/charities/admin.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.631524258Z",
+      "updated": "2026-12-07T00:59:05.684714602Z"
+    },
+    {
+      "id": 25,
+      "title": "Keep the CHARITY_OWNER row and the charity_owner role in step from Django admin",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/accounts/admin.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.648485789Z",
+      "updated": "2026-12-07T00:57:34.648485789Z"
+    },
+    {
+      "id": 26,
+      "title": "Store the signup code as an HMAC in the session, as support's code already is",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/accounts/signup.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.671881377Z",
+      "updated": "2026-12-07T00:57:34.671881377Z"
+    },
+    {
+      "id": 27,
+      "title": "Make the link redirect GET-only and refuse a link on an unpublished charity",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/charities/views.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.689769754Z",
+      "updated": "2026-12-07T00:57:34.689769754Z"
+    },
+    {
+      "id": 29,
+      "title": "Decide whether the approval queue groups by batch (design 7.1.6), and build or record it",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/approvals/templates/approvals/queue.html"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.733237200Z",
+      "updated": "2026-12-07T00:57:34.733237200Z"
+    },
+    {
+      "id": 30,
+      "title": "Decide how admins and support are notified of a new ticket (FR 18)",
+      "state": "done",
+      "branch": "finish",
+      "location": {
+        "file": "apps/support/services.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.753633476Z",
+      "updated": "2026-12-07T03:20:21.182676875Z"
+    },
+    {
+      "id": 31,
+      "title": "Run EXPLAIN ANALYZE on the popular and trending listing at 10k rows and record the number",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/charities/repositories.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.775861046Z",
+      "updated": "2026-12-07T00:57:34.775861046Z"
+    },
+    {
+      "id": 32,
+      "title": "Run the container as a non-root user",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "Dockerfile"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.788881499Z",
+      "updated": "2026-12-07T00:57:34.788881499Z"
+    },
+    {
+      "id": 33,
+      "title": "Let an edit set or change a donation's charity (FR 20)",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/tools/views.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.810398568Z",
+      "updated": "2026-12-07T00:57:34.810398568Z"
+    },
+    {
+      "id": 34,
+      "title": "Fix the D-044/D-081 citation in D-070 and .env.example, and drop the unused SQS_QUEUE_URL",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": ".env.example"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T00:57:34.824819804Z",
+      "updated": "2026-12-07T00:57:34.824819804Z"
+    },
+    {
+      "id": 35,
+      "title": "Test the app boundary: an AST test that fails on a cross-app model import or a direct services import",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "tests/unit/test_app_boundaries.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.421313959Z",
+      "updated": "2026-12-07T03:20:16.421313959Z"
+    },
+    {
+      "id": 36,
+      "title": "Settle the two unrecorded cross-app edges: charities reads review authors (repositories.py:31) and accounts opens the charity search (views.py:13)",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/charities/repositories.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.440745426Z",
+      "updated": "2026-12-07T03:20:16.440745426Z"
+    },
+    {
+      "id": 37,
+      "title": "One admin guard: a non-admin gets 403 on the ticket queue but 404 on approvals and dashboards",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/support/views.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.456620350Z",
+      "updated": "2026-12-07T03:20:16.456620350Z"
+    },
+    {
+      "id": 38,
+      "title": "Make the charity listing and the help page GET-only (they accept any method)",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/charities/views.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.473548065Z",
+      "updated": "2026-12-07T03:20:21.151771985Z"
+    },
+    {
+      "id": 39,
+      "title": "Drop the dead 'coming soon' branch from the owner signup page",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/accounts/templates/accounts/signup.html"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.489620484Z",
+      "updated": "2026-12-07T03:20:16.489620484Z"
+    },
+    {
+      "id": 40,
+      "title": "Load Alpine nowhere or use it: 43 KB on every page for zero templates",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "templates/base.html"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.506194417Z",
+      "updated": "2026-12-07T03:20:16.506194417Z"
+    },
+    {
+      "id": 41,
+      "title": "Ship production audit logs off the container filesystem, or they vanish on redeploy",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "config/settings/prod.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.525150522Z",
+      "updated": "2026-12-07T03:20:16.525150522Z"
+    },
+    {
+      "id": 42,
+      "title": "Ask find_role once per request instead of three times (P4)",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/accounts/routing.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.542100908Z",
+      "updated": "2026-12-07T03:20:16.542100908Z"
+    },
+    {
+      "id": 43,
+      "title": "Make the login limiter and support send caps atomic, not check-then-write",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/accounts/ratelimit.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.557668653Z",
+      "updated": "2026-12-07T03:20:16.557668653Z"
+    },
+    {
+      "id": 44,
+      "title": "Pin the chatbot provider redirects so urllib cannot forward the bearer key",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/chatbot/providers/openai_compat.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-07T03:20:16.576686774Z",
+      "updated": "2026-12-07T03:20:16.576686774Z"
     }
   ],
-  "last_commit": "6ea5ad6a99e9f293d63c4f3fe3ba9e2a3a7b385e"
+  "last_commit": "b2e3973094132380eccbd886f50e83800d36dfed"
 }
