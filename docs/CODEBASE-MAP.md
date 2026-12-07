@@ -423,7 +423,8 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── admin.py  (30 lines)
 │   │   ├── apps.py  (16 lines)
 │   │   ├── models.py  (117 lines)
-│   │   ├── services.py  (552 lines)
+│   │   ├── repositories.py  (226 lines)
+│   │   ├── services.py  (472 lines)
 │   │   ├── tasks.py  (10 lines)
 │   │   ├── urls.py  (10 lines)
 │   │   └── views.py  (53 lines)
@@ -644,7 +645,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2727 lines)
+│   ├── CODEBASE-MAP.md  (2736 lines)
 │   ├── DECISIONS.md  (1446 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -1602,7 +1603,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/approvals/migrations/0003_newcharityrequest_contact_email.py` | python | 18 | migration: one schema change; never edited after it is merged (D-007). |
 | `apps/approvals/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/approvals/models.py` | python | 117 | Tables owned by approvals (design doc §5.2.5-5.2.8). |
-| `apps/approvals/services.py` | python | 552 | Public interface of the approvals app. |
+| `apps/approvals/repositories.py` | python | 226 | Data access for APPROVAL_REQUEST and its child tables (§5.2.5-5.2.8). |
+| `apps/approvals/services.py` | python | 472 | Public interface of the approvals app. |
 | `apps/approvals/tasks.py` | python | 10 | Emails approvals sends itself, through Celery (§4.14). |
 | `apps/approvals/templates/approvals/queue.html` | template | 58 | template |
 | `apps/approvals/urls.py` | python | 10 |  |
@@ -1648,6 +1650,15 @@ objects, functions and tables each module defines, with the kind of each name.
 | `OwnerClaimRequest` | model |  |
 | `EditRequest` | model |  |
 
+**`apps/approvals/repositories.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `EditRow` | dataclass | `id: int`, `sender_id: int | None`, `field: str` |
+| `RequestRow` | dataclass | `id: int`, `kind: str`, `status: str`, `submitted_at: datetime`, `batch_id: uuid.UUID`, `submitted_by_id: int | None`, `charity_id: int | None`, `contact_email: str | None`, `field: str | None`, `old_value: str | None`, `new_value: str | None`, `target_type: str | None`, `has_child: bool` |
+| `ApprovalRepository` | protocol |  |
+| `DjangoApprovalRepository` | class |  |
+
 **`apps/approvals/services.py`**
 
 | Name | Kind | Fields / notes |
@@ -1677,8 +1688,6 @@ objects, functions and tables each module defines, with the kind of each name.
 
 | Name | Kind |
 |---|---|
-| `DECIDABLE_KINDS` | set |
-| `ROLE_KINDS` | set |
 | `ROLE_WORDS` | dict |
 
 **`apps/approvals/tasks.py`**
@@ -2622,7 +2631,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2718 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2727 |  |
 | `docs/DECISIONS.md` | markdown | 1446 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
