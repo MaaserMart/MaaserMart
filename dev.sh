@@ -94,7 +94,10 @@ PGUSER_LOCAL="maasermart"   # replaced below once the cluster answers
 if [ ! -d "$PGDATA" ]; then
   [ -n "$PG_BIN" ] || die "no .pgdata/ directory and no Postgres tools found; install Postgres 16 first"
   warn "no .pgdata/ found; creating a local cluster in $PGDATA"
-  "$PG_BIN/initdb" -D "$PGDATA" -U "$PGUSER_LOCAL" --encoding=UTF8 --locale=C >/dev/null
+  # D-084: every MaaserMart database is locale-aware. A C collation sorts text by
+  # bytes, so local order would differ from production's.
+  "$PG_BIN/initdb" -D "$PGDATA" -U "$PGUSER_LOCAL" --encoding=UTF8 \
+    --locale=en_US.UTF-8 >/dev/null
   printf 'port = %s\nlisten_addresses = %s\nunix_socket_directories = %s\n' \
     "$PGPORT" "'127.0.0.1'" "'$PGDATA'" >> "$PGDATA/postgresql.conf"
 fi

@@ -6,5 +6,7 @@ set -euo pipefail
 if [ -n "${RDS_INSTANCE_ID:-}" ]; then
   python manage.py wake_db --wait
 fi
+# D-084: fail the deploy rather than run on a database that sorts text by bytes.
+python manage.py check_db_locale
 python manage.py migrate --noinput
 python manage.py createcachetable
