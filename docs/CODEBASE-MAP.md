@@ -397,14 +397,14 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── admin.py  (35 lines)
 │   │   ├── apps.py  (19 lines)
 │   │   ├── backends.py  (45 lines)
-│   │   ├── context_processors.py  (51 lines)
+│   │   ├── context_processors.py  (54 lines)
 │   │   ├── forms.py  (13 lines)
 │   │   ├── login.py  (170 lines)
 │   │   ├── models.py  (77 lines)
 │   │   ├── password_reset.py  (92 lines)
 │   │   ├── ratelimit.py  (37 lines)
 │   │   ├── routing.py  (69 lines)
-│   │   ├── services.py  (382 lines)
+│   │   ├── services.py  (390 lines)
 │   │   ├── signup.py  (287 lines)
 │   │   ├── tasks.py  (41 lines)
 │   │   ├── urls.py  (29 lines)
@@ -422,7 +422,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── admin.py  (30 lines)
 │   │   ├── apps.py  (16 lines)
 │   │   ├── models.py  (117 lines)
-│   │   ├── services.py  (499 lines)
+│   │   ├── services.py  (509 lines)
 │   │   ├── tasks.py  (10 lines)
 │   │   ├── urls.py  (10 lines)
 │   │   └── views.py  (57 lines)
@@ -445,7 +445,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │   ├── lookups.py  (303 lines)
 │   │   │   ├── page.py  (46 lines)
 │   │   │   ├── sidebar.py  (43 lines)
-│   │   │   ├── stats.py  (59 lines)
+│   │   │   ├── stats.py  (62 lines)
 │   │   │   └── writes.py  (131 lines)
 │   │   ├── templates/
 │   │   │   └── charities/
@@ -470,7 +470,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── filters.py  (408 lines)
 │   │   ├── forms.py  (84 lines)
 │   │   ├── models.py  (162 lines)
-│   │   ├── repositories.py  (588 lines)
+│   │   ├── repositories.py  (624 lines)
 │   │   ├── search.py  (211 lines)
 │   │   ├── sorting.py  (188 lines)
 │   │   ├── state.py  (159 lines)
@@ -638,12 +638,12 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2659 lines)
+│   ├── CODEBASE-MAP.md  (2661 lines)
 │   ├── DECISIONS.md  (1423 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
-│   ├── NOTES.md  (108 lines)
+│   ├── NOTES.md  (127 lines)
 │   └── requirements.docx  (binary)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
@@ -744,6 +744,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_models.py  (118 lines)
 │   │   ├── test_page_state.py  (162 lines)
 │   │   ├── test_prod_settings.py  (194 lines)
+│   │   ├── test_query_counts.py  (80 lines)
 │   │   ├── test_ratelimit.py  (202 lines)
 │   │   ├── test_rds_wake.py  (203 lines)
 │   │   ├── test_recommendation_audit_logging.py  (64 lines)
@@ -840,7 +841,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/admin.py` | python | 35 | Django admin registration for this app's tables. |
 | `apps/accounts/apps.py` | python | 19 | Django's app configuration for this app. |
 | `apps/accounts/backends.py` | python | 45 | Login that ignores username case (D-032, D-YOSEF-accounts-login). |
-| `apps/accounts/context_processors.py` | python | 51 | Nav tabs that depend on the logged-in user's roles (D-YOSEF-stacked-roles). |
+| `apps/accounts/context_processors.py` | python | 54 | Nav tabs that depend on the logged-in user's roles (D-YOSEF-stacked-roles). |
 | `apps/accounts/forms.py` | python | 13 | The rabbi application, filled in after signup (D-YOSEF-rabbi-signup). |
 | `apps/accounts/login.py` | python | 170 | Logging in, with the 5-tries lockout (§6.2.1.8, D-YOSEF-accounts-login). |
 | `apps/accounts/management/__init__.py` | python (package marker) | 0 | package marker. |
@@ -852,7 +853,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/password_reset.py` | python | 92 | Password reset by email (SRS FR 14-16, §6.1 accounts' public interface). |
 | `apps/accounts/ratelimit.py` | python | 37 | Per-client rate limiting with a token bucket (D-YOSEF-accounts-login). |
 | `apps/accounts/routing.py` | python | 69 | Where each role's dashboard lives, and which one a stack of roles lands on (#84). |
-| `apps/accounts/services.py` | python | 382 | Public interface of the accounts app. |
+| `apps/accounts/services.py` | python | 390 | Public interface of the accounts app. |
 | `apps/accounts/signup.py` | python | 287 | Member signup with an emailed 6-digit code (§6.2.2, D-YOSEF-member-signup). |
 | `apps/accounts/tasks.py` | python | 41 | Emails accounts sends, through Celery (§4.14). |
 | `apps/accounts/templates/accounts/_owner_charity_results.html` | template | 16 | template |
@@ -1023,11 +1024,11 @@ objects, functions and tables each module defines, with the kind of each name.
 | `sync_charity_owner_role` | user_id | — |
 | `dashboard_for` | user | — |
 | `regular_dashboard_for` | user | — |
-| `applicable_roles` | user | — |
-| `role_tabs` | user | — |
+| `applicable_roles` | user, roles | — |
+| `role_tabs` | user, roles | — |
 | `is_member` | user_id | bool |
 | `is_technical_supporter` | user_id | bool |
-| `can_use_chatbot` | user | bool |
+| `can_use_chatbot` | user, roles | bool |
 | `is_charity_owner` | user_id | bool |
 | `owned_charity_ids` | user_id | list[int] |
 | `save_rabbi_profile` | user_id, display_name, title | — |
@@ -1131,7 +1132,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/charities/migrations/0002_charity_charity_name_idx_charity_charity_created_idx_and_more.py` | python | 27 | migration: one schema change; never edited after it is merged (D-007). |
 | `apps/charities/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/charities/models.py` | python | 162 | Tables owned by charities (design doc §5.2.9-5.2.16). |
-| `apps/charities/repositories.py` | python | 588 | Data access for the charity listing. |
+| `apps/charities/repositories.py` | python | 624 | Data access for the charity listing. |
 | `apps/charities/search.py` | python | 211 | The listing's search, as §6.2.6 defines it (D-054). |
 | `apps/charities/services/__init__.py` | python (package marker) | 119 | Public interface of the charities app, one module per concern (#77). |
 | `apps/charities/services/addition.py` | python | 73 | Adding a charity and spotting one that is already there (§6.2.14). |
@@ -1141,7 +1142,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/charities/services/lookups.py` | python | 303 | The small reads other apps need, without their own query (D-006, D-072). |
 | `apps/charities/services/page.py` | python | 46 | The charity page and its reviews (§6.2.7). |
 | `apps/charities/services/sidebar.py` | python | 43 | The filter sidebar: the groups and their option lists (D-045). |
-| `apps/charities/services/stats.py` | python | 59 | A charity's engagement and feedback for its owner's dashboard (§6.2.12, FR 10). |
+| `apps/charities/services/stats.py` | python | 62 | A charity's engagement and feedback for its owner's dashboard (§6.2.12, FR 10). |
 | `apps/charities/services/writes.py` | python | 131 | Charity writes: creating a value shape and recording every save (D-039, D-052). |
 | `apps/charities/sorting.py` | python | 188 | The listing's sort orders, as §6.2.5 defines them (D-048). |
 | `apps/charities/state.py` | python | 159 | The listing's whole URL state, in one value (audit S1, S7; D-068). |
@@ -1585,7 +1586,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/approvals/migrations/0003_newcharityrequest_contact_email.py` | python | 18 | migration: one schema change; never edited after it is merged (D-007). |
 | `apps/approvals/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/approvals/models.py` | python | 117 | Tables owned by approvals (design doc §5.2.5-5.2.8). |
-| `apps/approvals/services.py` | python | 499 | Public interface of the approvals app. |
+| `apps/approvals/services.py` | python | 509 | Public interface of the approvals app. |
 | `apps/approvals/tasks.py` | python | 10 | Emails approvals sends itself, through Celery (§4.14). |
 | `apps/approvals/templates/approvals/queue.html` | template | 50 | template |
 | `apps/approvals/urls.py` | python | 10 |  |
@@ -2520,6 +2521,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_models.py` | python | 118 | Database constraints that the schema relies on (design doc §5.2, D-014, D-019). |
 | `tests/unit/test_page_state.py` | python | 162 | The listing's whole URL state (audit S1, S7; D-068). |
 | `tests/unit/test_prod_settings.py` | python | 194 | Production settings and the Celery wiring (audit T4). |
+| `tests/unit/test_query_counts.py` | python | 80 | The pages that used to cost a query per row stay flat (P1, P2, P4). |
 | `tests/unit/test_ratelimit.py` | python | 202 | Token-bucket rate limit and the client IP behind Caddy (D-YOSEF-accounts-login). |
 | `tests/unit/test_rds_wake.py` | python | 203 | The wake gate's conversation with the AWS API, against a fake client (D-070). |
 | `tests/unit/test_recommendation_audit_logging.py` | python | 64 | Personal recommendation signals stay out of ordinary application logs. |
@@ -2554,10 +2556,10 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2657 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2659 |  |
 | `docs/DECISIONS.md` | markdown | 1423 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
-| `docs/NOTES.md` | markdown | 108 |  |
+| `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |
 | `docs/dilbert/PR-28-help-report.md` | markdown | 1374 |  |
 | `docs/dilbert/PR-29-ticket-queue.md` | markdown | 927 |  |

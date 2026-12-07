@@ -356,21 +356,31 @@ def get_requests():
     rabbis = accounts.rabbi_identities(
         r.submitted_by_id for r in requests if r.kind == Kind.RABBI and r.submitted_by_id
     )
+    # Every charity named in the queue, read in one query: this used to be a name
+    # lookup per row (P2).
+    charity_ids = []
+    for r in requests:
+        if r.kind == Kind.OWNER_CLAIM and hasattr(r, "owner_claim"):
+            charity_ids.append(r.owner_claim.charity_id)
+        elif r.kind == Kind.NEW_CHARITY and hasattr(r, "new_charity"):
+            charity_ids.append(r.new_charity.charity_id)
+        elif r.kind == Kind.EDIT and hasattr(r, "edit") and r.edit.charity_id:
+            charity_ids.append(r.edit.charity_id)
+    charity_names = charities.charity_names(charity_ids)
     items = []
     for r in requests:
         detail = ""
         if r.kind == Kind.RABBI and r.submitted_by_id in rabbis:
             detail = rabbis[r.submitted_by_id].label
         elif r.kind == Kind.OWNER_CLAIM and hasattr(r, "owner_claim"):
-            # One query per claim; the queue is short (a bulk lookup can come later).
             charity_id = r.owner_claim.charity_id
-            detail = f"Claims {charities.get_charity_name(charity_id)} (#{charity_id})"
+            detail = f"Claims {charity_names.get(charity_id, '')} (#{charity_id})"
         elif r.kind == Kind.NEW_CHARITY and hasattr(r, "new_charity"):
             charity_id = r.new_charity.charity_id
-            detail = f"Add {charities.get_charity_name(charity_id)} (#{charity_id})"
+            detail = f"Add {charity_names.get(charity_id, '')} (#{charity_id})"
         elif r.kind == Kind.EDIT and hasattr(r, "edit") and r.edit.charity_id:
             edit = r.edit
-            name = charities.get_charity_name(edit.charity_id)
+            name = charity_names.get(edit.charity_id, "")
             detail = (
                 f"{name} (#{edit.charity_id}): {EditField(edit.field).label.lower()} "
                 f"{_short(edit.old_value)} → {_short(edit.new_value)}"
