@@ -14,7 +14,7 @@ from django.utils.functional import SimpleLazyObject
 from apps.approvals import services as approvals
 
 from .routing import dashboard_url
-from .services import applicable_roles, can_use_chatbot, role_tabs
+from .services import applicable_roles, can_use_chatbot, find_role, role_tabs
 
 
 @dataclass(frozen=True)
@@ -41,11 +41,14 @@ def _state(user):
     """The tabs, whether to offer the "Apply" link, and whether the chatbot is allowed."""
     if user is None or not user.is_authenticated:
         return (), False, False
-    tabs = [AccountTab(label, dashboard_url(role)) for label, role in role_tabs(user)]
+    # One role read for the whole nav: the tabs, the apply check and the chatbot
+    # all used to call `find_role` separately (P4).
+    roles = find_role(user)
+    tabs = [AccountTab(label, dashboard_url(role)) for label, role in role_tabs(user, roles)]
     application = approvals.latest_application(user)
     if application is not None and application[1] != approvals.Status.APPROVED:
         tabs.append(AccountTab("My application", reverse("accounts:pending")))
     # One application per account: the "Apply" link is only for those who haven't,
     # and who don't hold every role there is to apply for.
-    can_apply = application is None and bool(applicable_roles(user))
-    return tuple(tabs), can_apply, can_use_chatbot(user)
+    can_apply = application is None and bool(applicable_roles(user, roles))
+    return tuple(tabs), can_apply, can_use_chatbot(user, roles)

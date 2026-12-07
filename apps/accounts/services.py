@@ -263,9 +263,13 @@ def regular_dashboard_for(user):
     return routing.regular_dashboard_for_roles(find_role(user))
 
 
-def applicable_roles(user):
-    """The roles a user can still apply for: rabbi and charity owner, less those held."""
-    held = find_role(user)
+def applicable_roles(user, roles=None):
+    """The roles a user can still apply for: rabbi and charity owner, less those held.
+
+    `roles` lets a caller that has already asked `find_role` pass the answer, so
+    one page does not read the same rows twice (P4).
+    """
+    held = find_role(user) if roles is None else roles
     return [role for role in (RABBI, CHARITY_OWNER) if role not in held]
 
 
@@ -276,15 +280,16 @@ ROLE_TAB_LABELS = {
 }
 
 
-def role_tabs(user):
+def role_tabs(user, roles=None):
     """Nav tabs beside the shared "Dashboard" link, as (label, role).
 
     A member's "Dashboard" is the member dashboard, so each role held on top of
     it gets a tab of its own. A rabbi or owner with no member role is sent to
     their own dashboard by "Dashboard" itself, so they get no second link to it.
-    An admin is not a role assignment and always gets the admin tab.
+    An admin is not a role assignment and always gets the admin tab. `roles` is
+    the same shortcut `applicable_roles` takes (P4).
     """
-    roles = find_role(user)
+    roles = find_role(user) if roles is None else roles
     tabs = []
     if MEMBER in roles:
         tabs += [(ROLE_TAB_LABELS[role], role) for role in (RABBI, CHARITY_OWNER) if role in roles]
@@ -326,16 +331,19 @@ CHATBOT_ROLES = frozenset(
 )
 
 
-def can_use_chatbot(user) -> bool:
+def can_use_chatbot(user, roles=None) -> bool:
     """Whether this user may use the chatbot (§6.3.2).
 
     Takes a user object because the panel and the nav both ask on every page; an
-    anonymous user costs no query.
+    anonymous user costs no query. `roles`, when a caller already has them, saves
+    the query this would otherwise make (P4).
     """
     if user is None or not user.is_authenticated:
         return False
     if user.is_admin:
         return True
+    if roles is not None:
+        return any(role in CHATBOT_ROLES for role in roles)
     return RoleAssignment.objects.filter(user=user, role__in=CHATBOT_ROLES).exists()
 
 
