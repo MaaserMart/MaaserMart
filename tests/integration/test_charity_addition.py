@@ -270,6 +270,20 @@ def test_approving_both_makes_the_owner_own_the_new_charity():
     assert Charity.objects.get(pk=charity.pk).is_visible is True
 
 
+def test_the_queue_groups_one_submission_into_one_batch(client):
+    """§7.1.6: the new charity and its claim are shown together, not apart."""
+    submit(member(), claim=True)
+    batches = approvals.get_batches()
+
+    assert len(batches) == 1
+    assert len(batches[0].items) == 2
+
+    client.force_login(admin())
+    html = client.get("/admin/approvals/").content.decode()
+    assert f"Batch {batches[0].label}" in html
+    assert "2 requests" in html
+
+
 def test_the_queue_shows_which_charity_to_add():
     charity, _ = submit(member())
     item = next(i for i in approvals.get_requests() if i.kind == "new_charity")

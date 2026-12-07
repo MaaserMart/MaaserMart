@@ -126,6 +126,29 @@ class QueueItem:
     decidable: bool
 
 
+@dataclass(frozen=True)
+class Batch:
+    """The requests one submission created, shown together (§7.1.6).
+
+    Requesting a new charity with a claim, or changing several fields of one
+    charity, writes several APPROVAL_REQUEST rows in one transaction with the
+    same `batch_id`. The queue groups them so an admin sees one submission, not
+    its parts scattered among others.
+    """
+
+    id: uuid.UUID
+    items: tuple[QueueItem, ...]
+
+    @property
+    def label(self) -> str:
+        """A short, stable name for the group."""
+        return str(self.id)[:8]
+
+    @property
+    def submitted_at(self) -> datetime:
+        return min(item.submitted_at for item in self.items)
+
+
 def _lock_requests_of(user_id):
     """Make one user's submissions take turns, so two clicks can't both pass the checks."""
     _take_turns(f"approvals:user:{user_id}")
@@ -399,6 +422,26 @@ def get_requests():
             )
         )
     return items
+
+
+def get_batches() -> tuple[Batch, ...]:
+    """The pending queue grouped by submission, oldest batch first (§7.1.6).
+
+    A batch is shown as a unit but still decided request by request: §7.1.6's
+    "decide a whole batch at once" is not specified further, and a field edit
+    can legitimately be half accepted, so the queue does not invent a bulk write.
+    """
+    grouped: dict[uuid.UUID, list[QueueItem]] = {}
+    for item in get_requests():
+        grouped.setdefault(item.batch_id, []).append(item)
+    batches = [
+        Batch(
+            id=batch_id,
+            items=tuple(sorted(items, key=lambda item: (item.submitted_at, item.id))),
+        )
+        for batch_id, items in grouped.items()
+    ]
+    return tuple(sorted(batches, key=lambda batch: (batch.submitted_at, batch.label)))
 
 
 def _decidable(request):

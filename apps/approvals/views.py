@@ -26,7 +26,7 @@ def queue_view(request):
         # Django admin's header, nav and styles, so the queue looks like the rest of it.
         **admin.site.each_context(request),
         "title": "Approval queue",
-        "requests": services.get_requests(),
+        "batches": services.get_batches(),
     }
     return render(request, "approvals/queue.html", context)
 
