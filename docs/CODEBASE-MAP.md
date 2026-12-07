@@ -578,7 +578,8 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── middleware.py  (137 lines)
 │   │   ├── models.py  (64 lines)
 │   │   ├── rds.py  (235 lines)
-│   │   ├── services.py  (274 lines)
+│   │   ├── repositories.py  (184 lines)
+│   │   ├── services.py  (247 lines)
 │   │   ├── tasks.py  (50 lines)
 │   │   ├── urls.py  (12 lines)
 │   │   ├── verification.py  (212 lines)
@@ -642,7 +643,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2705 lines)
+│   ├── CODEBASE-MAP.md  (2718 lines)
 │   ├── DECISIONS.md  (1446 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -762,7 +763,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_services.py  (304 lines)
 │   │   ├── test_sort_repository.py  (404 lines)
 │   │   ├── test_sorting.py  (143 lines)
-│   │   ├── test_support_tickets.py  (442 lines)
+│   │   ├── test_support_tickets.py  (458 lines)
 │   │   ├── test_supporter_dashboard.py  (172 lines)
 │   │   ├── test_template_contract.py  (379 lines)
 │   │   ├── test_ticket_queue.py  (252 lines)
@@ -1709,7 +1710,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/support/models.py` | python | 64 | Tables owned by support (design doc §5.2.19). |
 | `apps/support/rds.py` | python | 235 | Wake the RDS instance the database lives on, through the AWS API (D-070). |
-| `apps/support/services.py` | python | 274 | Public interface of the support app. |
+| `apps/support/repositories.py` | python | 184 | Data access for TICKET and LOG_CONSENT (§5.2.19, §6.3). |
+| `apps/support/services.py` | python | 247 | Public interface of the support app. |
 | `apps/support/tasks.py` | python | 50 | Emails support sends, queued through Celery (§4.14: email goes out through SES). |
 | `apps/support/templates/support/_guest_email.html` | template | 24 | template |
 | `apps/support/templates/support/_messages.html` | template | 2 | template |
@@ -1840,6 +1842,19 @@ objects, functions and tables each module defines, with the kind of each name.
 | `_NOT_FOUND_CODES` | frozenset |
 | `_ALREADY_STARTING_CODES` | frozenset |
 
+**`apps/support/repositories.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `TicketRecord` | dataclass | `id: int`, `kind: str`, `kind_label: str`, `body: str`, `email: str`, `from_member: bool`, `charity_id: int | None`, `status: str`, `status_label: str`, `response: str | None`, `responded: datetime.datetime | None`, `closed: datetime.datetime | None`, `created: datetime.datetime`, `logs_approved: bool`, `consent_decided: datetime.datetime | None` |
+| `TicketRepository` | protocol |  |
+| `DjangoTicketRepository` | class |  |
+
+| Name | Kind |
+|---|---|
+| `STATUS_RANK` | dict |
+| `UNRANKED` | int |
+
 **`apps/support/services.py`**
 
 | Name | Kind | Fields / notes |
@@ -1850,19 +1865,17 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|
 | `submit_help` | body | int |
 | `submit_report` | body, charity_id | int |
-| `count_open_tickets` | — | int |
-| `count_unanswered_tickets` | — | int |
-| `get_tickets` | offset, limit, kind | list[TicketCard] |
+| `count_open_tickets` | repository | int |
+| `count_unanswered_tickets` | repository | int |
+| `get_tickets` | offset, limit, kind, repository | list[TicketCard] |
 | `get_help_tickets` | limit | list[TicketCard] |
-| `help_ticket_approved` | ticket_id | bool |
+| `help_ticket_approved` | ticket_id, repository | bool |
 | `get_ticket_logs` | ticket_id, user_id | TicketLog | None |
-| `resolve_ticket` | ticket_id, user_id, text, action | None |
+| `resolve_ticket` | ticket_id, user_id, text, action, repository | None |
 
 | Name | Kind |
 |---|---|
 | `MAX_BODY_LENGTH` | int |
-| `STATUS_RANK` | dict |
-| `UNRANKED` | int |
 | `QUEUE_PAGE_SIZE` | int |
 | `RESPOND` | str |
 | `CLOSE` | str |
@@ -2579,7 +2592,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_services.py` | python | 304 | Tests for the listing rules, using a stand-in repository. |
 | `tests/unit/test_sort_repository.py` | python | 404 | Every §6.2.5 sort order, applied to real rows (D-048). |
 | `tests/unit/test_sorting.py` | python | 143 | The §6.2.5 sort vocabulary and the URL it reads (D-048). |
-| `tests/unit/test_support_tickets.py` | python | 442 | Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072). |
+| `tests/unit/test_support_tickets.py` | python | 458 | Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072). |
 | `tests/unit/test_supporter_dashboard.py` | python | 172 | The technical supporter's pages and the submitter's consent (§6.3.4, SRS 2.4, D-089, D-090). |
 | `tests/unit/test_template_contract.py` | python | 379 | Contract tests between the listing template and the values it receives. |
 | `tests/unit/test_ticket_queue.py` | python | 252 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-073). |
@@ -2600,7 +2613,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2681 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2705 |  |
 | `docs/DECISIONS.md` | markdown | 1446 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |

@@ -10,10 +10,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.support.models import Ticket
+from apps.support.repositories import STATUS_RANK
 from apps.support.services import (
     CLOSE,
     RESPOND,
-    STATUS_RANK,
     TicketError,
     get_tickets,
     resolve_ticket,

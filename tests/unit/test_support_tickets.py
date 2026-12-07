@@ -35,6 +35,22 @@ def _fresh_cache():
     cache.clear()
 
 
+def test_a_ticket_can_be_filed_through_any_repository():
+    """The repository seam: a fake store needs no database."""
+
+    class FakeTickets:
+        def create_help(self, **values):
+            assert values == {
+                "body": "Need help",
+                "email": "asker@example.com",
+                "user_id": None,
+                "allow_logs": False,
+            }
+            return 42
+
+    assert submit_help("Need help", email="asker@example.com", repository=FakeTickets()) == 42
+
+
 def test_the_help_page_serves_only_get_and_post(client):
     """C6: the form posts back to itself; no other method reaches the submit branch."""
     assert client.get(HELP).status_code == 200

@@ -9,13 +9,12 @@ import dataclasses
 import logging
 
 from django.db import transaction
-from django.db.models import Case, IntegerField, Value, When
 from django.utils import timezone
 
 from apps.charities import services as charities
 
 from .contracts import TicketCard, TicketLog
-from .models import LogConsent, Ticket
+from .repositories import DjangoTicketRepository, TicketRecord, TicketRepository
 from .tasks import send_ticket_reply
 
 MAX_BODY_LENGTH = 5000
@@ -44,7 +43,12 @@ def _reply_to(email: str | None) -> str:
 
 
 def submit_help(
-    body: str, *, email: str, user_id: int | None = None, allow_logs: bool = False
+    body: str,
+    *,
+    email: str,
+    user_id: int | None = None,
+    allow_logs: bool = False,
+    repository: TicketRepository | None = None,
 ) -> int:
     """File a help request (§6.3 Tickets, SRS FR 18). Returns the ticket id.
 
@@ -54,18 +58,23 @@ def submit_help(
     LOG_CONSENT beside the ticket so a technical supporter reads only what was
     approved (D-090).
     """
-    with transaction.atomic():
-        ticket = Ticket.objects.create(
-            kind=Ticket.Kind.HELP,
-            body=_clean_text(body, "Write your message first."),
-            email=_reply_to(email),
-            submitted_by_id=user_id,
-        )
-        LogConsent.objects.create(ticket=ticket, approved=bool(allow_logs))
-    return ticket.id
+    repository = repository or DjangoTicketRepository()
+    return repository.create_help(
+        body=_clean_text(body, "Write your message first."),
+        email=_reply_to(email),
+        user_id=user_id,
+        allow_logs=allow_logs,
+    )
 
 
-def submit_report(body: str, charity_id: int, *, email: str, user_id: int | None = None) -> int:
+def submit_report(
+    body: str,
+    charity_id: int,
+    *,
+    email: str,
+    user_id: int | None = None,
+    repository: TicketRepository | None = None,
+) -> int:
     """File a report about one charity (§6.3 Tickets, SRS FR 19). Returns the ticket id.
 
     The caller has already checked that the charity exists; it is a FK, so a
@@ -73,36 +82,16 @@ def submit_report(body: str, charity_id: int, *, email: str, user_id: int | None
     """
     if charity_id is None:
         raise TicketError("Choose the charity you are reporting.")
-    ticket = Ticket.objects.create(
-        kind=Ticket.Kind.REPORT,
-        charity_id=charity_id,
+    repository = repository or DjangoTicketRepository()
+    return repository.create_report(
         body=_clean_text(body, "Write your message first."),
+        charity_id=charity_id,
         email=_reply_to(email),
-        submitted_by_id=user_id,
+        user_id=user_id,
     )
-    return ticket.id
 
 
 # --- Admin ticket queue (§7.3.10, D-073) ---------------------------------------
-
-
-# The order the queue works in: unanswered first. Spelled out rather than left to
-# the alphabet, where "not_responded" happened to sort before "responded"; a new
-# status must be ranked here, and `test_every_open_status_has_a_rank` says so.
-STATUS_RANK = {
-    Ticket.Status.NOT_RESPONDED: 0,
-    Ticket.Status.RESPONDED: 1,
-}
-UNRANKED = 99
-
-
-def _status_rank():
-    """A sortable number per status, 99 for one nobody ranked."""
-    return Case(
-        *[When(status=status, then=Value(rank)) for status, rank in STATUS_RANK.items()],
-        default=Value(UNRANKED),
-        output_field=IntegerField(),
-    )
 
 
 # How many open tickets one page of the queue shows (issue #34). The queue was one
@@ -110,18 +99,21 @@ def _status_rank():
 QUEUE_PAGE_SIZE = 20
 
 
-def count_open_tickets() -> int:
+def count_open_tickets(repository: TicketRepository | None = None) -> int:
     """How many tickets are waiting, for the queue's page count."""
-    return Ticket.objects.exclude(status=Ticket.Status.CLOSED).count()
+    return (repository or DjangoTicketRepository()).count_open()
 
 
-def count_unanswered_tickets() -> int:
+def count_unanswered_tickets(repository: TicketRepository | None = None) -> int:
     """Tickets nobody has answered yet: the admin nav's badge (D-093, SRS FR 18)."""
-    return Ticket.objects.filter(status=Ticket.Status.NOT_RESPONDED).count()
+    return (repository or DjangoTicketRepository()).count_unanswered()
 
 
 def get_tickets(
-    offset: int = 0, limit: int | None = None, kind: str | None = None
+    offset: int = 0,
+    limit: int | None = None,
+    kind: str | None = None,
+    repository: TicketRepository | None = None,
 ) -> list[TicketCard]:
     """Open tickets, unanswered first, oldest first within each, one window of them.
 
@@ -129,43 +121,30 @@ def get_tickets(
     the tests and any caller that wants the whole list still do. `kind` narrows the
     queue to help requests or reports; None keeps both.
     """
-    # Ordered by rank rather than by the status word, so the order survives a new
-    # status (§5.3's (status, created) index no longer serves it; the queue is small,
-    # and being wrong quietly is worse than a sort).
-    window = Ticket.objects.exclude(status=Ticket.Status.CLOSED)
-    if kind is not None:
-        window = window.filter(kind=kind)
-    window = window.annotate(status_rank=_status_rank()).order_by("status_rank", "created", "id")
-    rows = list(window[offset : None if limit is None else offset + limit])
+    rows = (repository or DjangoTicketRepository()).window(offset, limit, kind)
     named = charities.get_charity_choices(row.charity_id for row in rows)
-    # One query for every ticket's consent, so the queue never asks per card.
-    consent = dict(
-        LogConsent.objects.filter(ticket_id__in=[row.id for row in rows]).values_list(
-            "ticket_id", "approved"
-        )
+    return [_card(row, named) for row in rows]
+
+
+def _card(row: TicketRecord, named) -> TicketCard:
+    """One repository record as the card the queue shows."""
+    charity = named.get(row.charity_id)
+    return TicketCard(
+        id=row.id,
+        kind=row.kind,
+        kind_label=row.kind_label,
+        body=row.body,
+        email=row.email,
+        from_member=row.from_member,
+        charity_id=row.charity_id,
+        charity_name=charity.name if charity else None,
+        status=row.status,
+        status_label=row.status_label,
+        response=row.response,
+        responded=row.responded,
+        created=row.created,
+        logs_approved=row.logs_approved,
     )
-    cards = []
-    for row in rows:
-        charity = named.get(row.charity_id)
-        cards.append(
-            TicketCard(
-                id=row.id,
-                kind=row.kind,
-                kind_label=row.get_kind_display(),
-                body=row.body,
-                email=row.email,
-                from_member=row.submitted_by_id is not None,
-                charity_id=row.charity_id,
-                charity_name=charity.name if charity else None,
-                status=row.status,
-                status_label=row.get_status_display(),
-                response=row.response,
-                responded=row.responded,
-                created=row.created,
-                logs_approved=consent.get(row.id, False),
-            )
-        )
-    return cards
 
 
 def get_help_tickets(
@@ -178,7 +157,7 @@ def get_help_tickets(
     and answer, so the page never carries what the consent does not cover;
     `show_unapproved` is for an admin, who may do everything (SRS 2.4).
     """
-    cards = get_tickets(0, limit, kind=Ticket.Kind.HELP)
+    cards = get_tickets(0, limit, kind="help")
     if show_unapproved:
         return cards
     return [
@@ -187,17 +166,21 @@ def get_help_tickets(
     ]
 
 
-def help_ticket_approved(ticket_id: int) -> bool:
+def help_ticket_approved(ticket_id: int, repository: TicketRepository | None = None) -> bool:
     """Whether the submitter of this help ticket approved log access (D-090).
 
     A report has no consent row and answers False: it is the admins' to judge.
     """
-    return LogConsent.objects.filter(
-        ticket_id=ticket_id, ticket__kind=Ticket.Kind.HELP, approved=True
-    ).exists()
+    return (repository or DjangoTicketRepository()).help_ticket_approved(ticket_id)
 
 
-def get_ticket_logs(ticket_id: int, user_id: int, *, is_admin: bool = False) -> TicketLog | None:
+def get_ticket_logs(
+    ticket_id: int,
+    user_id: int,
+    *,
+    is_admin: bool = False,
+    repository: TicketRepository | None = None,
+) -> TicketLog | None:
     """The record of one help ticket a supporter asked to read (D-090).
 
     Returns None when there is no such help ticket. Without the submitter's
@@ -206,25 +189,20 @@ def get_ticket_logs(ticket_id: int, user_id: int, *, is_admin: bool = False) -> 
     is logged at INFO, naming the supporter and the ticket and nothing of the
     ticket's content.
     """
-    ticket = (
-        Ticket.objects.filter(pk=ticket_id, kind=Ticket.Kind.HELP)
-        .select_related("log_consent")
-        .first()
-    )
+    ticket = (repository or DjangoTicketRepository()).logs(ticket_id)
     if ticket is None:
         return None
-    consent = getattr(ticket, "log_consent", None)
-    approved = bool(consent and consent.approved)
+    approved = ticket.logs_approved
     if approved or is_admin:
         logger.info("Technical supporter %s read the record of ticket %s", user_id, ticket_id)
     return TicketLog(
         ticket_id=ticket.id,
         approved=approved,
-        decided=consent.decided if consent else None,
+        decided=ticket.consent_decided,
         filed=ticket.created,
         answered=ticket.responded,
         closed=ticket.closed,
-        status_label=ticket.get_status_display(),
+        status_label=ticket.status_label,
         body=ticket.body if (approved or is_admin) else "",
         response=ticket.response if (approved or is_admin) else None,
     )
@@ -234,7 +212,13 @@ RESPOND = "respond"
 CLOSE = "close"
 
 
-def resolve_ticket(ticket_id: int, user_id: int, text: str, action: str) -> None:
+def resolve_ticket(
+    ticket_id: int,
+    user_id: int,
+    text: str,
+    action: str,
+    repository: TicketRepository | None = None,
+) -> None:
     """Answer or close a ticket (§7.3.10 `resolve_ticket`).
 
     `respond` emails `text` to the submitter and marks the ticket responded; it
@@ -251,24 +235,13 @@ def resolve_ticket(ticket_id: int, user_id: int, text: str, action: str) -> None
     elif len(text) > MAX_BODY_LENGTH:
         raise TicketError(f"Keep the message under {MAX_BODY_LENGTH} characters.")
 
+    repository = repository or DjangoTicketRepository()
     with transaction.atomic():
-        ticket = Ticket.objects.select_for_update().filter(pk=ticket_id).first()
+        ticket = repository.lock(ticket_id)
         if ticket is None:
             raise TicketError("That ticket no longer exists.")
-        if ticket.status == Ticket.Status.CLOSED:
+        if ticket.status == "closed":
             raise TicketError("That ticket is already closed.")
-        now = timezone.now()
-        fields = []
-        if text:
-            ticket.response = text
-            ticket.responded = now
-            ticket.responded_by_id = user_id
-            ticket.status = Ticket.Status.RESPONDED
-            fields += ["response", "responded", "responded_by", "status"]
-        if action == CLOSE:
-            ticket.status = Ticket.Status.CLOSED
-            ticket.closed = now
-            fields += ["status", "closed"]
-        ticket.save(update_fields=sorted(set(fields)))
+        repository.save_resolution(ticket_id, user_id, text, action, timezone.now())
         if text and ticket.email:
-            transaction.on_commit(lambda: send_ticket_reply.delay(ticket.id))
+            transaction.on_commit(lambda: send_ticket_reply.delay(ticket_id))
