@@ -21,6 +21,7 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.core.cache import cache
+from django.db import connection, transaction
 
 from common.verification import (
     CODE_LENGTH,
@@ -83,22 +84,31 @@ def _network_try_key(network: str) -> str:
 
 
 def _spend(limits) -> str | None:
-    """Spend one from every bucket.
+    """Spend one from every bucket, all or nothing.
 
     Returns None when all of them had room, otherwise the message of the first
     full bucket, and spends nothing: a refused send must not eat the others.
-    Two sends racing can both pass a full check, which the caps can live with;
-    they are spam limits, not the try count (which is locked, D-079).
+    The check and the increments happen under the same advisory locks the try
+    counter uses, so two sends at the same instant cannot both pass the last
+    slot (S4). The locks are taken in key order, so two calls that share buckets
+    cannot deadlock.
     """
-    for key, cap, message in limits:
-        if cache.get(key, 0) >= cap:
-            return message
-    for key, _, _ in limits:
-        cache.add(key, 0, LIMIT_WINDOW_SECONDS)
-        try:
-            cache.incr(key)
-        except ValueError:  # Expired between add and incr: start a fresh window.
-            cache.set(key, 1, LIMIT_WINDOW_SECONDS)
+    lock_ids = sorted(
+        int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big", signed=True)
+        for key, _, _ in limits
+    )
+    with transaction.atomic(), connection.cursor() as cursor:
+        for lock_id in lock_ids:
+            cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
+        for key, cap, message in limits:
+            if cache.get(key, 0) >= cap:
+                return message
+        for key, _, _ in limits:
+            cache.add(key, 0, LIMIT_WINDOW_SECONDS)
+            try:
+                cache.incr(key)
+            except ValueError:  # Expired between add and incr: start a fresh window.
+                cache.set(key, 1, LIMIT_WINDOW_SECONDS)
     return None
 
 
