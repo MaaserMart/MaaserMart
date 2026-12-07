@@ -41,7 +41,8 @@ def test_home_page_shows_nav_and_local_scripts(client):
     assert 'href="/accounts/login/"' in html
     assert 'href="/accounts/signup/"' in html
     assert "/static/vendor/htmx-2.0.4.min.js" in html
-    assert "/static/vendor/alpinejs-3.14.8.min.js" in html
+    # Alpine was 43 KB on every page and no template used it (M6).
+    assert "alpinejs" not in html
     assert "unpkg.com" not in html
 
 

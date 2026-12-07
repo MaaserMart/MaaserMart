@@ -638,7 +638,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2655 lines)
+│   ├── CODEBASE-MAP.md  (2653 lines)
 │   ├── DECISIONS.md  (1423 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -672,7 +672,6 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── retry.js  (57 lines)
 │   │   └── sort.js  (33 lines)
 │   └── vendor/
-│       ├── alpinejs-3.14.8.min.js  (0 lines)
 │       └── htmx-2.0.4.min.js  (1 lines)
 ├── templates/
 │   ├── admin/
@@ -2452,7 +2451,6 @@ objects, functions and tables each module defines, with the kind of each name.
 | `static/js/chat.js` | javascript | 32 |  |
 | `static/js/retry.js` | javascript | 57 |  |
 | `static/js/sort.js` | javascript | 33 |  |
-| `static/vendor/alpinejs-3.14.8.min.js` | javascript | 0 |  |
 | `static/vendor/htmx-2.0.4.min.js` | javascript | 1 |  |
 
 ### 5.15 tests — unit, integration, factories, support
@@ -2550,7 +2548,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2661 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2655 |  |
 | `docs/DECISIONS.md` | markdown | 1423 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
