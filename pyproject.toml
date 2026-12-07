@@ -23,6 +23,7 @@ dev = [
     "faker>=30",
     "ruff>=0.8",
     "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.6",
 ]
 
 [tool.uv]
@@ -46,7 +47,12 @@ ignore = ["DJ001", "DJ008"]
 [tool.pytest.ini_options]
 # Coverage is measured on every run so the number is not a CI-only mystery
 # (audit T1); the gate is `[tool.coverage.report] fail_under` below.
-addopts = "--ds=config.settings.test --cov=apps --cov=config --cov-report=term-missing:skip-covered"
+# `-n auto` runs the suite on every core (D-096): 3m45s on one process, 1m55s on
+# eight. `-n 0` gives a single process back when a run needs readable output,
+# and the database is recreated every run on purpose: `--reuse-db` kept the rate
+# limiter's counters, which outlive the test transaction, and the signup tests
+# failed on them.
+addopts = "--ds=config.settings.test -n auto --cov=apps --cov=config --cov-report=term-missing:skip-covered"
 testpaths = ["tests"]
 
 [tool.coverage.run]

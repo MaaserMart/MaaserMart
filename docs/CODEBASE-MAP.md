@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (607 lines)
+│   └── tasks.json  (633 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -618,7 +618,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── base.py  (227 lines)
 │   │   ├── local.py  (20 lines)
 │   │   ├── prod.py  (117 lines)
-│   │   └── test.py  (22 lines)
+│   │   └── test.py  (46 lines)
 │   ├── __init__.py  (3 lines)
 │   ├── celery.py  (9 lines)
 │   ├── urls.py  (22 lines)
@@ -645,8 +645,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2736 lines)
-│   ├── DECISIONS.md  (1446 lines)
+│   ├── CODEBASE-MAP.md  (2739 lines)
+│   ├── DECISIONS.md  (1457 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -754,7 +754,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_query_counts.py  (80 lines)
 │   │   ├── test_ratelimit.py  (202 lines)
 │   │   ├── test_rds_wake.py  (203 lines)
-│   │   ├── test_recommendation_audit_logging.py  (64 lines)
+│   │   ├── test_recommendation_audit_logging.py  (68 lines)
 │   │   ├── test_recommendation_thresholds.py  (93 lines)
 │   │   ├── test_recommendations.py  (110 lines)
 │   │   ├── test_repositories.py  (227 lines)
@@ -768,6 +768,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_support_tickets.py  (458 lines)
 │   │   ├── test_supporter_dashboard.py  (172 lines)
 │   │   ├── test_template_contract.py  (379 lines)
+│   │   ├── test_test_settings.py  (57 lines)
 │   │   ├── test_ticket_queue.py  (252 lines)
 │   │   ├── test_verification_helper.py  (42 lines)
 │   │   ├── test_views.py  (11 lines)
@@ -788,10 +789,10 @@ then the areas in the order the rest of this map reads them.
 ├── Dockerfile  (41 lines)
 ├── live.sh  (158 lines)
 ├── manage.py  (23 lines)
-├── pyproject.toml  (59 lines)
+├── pyproject.toml  (60 lines)
 ├── railway.json  (12 lines)
-├── README.md  (123 lines)
-└── uv.lock  (612 lines)
+├── README.md  (129 lines)
+└── uv.lock  (636 lines)
 ```
 
 ## 5. Reference: every file, with what kind of thing it is
@@ -804,7 +805,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 607 |  |
+| `.comtai/tasks.json` | json | 633 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 72 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
@@ -812,7 +813,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `.python-version` | file | 1 |  |
 | `CLAUDE.md` | markdown | 62 |  |
 | `Dockerfile` | file | 41 |  |
-| `README.md` | markdown | 123 |  |
+| `README.md` | markdown | 129 |  |
 | `dev.sh` | shell script | 215 |  |
 | `dilbert/charity-list.md` | markdown | 1158 |  |
 | `dilbert/filter.md` | markdown | 3195 |  |
@@ -824,9 +825,9 @@ objects, functions and tables each module defines, with the kind of each name.
 | `dilbert/sort.md` | markdown | 2140 |  |
 | `live.sh` | shell script | 158 |  |
 | `manage.py` | python | 23 | Django's command-line utility for administrative tasks. |
-| `pyproject.toml` | config | 59 |  |
+| `pyproject.toml` | config | 60 |  |
 | `railway.json` | json | 12 |  |
-| `uv.lock` | lockfile | 612 |  |
+| `uv.lock` | lockfile | 636 |  |
 
 **`manage.py`**
 
@@ -2390,7 +2391,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `config/settings/base.py` | python | 227 | Settings shared by every environment. |
 | `config/settings/local.py` | python | 20 | Local development: DEBUG on, console email unless SES is asked for, Celery inline. |
 | `config/settings/prod.py` | python | 117 | Production: behind Caddy + Gunicorn, Postgres on RDS, SQS for Celery, SES for email. |
-| `config/settings/test.py` | python | 22 | Test runs: fast hashing, in-memory email, Celery inline. |
+| `config/settings/test.py` | python | 46 | Test runs: fast hashing, in-memory email, Celery inline. |
 | `config/urls.py` | python | 22 | Root URLconf. |
 | `config/wsgi.py` | python | 16 | WSGI config for config project. |
 
@@ -2499,6 +2500,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `CHATBOT_MODEL` | str |
 | `OPENAI_API_KEY` | str |
 | `DEEPSEEK_API_KEY` | str |
+| `LOCAL_TEST_HOSTS` | set |
 
 ### 5.13 templates — the files no app owns
 
@@ -2599,7 +2601,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_query_counts.py` | python | 80 | The pages that used to cost a query per row stay flat (P1, P2, P4). |
 | `tests/unit/test_ratelimit.py` | python | 202 | Token-bucket rate limit and the client IP behind Caddy (D-YOSEF-accounts-login). |
 | `tests/unit/test_rds_wake.py` | python | 203 | The wake gate's conversation with the AWS API, against a fake client (D-070). |
-| `tests/unit/test_recommendation_audit_logging.py` | python | 64 | Personal recommendation signals stay out of ordinary application logs. |
+| `tests/unit/test_recommendation_audit_logging.py` | python | 68 | Personal recommendation signals stay out of ordinary application logs. |
 | `tests/unit/test_recommendation_thresholds.py` | python | 93 | The thresholds production actually ships (D-087). |
 | `tests/unit/test_recommendations.py` | python | 110 | Recommendation ranking, privacy and activity semantics (§6.2.11). |
 | `tests/unit/test_repositories.py` | python | 227 | Tests for the Postgres-backed repository. |
@@ -2613,6 +2615,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_support_tickets.py` | python | 458 | Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072). |
 | `tests/unit/test_supporter_dashboard.py` | python | 172 | The technical supporter's pages and the submitter's consent (§6.3.4, SRS 2.4, D-089, D-090). |
 | `tests/unit/test_template_contract.py` | python | 379 | Contract tests between the listing template and the values it receives. |
+| `tests/unit/test_test_settings.py` | python | 57 | The test settings refuse a remote database, so the suite stays fast. |
 | `tests/unit/test_ticket_queue.py` | python | 252 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-073). |
 | `tests/unit/test_verification_helper.py` | python | 42 | The verification plumbing shared by accounts and support (D-079). |
 | `tests/unit/test_views.py` | python | 11 | Black-box page contracts for the listing (design doc §6.2.x). |
@@ -2631,8 +2634,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2727 |  |
-| `docs/DECISIONS.md` | markdown | 1446 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2736 |  |
+| `docs/DECISIONS.md` | markdown | 1457 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |

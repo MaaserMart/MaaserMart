@@ -19,6 +19,10 @@ def _run(script, log_dir):
         "EMAIL_HOST_USER": "user",
         "EMAIL_HOST_PASSWORD": "password",
         "RDS_INSTANCE_ID": "",
+        # Production refuses a database URL without TLS (S1), so this test used to
+        # pass only on a machine whose `.env` pointed at RDS. It is about logging,
+        # so it brings its own production-shaped URL instead of inheriting one.
+        "DATABASE_URL": "postgres://user:pass@db.example.com:5432/app?sslmode=require",
     }
     result = subprocess.run(
         [sys.executable, "-c", script], cwd=BASE_DIR, env=env, capture_output=True, text=True
