@@ -539,7 +539,8 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── admin.py  (5 lines)
 │   │   ├── apps.py  (7 lines)
 │   │   ├── models.py  (34 lines)
-│   │   └── services.py  (281 lines)
+│   │   ├── repositories.py  (287 lines)
+│   │   └── services.py  (86 lines)
 │   ├── recommendations/
 │   │   ├── migrations/
 │   │   │   └── __init__.py  (0 lines)
@@ -598,7 +599,8 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── admin.py  (5 lines)
 │   │   ├── apps.py  (16 lines)
 │   │   ├── models.py  (35 lines)
-│   │   ├── services.py  (227 lines)
+│   │   ├── repositories.py  (114 lines)
+│   │   ├── services.py  (244 lines)
 │   │   ├── urls.py  (16 lines)
 │   │   └── views.py  (221 lines)
 │   └── __init__.py  (0 lines)
@@ -640,7 +642,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2681 lines)
+│   ├── CODEBASE-MAP.md  (2705 lines)
 │   ├── DECISIONS.md  (1446 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -734,14 +736,14 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_database_settings.py  (39 lines)
 │   │   ├── test_database_wake.py  (144 lines)
 │   │   ├── test_decisions_log.py  (45 lines)
-│   │   ├── test_event_services.py  (30 lines)
+│   │   ├── test_event_services.py  (44 lines)
 │   │   ├── test_filter_repository.py  (333 lines)
 │   │   ├── test_filter_service.py  (421 lines)
 │   │   ├── test_find_role.py  (127 lines)
 │   │   ├── test_listing_order_audit.py  (40 lines)
 │   │   ├── test_login_lockout.py  (288 lines)
 │   │   ├── test_login_redirect.py  (154 lines)
-│   │   ├── test_maaser_tools.py  (413 lines)
+│   │   ├── test_maaser_tools.py  (423 lines)
 │   │   ├── test_member_history.py  (83 lines)
 │   │   ├── test_models.py  (118 lines)
 │   │   ├── test_page_state.py  (162 lines)
@@ -1522,7 +1524,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/events/migrations/0001_initial.py` | python | 33 | migration: one schema change; never edited after it is merged (D-007). |
 | `apps/events/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/events/models.py` | python | 34 | Tables owned by events (design doc §5.2.17). |
-| `apps/events/services.py` | python | 281 | Public interface of the events app. |
+| `apps/events/repositories.py` | python | 287 | Data access for EVENT (§5.2.17), and the SQL other apps annotate with (D-048). |
+| `apps/events/services.py` | python | 86 | Public interface of the events app. |
 
 **`apps/events/apps.py`**
 
@@ -1542,21 +1545,17 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|
 | `Event` | model |  |
 
-**`apps/events/services.py`**
+**`apps/events/repositories.py`**
 
 | Name | Kind | Fields / notes |
 |---|---|---|
 | `HistoryEvent` | dataclass | `id: int`, `charity_id: int`, `link_id: int | None`, `action: str`, `created: datetime` |
 | `CharityActivity` | dataclass | `views: int`, `link_clicks: int`, `links: dict[int, int]` |
+| `EventRepository` | protocol |  |
+| `DjangoEventRepository` | class |  |
 
 | Function | Takes | Returns |
 |---|---|---|
-| `activity_counts` | charity_ids | dict[int, CharityActivity] |
-| `get_history` | user_id | tuple[HistoryEvent, ...] |
-| `hide_history` | user_id, event_id | bool |
-| `hide_all_history` | user_id | int |
-| `recommendation_signals` | user_id | tuple[int, dict[int, int], set[int]] |
-| `record_event` | charity_id, action, link_id, user_id | — |
 | `event_count` | charity_ref | Expression |
 | `trending_score` | charity_ref | Expression |
 | `last_changed` | charity_ref | Expression |
@@ -1569,6 +1568,17 @@ objects, functions and tables each module defines, with the kind of each name.
 | `TRENDING_MONTH_WEIGHT` | int |
 | `TRENDING_WEEK` | timedelta |
 | `TRENDING_MONTH` | timedelta |
+
+**`apps/events/services.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `activity_counts` | charity_ids, repository | dict[int, CharityActivity] |
+| `get_history` | user_id, repository | tuple[HistoryEvent, ...] |
+| `hide_history` | user_id, event_id, repository | bool |
+| `hide_all_history` | user_id, repository | int |
+| `recommendation_signals` | user_id, repository | tuple[int, dict[int, int], set[int]] |
+| `record_event` | charity_id, action, link_id, user_id, repository | None |
 
 ### 5.5 approvals — the decision queue
 
@@ -1911,7 +1921,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/tools/migrations/0002_alter_transaction_date_and_more.py` | python | 26 | migration: one schema change; never edited after it is merged (D-007). |
 | `apps/tools/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/tools/models.py` | python | 35 | Tables owned by tools (design doc §5.2.18). |
-| `apps/tools/services.py` | python | 227 | Public interface of the tools app (§6.1: income and donation CRUD, maaser calculation). |
+| `apps/tools/repositories.py` | python | 114 | Data access for the maaser ledger (§5.2.18, SRS FR 20-22). |
+| `apps/tools/services.py` | python | 244 | Public interface of the tools app (§6.1: income and donation CRUD, maaser calculation). |
 | `apps/tools/templates/tools/_nav.html` | template | 5 | template |
 | `apps/tools/templates/tools/edit.html` | template | 65 | page: Edit {{ ledger.noun }} &middot; MaaserMart |
 | `apps/tools/templates/tools/index.html` | template | 20 | page: Maaser tools &middot; MaaserMart |
@@ -1944,6 +1955,19 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|
 | `Transaction` | model |  |
 
+**`apps/tools/repositories.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `TransactionRecord` | dataclass | `id: int`, `user_id: int`, `type: str`, `amount: Decimal`, `date: datetime.date`, `note: str`, `charity_id: int | None` |
+| `TransactionRepository` | protocol |  |
+| `DjangoTransactionRepository` | class |  |
+
+| Name | Kind |
+|---|---|
+| `INCOME` | str |
+| `DONATION` | str |
+
 **`apps/tools/services.py`**
 
 | Name | Kind | Fields / notes |
@@ -1954,18 +1978,18 @@ objects, functions and tables each module defines, with the kind of each name.
 
 | Function | Takes | Returns |
 |---|---|---|
-| `add_transaction` | user_id, type, amount, date, note, charity_id | int |
-| `list_transactions` | user_id, type | list[Entry] |
-| `get_transaction` | user_id, transaction_id | Entry | None |
-| `update_transaction` | user_id, transaction_id, amount, date, note, charity_id | bool |
-| `delete_transaction` | user_id, transaction_id | bool |
-| `maaser_summary` | user_id | MaaserSummary |
-| `maaser_owed` | user_id | Decimal |
+| `add_transaction` | user_id, type, amount, date, note, charity_id, repository | int |
+| `list_transactions` | user_id, type, repository | list[Entry] |
+| `get_transaction` | user_id, transaction_id, repository | Entry | None |
+| `update_transaction` | user_id, transaction_id, amount, date, note, charity_id, repository | bool |
+| `delete_transaction` | user_id, transaction_id, repository | bool |
+| `maaser_summary` | user_id, repository | MaaserSummary |
+| `maaser_owed` | user_id, repository | Decimal |
 
 | Name | Kind |
 |---|---|
-| `INCOME` | expression |
-| `DONATION` | expression |
+| `INCOME` | str |
+| `DONATION` | str |
 | `MAX_AMOUNT` | decimal |
 | `MAX_NOTE_LENGTH` | int |
 | `MAASER_RATE` | decimal |
@@ -2529,14 +2553,14 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_database_settings.py` | python | 39 | The connection settings a database that gets stopped needs (D-070). |
 | `tests/unit/test_database_wake.py` | python | 144 | The wake gate where it meets a request (D-070). |
 | `tests/unit/test_decisions_log.py` | python | 45 | The decisions log has one entry per ID (#90, #91). |
-| `tests/unit/test_event_services.py` | python | 30 | The events app's public interface (§6.1). |
+| `tests/unit/test_event_services.py` | python | 44 | The events app's public interface (§6.1). |
 | `tests/unit/test_filter_repository.py` | python | 333 | The §6.2.4 filter groups, applied to real rows by DjangoCharityRepository. |
 | `tests/unit/test_filter_service.py` | python | 421 | Tests for the filter rules of §6.2.4 (D-045), using a stand-in repository. |
 | `tests/unit/test_find_role.py` | python | 127 | accounts.services.find_role and User.is_admin (§6.2.1.5, D-YOSEF-admin-superuser). |
 | `tests/unit/test_listing_order_audit.py` | python | 40 | The default listing order is logged at the times the audit asks for (SRS 3.4.2). |
 | `tests/unit/test_login_lockout.py` | python | 288 | attempt_login and the 5-tries, 1-hour lockout (§6.2.1.8, D-YOSEF-accounts-login). |
 | `tests/unit/test_login_redirect.py` | python | 154 | Where a user goes after login (§6.2.1.6, D-YOSEF-accounts-login). |
-| `tests/unit/test_maaser_tools.py` | python | 413 | Maaser tools: income, donations and the calculator (§6.3.1, §6.4, SRS FR 20–22, D-074). |
+| `tests/unit/test_maaser_tools.py` | python | 423 | Maaser tools: income, donations and the calculator (§6.3.1, §6.4, SRS FR 20–22, D-074). |
 | `tests/unit/test_member_history.py` | python | 83 | A member's history and recommendation inputs stay private and scoped. |
 | `tests/unit/test_models.py` | python | 118 | Database constraints that the schema relies on (design doc §5.2, D-014, D-019). |
 | `tests/unit/test_page_state.py` | python | 162 | The listing's whole URL state (audit S1, S7; D-068). |
@@ -2576,7 +2600,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2663 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2681 |  |
 | `docs/DECISIONS.md` | markdown | 1446 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |

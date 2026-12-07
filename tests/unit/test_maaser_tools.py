@@ -197,6 +197,16 @@ class TestUpdateTransaction:
 
 
 class TestMaaserCalculator:
+    def test_the_calculator_reads_its_totals_through_the_repository(self):
+        """The seam the repository refactor adds: a fake store needs no database."""
+
+        class FakeTotals:
+            def totals(self, user_id):
+                assert user_id == 7
+                return {INCOME: Decimal("100.00")}
+
+        assert maaser_summary(7, FakeTotals()).due == Decimal("10.00")
+
     def test_nothing_recorded_owes_nothing(self):
         summary = maaser_summary(UserFactory().id)
         assert summary.owed == summary.income == summary.donations == Decimal("0")
