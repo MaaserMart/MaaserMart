@@ -106,3 +106,22 @@ cannot render if REVIEW is unavailable.
 **N7. `min_rating` on an unreviewed charity behaves exactly like the card reads it.** A charity with no reviews has no average (D-044 shows "No reviews yet", and `ReviewSummary.average` is `None`), so `min_rating` simply never matches it. The alternative — treating "no reviews" as a rating of 0 — was considered and rejected in D-045.
 
 **N8. The seeded database has no rabbi rows to tick.** The Haskamos group's options are empty until `accounts.services.search_rabbis` exists, so it is wired but returns nothing (D-045). To see the group work in a browser, a developer must add `HASKAMA` rows by hand, which is why the unit tests create them directly.
+
+## 2026-12-07 — Listing plan at 10,000 charities (audit P3, issue #31)
+
+Measured with `EXPLAIN (ANALYZE, BUFFERS)` on the local PostgreSQL 16 database, on a rolled-back
+transaction holding 10,000 published charities and 50,000 `view` events, for page 1 (20 cards) of
+each order the audit named. These are local timings, not the deployed RDS instance, and the second
+number is the buffer traffic:
+
+| Order | Execution time | Buffers |
+| --- | --- | --- |
+| Most popular | 163 ms | 61,758 hit, 77 read |
+| Trending | 172 ms | 92,932 hit, 54 read |
+
+Both plans are a `Limit` over a sort of the whole published set: the window count, the three
+correlated subqueries (event count, last change, trending) and the review aggregate are computed
+for every charity before the top 20 are taken. At this size the cost is the sort, not I/O. The
+SRS's 3-second page target is still met by a wide margin on this machine, so the query shape is
+left alone; the numbers are recorded here so a future change can be compared against them. A real
+load test against RDS is still missing (P5).
