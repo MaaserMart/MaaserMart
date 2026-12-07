@@ -166,13 +166,15 @@ def get_transaction(user_id: int, transaction_id: int) -> Entry | None:
 
 
 def update_transaction(
-    user_id: int, transaction_id: int, amount, date=None, note: str = ""
+    user_id: int, transaction_id: int, amount, date=None, note: str = "", charity_id=None
 ) -> bool:
     """Change one of the member's own entries (SRS FR 20/21).
 
     The values pass the same checks as a new entry: a ledger is edited, not
-    exempted from its rules. False when the id is not this member's row, which
-    the page answers with a 404 exactly like a missing id.
+    exempted from its rules. A donation's charity can be set, changed or cleared
+    here, which SRS FR 20 names explicitly; an income line still accepts none.
+    False when the id is not this member's row, which the page answers with a
+    404 exactly like a missing id.
     """
     row = Transaction.objects.filter(user_id=user_id, pk=transaction_id).first()
     if row is None:
@@ -183,7 +185,8 @@ def update_transaction(
     row.amount = _clean_amount(amount)
     row.date = _clean_date(date)
     row.note = note or None
-    row.save(update_fields=["amount", "date", "note"])
+    row.charity_id = _clean_charity(row.type, charity_id)
+    row.save(update_fields=["amount", "date", "note", "charity"])
     return True
 
 

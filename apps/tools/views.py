@@ -156,6 +156,11 @@ def edit(request: HttpRequest, type: str, transaction_id: int) -> HttpResponse:
                 request.POST.get("amount", ""),
                 request.POST.get("date", ""),
                 request.POST.get("note", ""),
+                # The form always sends the field, empty meaning "no charity".
+                # A caller that omits it keeps the row's current charity.
+                charity_id=(
+                    request.POST.get("charity") if "charity" in request.POST else entry.charity_id
+                ),
             ):
                 raise Http404
         except TransactionError as exc:
@@ -166,20 +171,40 @@ def edit(request: HttpRequest, type: str, transaction_id: int) -> HttpResponse:
     form = (
         request.POST
         if error
-        else {"amount": entry.amount, "date": entry.date.isoformat(), "note": entry.note}
+        else {
+            "amount": entry.amount,
+            "date": entry.date.isoformat(),
+            "note": entry.note,
+            "charity": entry.charity_id,
+        }
     )
+    show_charity = type == DONATION
+    query = request.GET.get("q", "").strip() if show_charity else ""
+    picked = request.POST.get("charity") if request.method == "POST" else request.GET.get("charity")
+    if picked is None:
+        picked = entry.charity_id
+    context = {
+        "ledger": ledger,
+        "type": type,
+        "entry": entry,
+        "form": form,
+        "error": error,
+        "today": timezone.localdate().isoformat(),
+        "max_note_length": MAX_NOTE_LENGTH,
+        "show_charity": show_charity,
+    }
+    if show_charity:
+        context.update(
+            {
+                "query": query,
+                "matches": charities.find_charities_by_name(query) if query else (),
+                "chosen": charities.get_charity_choice(picked),
+            }
+        )
     return render(
         request,
         "tools/edit.html",
-        {
-            "ledger": ledger,
-            "type": type,
-            "entry": entry,
-            "form": form,
-            "error": error,
-            "today": timezone.localdate().isoformat(),
-            "max_note_length": MAX_NOTE_LENGTH,
-        },
+        context,
         status=400 if error else 200,
     )
 

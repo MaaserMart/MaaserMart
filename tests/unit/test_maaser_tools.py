@@ -301,7 +301,7 @@ class TestPages:
         assert "Choose a charity from the list" in response.content.decode()
         assert not Transaction.objects.exists()
 
-    def test_editing_a_donation_leaves_its_charity_alone(self, client, member):
+    def test_editing_a_donation_without_the_field_leaves_its_charity_alone(self, client, member):
         charity = CharityFactory()
         row = TransactionFactory(user=member, type=DONATION, charity=charity)
 
@@ -309,6 +309,34 @@ class TestPages:
 
         row.refresh_from_db()
         assert row.charity_id == charity.id
+
+    def test_editing_a_donation_can_set_change_or_clear_its_charity(self, client, member):
+        """SRS FR 20: the charity is one of the things an edit changes."""
+        first, second = CharityFactory(), CharityFactory(name="Bikur Cholim")
+        row = TransactionFactory(user=member, type=DONATION, charity=first)
+        url = reverse("tools:edit", args=[DONATION, row.id])
+
+        client.post(url, {"amount": "20", "charity": second.id})
+        row.refresh_from_db()
+        assert row.charity_id == second.id
+
+        client.post(url, {"amount": "20", "charity": ""})
+        row.refresh_from_db()
+        assert row.charity_id is None
+
+    def test_an_income_edit_cannot_attach_a_charity(self, client, member):
+        charity = CharityFactory()
+        row = TransactionFactory(user=member, type=INCOME)
+
+        response = client.post(
+            reverse("tools:edit", args=[INCOME, row.id]),
+            {"amount": "5", "charity": charity.id},
+        )
+
+        assert response.status_code == 400
+        assert "cannot name a charity" in response.content.decode()
+        row.refresh_from_db()
+        assert row.charity_id is None
 
     def test_a_bad_amount_keeps_what_was_typed(self, client, member):
         response = client.post(INCOME_URL, {"amount": "lots", "note": "Bonus"})
