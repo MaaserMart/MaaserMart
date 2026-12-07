@@ -34,7 +34,9 @@ from .lookups import (
     CHARITY_LOOKUP_LIMIT,
     CHAT_RESULT_LIMIT,
     MAX_SEARCH_RESULTS,
+    RETRIEVAL_RESULT_LIMIT,
     CharityChoice,
+    CharityExcerpt,
     HistoryLink,
     RecommendationCharity,
     charity_names,
@@ -46,6 +48,7 @@ from .lookups import (
     history_links,
     recommendation_charities,
     search_charities,
+    search_charities_by_text,
 )
 from .page import get_charity_page, get_link_url, get_user_review, save_review
 from .sidebar import filter_form, list_domains, list_locations, list_rabbis
@@ -71,8 +74,10 @@ __all__ = [
     "LINK_KINDS",
     "MAX_SEARCH_RESULTS",
     "NULLABLE_FIELDS",
+    "RETRIEVAL_RESULT_LIMIT",
     "SIMILAR_LIMIT",
     "CharityChoice",
+    "CharityExcerpt",
     "HaskamaOutcome",
     "HistoryLink",
     "Page",
@@ -108,6 +113,7 @@ __all__ = [
     "save_haskama",
     "save_review",
     "search_charities",
+    "search_charities_by_text",
     "update_charity",
     "validate_image",
 ]

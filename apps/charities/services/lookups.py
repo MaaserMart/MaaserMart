@@ -8,6 +8,9 @@ charities' tables.
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from django.contrib.postgres.search import SearchHeadline, SearchQuery, SearchRank, SearchVector
+from django.db.models.functions import Coalesce
+
 from ..contracts import CharityCard, CharityPage
 from ..filters import CharityFilters
 from ..models import Charity, Link
@@ -79,6 +82,74 @@ def get_charity_choice(charity_id) -> CharityChoice | None:
         return None
     row = Charity.objects.filter(pk=charity_id, is_visible=True).only("id", "name").first()
     return None if row is None else CharityChoice(id=row.id, name=row.name)
+
+
+@dataclass(frozen=True)
+class CharityExcerpt:
+    """One charity's relevant text, for a reader who described a need, not a name."""
+
+    id: int
+    name: str
+    excerpt: str
+
+
+# How much of the description a retrieval result carries, so a handful of
+# excerpts cannot fill the model's context (D-092, the loop's MAX_RESULT_CHARS).
+EXCERPT_WORDS = 60
+# Fewer results than the name pick list: each carries an excerpt, and the model
+# reads all of them (D-092).
+RETRIEVAL_RESULT_LIMIT = 5
+
+
+def search_charities_by_text(
+    term: str, limit: int = RETRIEVAL_RESULT_LIMIT
+) -> tuple[CharityExcerpt, ...]:
+    """Published charities whose written text matches `term`, best match first.
+
+    This is the chatbot's retriever for a member who describes a need ("help for
+    new mothers") rather than a name. Postgres ranks the match with the same
+    full-text machinery that powers search, over the name, the tagline and the
+    description, and `SearchHeadline` returns the few words around the match so
+    the model can quote the source instead of summarising the whole page
+    (D-092). Nothing is stored: the index is built per query, which is enough for
+    a catalogue this size and needs no new table.
+    """
+    term = " ".join((term or "").split())
+    if not term:
+        return ()
+    query = SearchQuery(term, config="english")
+    vector = (
+        SearchVector("name", weight="A", config="english")
+        + SearchVector("tagline", weight="B", config="english")
+        + SearchVector("description", weight="C", config="english")
+    )
+    rows = (
+        # `document=query` is the real match test; ts_rank alone returns a tiny
+        # non-zero number for a row that shares no term, which is not a match.
+        Charity.objects.filter(is_visible=True)
+        .annotate(document=vector)
+        .filter(document=query)
+        .annotate(rank=SearchRank(vector, query))
+        .annotate(
+            excerpt=SearchHeadline(
+                Coalesce("description", "tagline"),
+                query,
+                config="english",
+                start_sel="",
+                stop_sel="",
+                max_words=EXCERPT_WORDS,
+            )
+        )
+        .order_by("-rank", "name", "id")[: max(1, min(limit, RETRIEVAL_RESULT_LIMIT))]
+    )
+    return tuple(
+        CharityExcerpt(
+            id=row.id,
+            name=row.name,
+            excerpt=" ".join((row.excerpt or row.tagline or "").split()),
+        )
+        for row in rows
+    )
 
 
 def get_charity_choices(charity_ids) -> dict[int, CharityChoice]:

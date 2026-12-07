@@ -76,6 +76,29 @@ def get_charity(charity_id: int):
     }
 
 
+def research_charities(topic: str = ""):
+    """Retrieve the catalogue's written text for a described need (D-092).
+
+    The member's need is a topic, not a name: "help for new mothers", "food for
+    a family in Jerusalem". Postgres ranks name, tagline and description, and
+    each hit carries the words around the match plus the page it came from, so
+    the model can quote and cite rather than paraphrase a page it never read.
+    """
+    topic = (topic or "").strip()
+    if not topic:
+        raise ToolError("Say what to look for, in a few words.")
+    found = charities.search_charities_by_text(topic, limit=charities.CHAT_RESULT_LIMIT)
+    return [
+        {
+            "id": hit.id,
+            "name": hit.name,
+            "page": _page_url(hit.id),
+            "excerpt": _cut(hit.excerpt, REVIEW_CHARS * 4),
+        }
+        for hit in found
+    ]
+
+
 def list_domains():
     return list(charities.domain_names())
 
@@ -127,6 +150,25 @@ _GET = Tool(
     },
 )
 
+_RESEARCH = Tool(
+    "research_charities",
+    "Search the written descriptions of every published charity. Use it when the "
+    "member describes a need or a kind of help rather than a name; each result "
+    "carries an excerpt and the page it came from. A name is better searched with "
+    "search_charities. Nothing found means the catalogue does not mention it.",
+    {
+        "type": "object",
+        "properties": {
+            "topic": {
+                "type": "string",
+                "description": "The need or kind of help, in the member's own words.",
+            }
+        },
+        "required": ["topic"],
+        "additionalProperties": False,
+    },
+)
+
 _DOMAINS = Tool("list_domains", "The causes charities on MaaserMart are grouped under.")
 
 _MAASER = Tool(
@@ -140,6 +182,7 @@ def functions_for(user_id: int) -> list[ToolFunction]:
     """The tools offered when this member asks."""
     return [
         ToolFunction(_SEARCH, search_charities),
+        ToolFunction(_RESEARCH, research_charities),
         ToolFunction(_GET, get_charity),
         ToolFunction(_DOMAINS, list_domains),
         ToolFunction(_MAASER, _maaser_for(user_id)),
