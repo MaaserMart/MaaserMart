@@ -22,6 +22,7 @@ from apps.chatbot.providers import (
     ToolCall,
     Usage,
     get_provider,
+    openai_compat,
     provider_class,
 )
 
@@ -36,7 +37,9 @@ class _Response(io.BytesIO):
 
 def _respond(body):
     raw = body if isinstance(body, bytes) else json.dumps(body).encode()
-    return mock.patch("urllib.request.urlopen", return_value=_Response(raw))
+    return mock.patch(
+        "apps.chatbot.providers.openai_compat._open.open", return_value=_Response(raw)
+    )
 
 
 def _http_error(code):
@@ -78,6 +81,13 @@ def test_no_tools_key_when_no_tools_offered():
     with _respond({"choices": [{"message": {"content": "ok"}}]}) as urlopen:
         OpenAIProvider(api_key="k").complete([Message("user", "x")])
     assert "tools" not in json.loads(urlopen.call_args.args[0].data)
+
+
+def test_a_redirect_is_refused_rather_than_followed():
+    """S6: following a redirect would hand the bearer key to its target."""
+    handler = openai_compat._NoRedirect()
+
+    assert handler.redirect_request(None, None, 302, "Found", {}, "https://evil.example") is None
 
 
 def test_deepseek_uses_its_own_address_and_model():
@@ -135,7 +145,7 @@ def test_tool_calls_are_parsed_and_bad_arguments_become_none():
     ("code", "retryable"), [(400, False), (401, False), (429, True), (500, True), (503, True)]
 )
 def test_http_errors_say_whether_to_retry(code, retryable):
-    with mock.patch("urllib.request.urlopen", side_effect=_http_error(code)):
+    with mock.patch.object(openai_compat._open, "open", side_effect=_http_error(code)):
         with pytest.raises(ProviderError) as caught:
             OpenAIProvider(api_key="k").complete([Message("user", "x")])
     assert caught.value.status == code
@@ -144,7 +154,7 @@ def test_http_errors_say_whether_to_retry(code, retryable):
 
 @pytest.mark.parametrize("error", [urllib.error.URLError("down"), TimeoutError()])
 def test_network_failures_are_retryable(error):
-    with mock.patch("urllib.request.urlopen", side_effect=error):
+    with mock.patch.object(openai_compat._open, "open", side_effect=error):
         with pytest.raises(ProviderError) as caught:
             OpenAIProvider(api_key="k").complete([Message("user", "x")])
     assert caught.value.retryable is True
@@ -159,7 +169,7 @@ def test_unusable_responses_raise(body):
 
 
 def test_missing_key_never_calls_out():
-    with mock.patch("urllib.request.urlopen") as urlopen:
+    with mock.patch.object(openai_compat._open, "open") as urlopen:
         with pytest.raises(ProviderError):
             OpenAIProvider().complete([Message("user", "x")])
     urlopen.assert_not_called()

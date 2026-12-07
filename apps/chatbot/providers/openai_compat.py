@@ -16,6 +16,22 @@ from typing import Any
 from .base import ChatProvider, Message, ProviderError, Reply, Tool, ToolCall, Usage
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse a redirect instead of following it.
+
+    urllib follows a 30x by default, which for a request carrying the vendor's
+    bearer key would send that key wherever the response points (S6). A provider
+    API has no legitimate reason to redirect a chat completion, so a redirect is
+    an error here.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_open = urllib.request.build_opener(_NoRedirect)
+
+
 def _wire_message(message: Message) -> dict[str, Any]:
     wire: dict[str, Any] = {"role": message.role, "content": message.content}
     if message.tool_calls:
@@ -109,7 +125,7 @@ class OpenAICompatibleProvider(ChatProvider):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:  # noqa: S310
+            with _open.open(request, timeout=self.timeout) as response:  # noqa: S310
                 body = json.loads(response.read())
         except urllib.error.HTTPError as exc:
             # 429 and the vendor's own failures pass; a bad key or request will not.
