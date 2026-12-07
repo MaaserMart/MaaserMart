@@ -899,7 +899,7 @@ Rules for this file:
 
 - Date: 2026-11-17
 - Decided by: Platform Lead, applying `docs/AUDIT-2026-11-17.md` (S9), resolving the open question of 2026-11-11
-- Status: Active (resolves the 2026-11-11 "Which models get audit logging?" open question)
+- Status: Superseded by D-088, which registers the models and so brings django-auditlog back. Kept for the record (M1: this entry still said "removed" while the package was installed and registered).
 - Design doc ref: §4.15.1.2, D-052, D-039
 - Decision: django-auditlog is removed from the dependency list, `INSTALLED_APPS` and `MIDDLEWARE`. The open question stays open in substance — which models get audit logging, deferred to Phase 1 — but a package that creates tables on every migration and wraps every request must earn its place by actually registering one. When Phase 1 registers CHARITY (D-052's note: the events trail says who/when; auditlog would add which fields changed), the package returns with a one-line `register`, which is the reversal cost.
 - Why: No registered model means not one row will ever be written; the cost (migration surface, per-request middleware) was being paid for a plan.
