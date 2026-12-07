@@ -25,9 +25,17 @@ RUN uv sync --frozen --no-dev
 # their secrets, so this step gets throwaway values; none reach the runtime.
 RUN DJANGO_SECRET_KEY=collectstatic-only-not-a-real-secret-0000 \
     DJANGO_ALLOWED_HOSTS=build \
-    DATABASE_URL=postgres://build@localhost/build \
+    DATABASE_URL="postgres://build@localhost/build?sslmode=require" \
     EMAIL_HOST=build EMAIL_HOST_USER=build EMAIL_HOST_PASSWORD=build \
     python manage.py collectstatic --noinput
+
+# Caddy listens on $PORT (8080 by default) and Gunicorn on 127.0.0.1:8000, so
+# neither needs a privileged port. Nothing in the image is written after the
+# build except the log directory, which the service account owns (S5).
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser \
+    && mkdir -p /app/logs \
+    && chown -R appuser:appuser /app
+USER appuser
 
 RUN chmod +x deploy/start.sh deploy/predeploy.sh
 CMD ["deploy/start.sh"]

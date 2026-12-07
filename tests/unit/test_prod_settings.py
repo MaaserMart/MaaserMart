@@ -21,6 +21,8 @@ GOOD_ENV = {
     "EMAIL_HOST": "email-smtp.us-east-1.amazonaws.com",
     "EMAIL_HOST_USER": "smtp-user",
     "EMAIL_HOST_PASSWORD": "smtp-pass",
+    # S1: production refuses a database URL that would connect in clear text.
+    "DATABASE_URL": "postgres://user:pass@db.example.com:5432/app?sslmode=require",
 }
 
 
@@ -76,6 +78,22 @@ def test_prod_settings_refuse_no_allowed_hosts():
 
     assert result.returncode != 0
     assert "DJANGO_ALLOWED_HOSTS must be set" in result.stderr
+
+
+def test_prod_settings_refuse_a_database_url_without_ssl():
+    """S1: psycopg does not ask for TLS unless the URL says so."""
+    result = _import_prod(DATABASE_URL="postgres://user:pass@db.example.com:5432/app")
+
+    assert result.returncode != 0
+    assert "sslmode" in result.stderr
+
+
+def test_prod_settings_accept_a_verifying_ssl_mode():
+    result = _import_prod(
+        DATABASE_URL="postgres://user:pass@db.example.com:5432/app?sslmode=verify-full"
+    )
+
+    assert result.returncode == 0, result.stderr
 
 
 def test_prod_serves_a_csp_and_preload_hsts(tmp_path):
@@ -137,8 +155,26 @@ def test_prod_calls_no_aws_api_without_an_instance_identifier():
     assert result.stdout.strip() == "False"
 
 
+def test_email_tasks_retry_a_transport_failure():
+    """C1: one SES throttle must not lose a code, a reset link or a decision."""
+    from apps.accounts import tasks as accounts_tasks
+    from apps.approvals import tasks as approvals_tasks
+
+    for task in (
+        accounts_tasks.send_signup_code,
+        accounts_tasks.send_password_reset,
+        accounts_tasks.send_notice,
+        approvals_tasks.send_to_address,
+    ):
+        assert OSError in task.autoretry_for, task.name
+        assert task.max_retries >= 1, task.name
+
+
 def test_the_celery_app_is_configured_and_discovers_the_signup_task():
     """`config/__init__.py` imports this app, so a bad name breaks every command."""
+    # Each app's tasks register on import; a test that runs alone must import them.
+    from apps.chatbot import tasks as _chatbot_tasks  # noqa: F401
+    from apps.support import tasks as _support_tasks  # noqa: F401
     from config.celery import app
 
     assert app.main == "maasermart"

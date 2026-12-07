@@ -7,14 +7,18 @@ from common.verification import send_verification_code
 
 from .models import User
 
+# An SES throttle or a dropped connection is an OSError. Left unretried it
+# loses a signup code or a reset link with nothing to show for it (C1).
+_EMAIL_RETRY = {"autoretry_for": (OSError,), "retry_backoff": True, "max_retries": 3}
 
-@shared_task
+
+@shared_task(**_EMAIL_RETRY)
 def send_signup_code(email, code):
     """The shared verification-code email, worded for signup (D-079)."""
     send_verification_code(email, code, "signup")
 
 
-@shared_task
+@shared_task(**_EMAIL_RETRY)
 def send_password_reset(email, url):
     """The one-use link that lets an account choose a new password (SRS FR 14-16)."""
     send_mail(
@@ -29,7 +33,7 @@ def send_password_reset(email, url):
     )
 
 
-@shared_task
+@shared_task(**_EMAIL_RETRY)
 def send_notice(user_id, subject, message):
     """Email one user, e.g. an admin's decision. Nothing is sent if the account is gone."""
     email = User.objects.filter(pk=user_id).values_list("email", flat=True).first()
