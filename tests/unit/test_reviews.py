@@ -55,6 +55,16 @@ def test_submit_and_edit_review_updates_summary(client):
     assert get_user_review(member, charity.id).id == review.id
 
 
+def test_a_review_body_is_bounded(client):
+    """A review is a few sentences, not an unbounded row (issue #19, D-093)."""
+    charity = CharityFactory()
+    client.force_login(member_user())
+    url = reverse("charities:review", args=[charity.id])
+    assert client.post(url, {"rating": 4, "body": "x" * 2001}).status_code == 400
+    assert client.post(url, {"rating": 4, "body": "x" * 2000}).status_code == 302
+    assert Review.objects.get().body == "x" * 2000
+
+
 @pytest.mark.parametrize("rating", ["", "0", "6", "3.5", "not a rating"])
 def test_invalid_ratings_do_not_write(client, rating):
     charity = CharityFactory()

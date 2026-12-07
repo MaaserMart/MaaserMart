@@ -17,7 +17,7 @@
       {# §6.2.13.1: the dashboard links both queues and Django admin. #}
       <tr>
         <th scope="row"><a href="{% url 'support_admin:tickets' %}">Ticket queue</a></th>
-        <td>Help and report tickets to answer or close.</td>
+        <td>{{ ticket_count }} awaiting an answer</td>
       </tr>
     </table>
   </div>

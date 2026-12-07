@@ -15,6 +15,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from django.urls import NoReverseMatch, reverse
+from django.utils.functional import SimpleLazyObject
+
+from .services import count_unanswered_tickets
 
 
 @dataclass(frozen=True)
@@ -36,6 +39,18 @@ NAV_DESTINATIONS: tuple[tuple[str, str], ...] = (
     ("support:help", "Help"),
 )
 
+
+@dataclass(frozen=True)
+class TicketAlert:
+    """The admin nav's ticket badge: how many tickets await an answer (D-093)."""
+
+    label: str
+    url: str
+    count: int
+
+
+QUEUE_URL_NAME = "support_admin:tickets"
+
 LOGIN_URL_NAME = "accounts:login"
 SIGNUP_URL_NAME = "accounts:signup"
 LOGOUT_URL_NAME = "accounts:logout"
@@ -49,6 +64,21 @@ def _url_of(name: str) -> str | None:
         return reverse(name)
     except NoReverseMatch:
         return None
+
+
+def _ticket_alert(request) -> TicketAlert | None:
+    """The badge for an admin with unanswered tickets; None for everyone else.
+
+    Lazy, so a visitor or non-admin page pays no query (the template only reads
+    it inside the signed-in block).
+    """
+    user = getattr(request, "user", None)
+    if user is None or not user.is_authenticated or not user.is_admin:
+        return None
+    count = count_unanswered_tickets()
+    if not count:
+        return None
+    return TicketAlert(label=f"Tickets ({count})", url=reverse(QUEUE_URL_NAME), count=count)
 
 
 def nav(request) -> dict:
@@ -70,5 +100,6 @@ def nav(request) -> dict:
             "signup_url": _url_of(SIGNUP_URL_NAME),
             "logout_url": _url_of(LOGOUT_URL_NAME),
             "chatbot_url": _url_of(CHATBOT_URL_NAME),
+            "ticket_alert": SimpleLazyObject(lambda: _ticket_alert(request)),
         }
     }

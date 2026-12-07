@@ -57,6 +57,19 @@ body {
   display: inline;
 }
 
+/* The admin's unanswered-ticket count (D-093). */
+.nav__list a.nav__alert {
+  background: var(--brand-blue);
+  border-radius: 999px;
+  color: #fff;
+  padding: 0.15rem 0.6rem;
+}
+
+.nav__list a.nav__alert:hover {
+  color: #fff;
+  text-decoration: none;
+}
+
 /* Charity listing. §6.2.4 puts the filters in checkboxes on the side of the
    listing page, so the page is a sidebar beside the results. Below 48rem the
    sidebar moves above the results instead of squeezing the cards. */

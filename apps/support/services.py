@@ -115,6 +115,11 @@ def count_open_tickets() -> int:
     return Ticket.objects.exclude(status=Ticket.Status.CLOSED).count()
 
 
+def count_unanswered_tickets() -> int:
+    """Tickets nobody has answered yet: the admin nav's badge (D-093, SRS FR 18)."""
+    return Ticket.objects.filter(status=Ticket.Status.NOT_RESPONDED).count()
+
+
 def get_tickets(
     offset: int = 0, limit: int | None = None, kind: str | None = None
 ) -> list[TicketCard]:

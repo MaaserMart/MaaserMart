@@ -3,6 +3,11 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
+# A review is a few sentences, and a description is a page: both are bounded so a
+# single row cannot grow without limit (issue #19, D-093).
+REVIEW_BODY_MAX_LENGTH = 2000
+DESCRIPTION_MAX_LENGTH = 5000
+
 
 class ReviewForm(forms.Form):
     """A rating is required; a written explanation is optional (D-020)."""
@@ -15,7 +20,10 @@ class ReviewForm(forms.Form):
         empty_value=None,
     )
     body = forms.CharField(
-        label="Your review (optional)", required=False, widget=forms.Textarea(attrs={"rows": 4})
+        label="Your review (optional)",
+        max_length=REVIEW_BODY_MAX_LENGTH,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 4}),
     )
 
 
@@ -34,6 +42,7 @@ class CharityDetailsForm(forms.Form):
     )
     description = forms.CharField(
         label="Description (optional)",
+        max_length=DESCRIPTION_MAX_LENGTH,
         required=False,
         widget=forms.Textarea(attrs={"rows": 5}),
     )

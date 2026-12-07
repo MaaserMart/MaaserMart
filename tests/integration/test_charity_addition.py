@@ -333,6 +333,13 @@ def test_a_bad_link_is_refused(client):
     assert not Charity.objects.exists()
 
 
+def test_a_description_is_bounded(client):
+    """A description is a page, not an unbounded row (issue #19, D-093)."""
+    response = client.post(ADD, form(description="x" * 5001))
+    assert response.status_code == 400
+    assert not Charity.objects.exists()
+
+
 def test_a_look_alike_warns_first_and_can_be_added_anyway(client):
     existing = CharityFactory(name="Tomchei Shabbos")
     warned = client.post(ADD, form(name="TOMCHEI SHABBOS"))

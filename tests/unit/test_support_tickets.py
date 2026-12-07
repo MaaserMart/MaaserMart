@@ -15,6 +15,7 @@ from apps.support.models import LogConsent, Ticket
 from apps.support.services import (
     MAX_BODY_LENGTH,
     TicketError,
+    count_unanswered_tickets,
     submit_help,
     submit_report,
 )
@@ -394,3 +395,41 @@ class TestReportPage:
         html = client.get(HELP).content.decode()
         assert f'href="{HELP}"' in html
         assert f'href="{REPORT}"' not in html
+
+
+class TestAdminBadge:
+    """An admin is told, on every page, that tickets await an answer (D-093, FR 18)."""
+
+    def _admin(self):
+        return UserFactory(is_superuser=True, is_staff=True)
+
+    def test_count_is_only_unanswered_tickets(self):
+        submit_help("First", email="a@b.co")
+        answered = Ticket.objects.get(pk=submit_help("Second", email="a@b.co"))
+        answered.status = Ticket.Status.RESPONDED
+        answered.save()
+        Ticket.objects.create(
+            kind=Ticket.Kind.HELP, body="Closed", email="a@b.co", status=Ticket.Status.CLOSED
+        )
+
+        assert count_unanswered_tickets() == 1
+
+    def test_the_nav_badges_unanswered_tickets_for_an_admin(self, client):
+        submit_help("Hello", email="a@b.co")
+        client.force_login(self._admin())
+        html = client.get(HELP).content.decode()
+        assert "Tickets (1)" in html
+        assert reverse("support_admin:tickets") in html
+
+    def test_a_member_sees_no_badge(self, client):
+        submit_help("Hello", email="a@b.co")
+        client.force_login(UserFactory())
+        html = client.get(HELP).content.decode()
+        assert "Tickets (1)" not in html
+        assert reverse("support_admin:tickets") not in html
+
+    def test_the_admin_dashboard_names_the_count(self, client):
+        submit_help("Hello", email="a@b.co")
+        client.force_login(self._admin())
+        html = client.get(reverse("dashboards:admin")).content.decode()
+        assert "1 awaiting an answer" in html

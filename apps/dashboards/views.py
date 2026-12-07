@@ -99,6 +99,7 @@ def admin_dashboard_view(request):
         **admin.site.each_context(request),
         "title": "Admin dashboard",
         "pending_count": approvals.pending_count(),
+        "ticket_count": support.count_unanswered_tickets(),
     }
     return render(request, "dashboards/admin.html", context)
 

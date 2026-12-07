@@ -33,6 +33,14 @@
         {% for tab in account_tabs %}
           <li><a href="{{ tab.url }}">{{ tab.label }}</a></li>
         {% endfor %}
+        {# An admin sees how many tickets await an answer (D-093, FR 18). #}
+        {% if nav.ticket_alert %}
+          <li>
+            <a href="{{ nav.ticket_alert.url }}" class="nav__alert">
+              {{ nav.ticket_alert.label }}<span class="visually-hidden"> awaiting an answer</span>
+            </a>
+          </li>
+        {% endif %}
         {% if nav.logout_url %}
           <li>
             <form method="post" action="{{ nav.logout_url }}">
