@@ -72,6 +72,12 @@ TEMPLATES = [
 ]
 
 DATABASES = {"default": env.db("DATABASE_URL")}
+# Hosts that mean "this machine" rather than a server that can be stopped. Two
+# things depend on this list: the wake gate below, which cannot wake a local
+# database and should not try, and the test settings, which refuse anything else
+# (D-096).
+LOCAL_DATABASE_HOSTS = frozenset({"", "127.0.0.1", "localhost", "::1", "db", "postgres"})
+DATABASE_HOST = DATABASES["default"].get("HOST") or ""
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DATABASE_CONN_MAX_AGE", default=60)
 # A stopped RDS instance does not refuse connections, it ignores them, so an
 # untimed connect holds a worker until the OS gives up. Five seconds turns that
@@ -167,9 +173,14 @@ DATABASE_WAKE_AVAILABLE_TTL = env.int("DATABASE_WAKE_AVAILABLE_TTL", default=60)
 DATABASE_WAKE_WAKING_TTL = env.int("DATABASE_WAKE_WAKING_TTL", default=10)
 # How long the waiting page asks a browser to wait before reloading.
 DATABASE_WAKE_RETRY_AFTER = env.int("DATABASE_WAKE_RETRY_AFTER", default=15)
-if RDS_INSTANCE_ID:
+if RDS_INSTANCE_ID and DATABASE_HOST not in LOCAL_DATABASE_HOSTS:
     # Immediately after SecurityMiddleware, deliberately before SessionMiddleware:
     # the session store reads the database, so it has to run after this gate.
+    #
+    # The host matters as much as the ID: `.env` names the instance for ./live.sh, and
+    # ./dev.sh serves the local Postgres with that same `.env`. With only the ID
+    # checked, the gate asked AWS about a stopped instance and answered every page
+    # with "the database is waking up" while the database it was serving was up.
     MIDDLEWARE.insert(1, "apps.support.middleware.DatabaseWakeMiddleware")
 
 # Hosts a charity image may be loaded from, besides the repo's own static files

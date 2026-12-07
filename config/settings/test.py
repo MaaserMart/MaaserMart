@@ -31,10 +31,10 @@ DEEPSEEK_API_KEY = ""
 # against the RDS endpoint in `.env`. Refusing here turns that into one sentence
 # instead of an unexplained slow suite; ALLOW_REMOTE_TEST_DB=1 is the escape
 # hatch for anyone who really means it.
-LOCAL_TEST_HOSTS = {"", "127.0.0.1", "localhost", "::1", "db", "postgres"}
+LOCAL_TEST_HOSTS = LOCAL_DATABASE_HOSTS  # noqa: F405  (from `.base`)
 # The host the app will actually dial, which `base` took from the environment or,
 # when there is one, from `.env` — not from os.environ, which `.env` does not fill.
-_db_host = DATABASES["default"].get("HOST") or ""  # noqa: F405
+_db_host = DATABASE_HOST  # noqa: F405
 if _db_host not in LOCAL_TEST_HOSTS and os.environ.get("ALLOW_REMOTE_TEST_DB") != "1":
     raise RuntimeError(
         f"The test suite will not run against a remote database (DATABASE_URL host: {_db_host}).\n"

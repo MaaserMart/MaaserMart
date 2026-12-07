@@ -67,11 +67,15 @@ find_pg_bin() {
   do
     if [ -x "$candidate/pg_ctl" ] && [ -x "$candidate/psql" ]; then echo "$candidate"; return 0; fi
   done
-  # Fall back to the newest matching nix store path (this machine's setup).
-  if compgen -G '/nix/store/*postgresql-and-plugins-*/bin/pg_ctl' >/dev/null; then
-    candidate="$(ls -d /nix/store/*postgresql-and-plugins-*/bin 2>/dev/null | sort | tail -1)"
-    [ -x "$candidate/pg_ctl" ] && { echo "$candidate"; return 0; }
-  fi
+  # Fall back to a nix store path (this machine's setup). There are two layouts:
+  # a combined `*-postgresql-and-plugins-*/bin`, and the server package on its own,
+  # `*-postgresql-16.15/bin`, which is the one NixOS puts in the store here. A
+  # pattern that matched only the first left $PG_BIN empty and reported a running
+  # cluster as unreachable.
+  local store
+  while IFS= read -r store; do
+    if [ -x "$store/pg_ctl" ] && [ -x "$store/psql" ]; then echo "$store"; return 0; fi
+  done < <(ls -d /nix/store/*postgresql-and-plugins-*/bin /nix/store/*-postgresql-[0-9]*/bin 2>/dev/null | sort -Vr)
   return 1
 }
 
