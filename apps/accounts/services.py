@@ -232,6 +232,23 @@ def add_charity_owner(user_id, charity_id):
         grant_role(user_id, CHARITY_OWNER)
 
 
+def sync_charity_owner_role(user_id):
+    """Make the charity-owner role follow the ownership rows.
+
+    A CHARITY_OWNER row added or removed in Django admin bypassed the approval
+    queue, so the role and the rows disagreed: a new row gave no dashboard (a
+    404) and a removed one left the dashboard open (C5). Any ownership grants
+    the role; the last removal revokes it.
+    """
+    with transaction.atomic():
+        owns_something = CharityOwner.objects.filter(user_id=user_id).exists()
+        role = RoleAssignment.Role.CHARITY_OWNER
+        if owns_something:
+            RoleAssignment.objects.get_or_create(user_id=user_id, role=role)
+        else:
+            RoleAssignment.objects.filter(user_id=user_id, role=role).delete()
+
+
 def dashboard_for(user):
     """Where login lands: a rabbi's, owner's or admin's dashboard first (D-YOSEF-stacked-roles).
 
