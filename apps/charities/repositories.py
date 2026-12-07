@@ -273,12 +273,13 @@ class DjangoCharityRepository:
 
         A link row written outside the form path could hold any scheme, so the
         redirect view asks for a safe target rather than trusting `URLField`.
+        A link on a hidden charity is not public either: hiding a charity must
+        stop its outbound links from being followed (C3).
         """
-        url = (
-            Link.objects.filter(charity_id=charity_id, pk=link_id)
-            .values_list("url", flat=True)
-            .first()
-        )
+        links = Link.objects.filter(charity_id=charity_id, pk=link_id)
+        if self.published_only:
+            links = links.filter(charity__is_visible=True)
+        url = links.values_list("url", flat=True).first()
         if url is None or urlsplit(url).scheme.lower() not in ("http", "https"):
             return None
         return url

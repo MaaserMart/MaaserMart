@@ -16,6 +16,10 @@ class ListingPageTest(TestCase):
     def setUp(self) -> None:
         self.url = reverse("charities:listing")
 
+    def test_the_listing_is_get_only(self) -> None:
+        """C6: a read page accepted any method, including DELETE."""
+        self.assertEqual(self.client.post(self.url).status_code, 405)
+
     def test_lists_charity_details(self) -> None:
         domain = Domain.objects.create(name="Free loans")
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")

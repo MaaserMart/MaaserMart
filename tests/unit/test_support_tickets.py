@@ -35,6 +35,13 @@ def _fresh_cache():
     cache.clear()
 
 
+def test_the_help_page_serves_only_get_and_post(client):
+    """C6: the form posts back to itself; no other method reaches the submit branch."""
+    assert client.get(HELP).status_code == 200
+    assert client.put(HELP).status_code == 405
+    assert client.delete(HELP).status_code == 405
+
+
 def _code_from_mail() -> str:
     return re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
 

@@ -419,6 +419,24 @@ def test_the_queue_does_not_call_a_visitor_a_deleted_account(client):
 # --- Review fixes: a hidden charity stays private (D-YOSEF-published-only) ------------
 
 
+def test_a_link_on_a_hidden_charity_cannot_be_followed(client):
+    """C3: hiding a charity stops its outbound links, not just its page."""
+    hidden = CharityFactory(is_visible=False)
+    link = LinkFactory(charity=hidden)
+
+    assert client.get(f"/charity/{hidden.pk}/link/{link.pk}/").status_code == 404
+
+
+def test_the_link_redirect_is_get_only(client):
+    """C6: a click is a write, and a redirect is not a form target."""
+    charity = CharityFactory()
+    link = LinkFactory(charity=charity)
+    url = f"/charity/{charity.pk}/link/{link.pk}/"
+
+    assert client.post(url).status_code == 405
+    assert client.get(url).status_code == 302
+
+
 def test_the_report_form_does_not_name_a_hidden_charity_by_id(client):
     hidden = CharityFactory(name="Secret Pending Charity", is_visible=False)
     page = client.get(f"/support/report/?charity={hidden.pk}").content.decode()

@@ -14,7 +14,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import validate_email
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.charities import services as charities
 from common.clients import client_network
@@ -76,8 +76,13 @@ def _context(request: HttpRequest, **extra) -> dict:
     }
 
 
+@require_http_methods(["GET", "POST"])
 def help_page(request: HttpRequest) -> HttpResponse:
-    """Ask the site's admins for help (FR 18)."""
+    """Ask the site's admins for help (FR 18).
+
+    The form posts back to this page, so GET and POST are the only methods it
+    serves; PUT, PATCH and DELETE used to reach the submit branch as well (C6).
+    """
     notice = error = None
     if request.method == "POST":
         action = request.POST.get("action", "submit")

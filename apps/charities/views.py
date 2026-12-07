@@ -58,6 +58,7 @@ def _canonical_page_address(request: HttpRequest, page: Page) -> str | None:
     return "?" + page.state.query_string(page=page.number, page_size=page.page_size)
 
 
+@require_GET
 def listing(request: HttpRequest) -> HttpResponse:
     """Render the paginated list of charities, searched, narrowed and ordered as chosen."""
     # The whole address as one value; every form below reads its slice of it (D-068).
@@ -208,11 +209,14 @@ def _haskama_action(request: HttpRequest, charity_id: int) -> str | None:
     return "Edit your haskama" if get_haskama(request.user.id, charity_id) else "Add a haskama"
 
 
+@require_GET
 def link_redirect(request: HttpRequest, charity_id: int, link_id: int) -> HttpResponse:
     """Count a click on a charity's outbound link, then send the visitor there.
 
     §5.2.21 derives "link clicks" from EVENT, and §6.2.7 says the charity page
     writes events; without this, a click on a donate link is invisible (audit M4).
+    GET only: a click is a write (it records an EVENT) and a redirect is not a
+    place a form or a preflight should land (C3, C6).
     """
     url = get_link_url(DjangoCharityRepository(), charity_id, link_id)
     if url is None:
