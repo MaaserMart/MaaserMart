@@ -402,7 +402,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── login.py  (170 lines)
 │   │   ├── models.py  (77 lines)
 │   │   ├── password_reset.py  (92 lines)
-│   │   ├── ratelimit.py  (37 lines)
+│   │   ├── ratelimit.py  (46 lines)
 │   │   ├── routing.py  (69 lines)
 │   │   ├── services.py  (390 lines)
 │   │   ├── signup.py  (287 lines)
@@ -483,7 +483,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │   ├── __init__.py  (84 lines)
 │   │   │   ├── base.py  (108 lines)
 │   │   │   ├── fake.py  (33 lines)
-│   │   │   └── openai_compat.py  (140 lines)
+│   │   │   └── openai_compat.py  (156 lines)
 │   │   ├── templates/
 │   │   │   └── chatbot/
 │   │   │       ├── _exchange.html  (3 lines)
@@ -579,7 +579,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── services.py  (274 lines)
 │   │   ├── tasks.py  (50 lines)
 │   │   ├── urls.py  (12 lines)
-│   │   ├── verification.py  (202 lines)
+│   │   ├── verification.py  (212 lines)
 │   │   └── views.py  (207 lines)
 │   ├── tools/
 │   │   ├── migrations/
@@ -638,7 +638,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2661 lines)
+│   ├── CODEBASE-MAP.md  (2655 lines)
 │   ├── DECISIONS.md  (1423 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -672,7 +672,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── retry.js  (57 lines)
 │   │   └── sort.js  (33 lines)
 │   └── vendor/
-│       ├── alpinejs-3.14.8.min.js  (5 lines)
+│       ├── alpinejs-3.14.8.min.js  (0 lines)
 │       └── htmx-2.0.4.min.js  (1 lines)
 ├── templates/
 │   ├── admin/
@@ -681,7 +681,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── 404.html  (11 lines)
 │   ├── 500.html  (12 lines)
 │   ├── 503.html  (20 lines)
-│   └── base.html  (78 lines)
+│   └── base.html  (77 lines)
 ├── tests/
 │   ├── factories/
 │   │   ├── __init__.py  (43 lines)
@@ -694,7 +694,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── __init__.py  (0 lines)
 │   │   ├── test_account_pages.py  (57 lines)
 │   │   ├── test_admin_role_sync.py  (84 lines)
-│   │   ├── test_base_template.py  (98 lines)
+│   │   ├── test_base_template.py  (99 lines)
 │   │   ├── test_charity_addition.py  (530 lines)
 │   │   ├── test_charity_admin.py  (112 lines)
 │   │   ├── test_charity_edit.py  (348 lines)
@@ -724,7 +724,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_charity_page.py  (200 lines)
 │   │   ├── test_charity_services.py  (225 lines)
 │   │   ├── test_chatbot_panel.py  (375 lines)
-│   │   ├── test_chatbot_providers.py  (342 lines)
+│   │   ├── test_chatbot_providers.py  (352 lines)
 │   │   ├── test_chatbot_retrieval.py  (108 lines)
 │   │   ├── test_codebase_map.py  (61 lines)
 │   │   ├── test_css_helper.py  (55 lines)
@@ -777,11 +777,8 @@ then the areas in the order the rest of this map reads them.
 ├── .gitignore  (40 lines)
 ├── .python-version  (1 lines)
 ├── CLAUDE.md  (62 lines)
-├── CNAME  (1 lines)
 ├── dev.sh  (212 lines)
 ├── Dockerfile  (41 lines)
-├── global-bundle.pem  (binary)
-├── index.html  (95 lines)
 ├── live.sh  (158 lines)
 ├── manage.py  (23 lines)
 ├── pyproject.toml  (59 lines)
@@ -807,7 +804,6 @@ objects, functions and tables each module defines, with the kind of each name.
 | `.gitignore` | file | 40 |  |
 | `.python-version` | file | 1 |  |
 | `CLAUDE.md` | markdown | 62 |  |
-| `CNAME` | file | 1 |  |
 | `Dockerfile` | file | 41 |  |
 | `README.md` | markdown | 123 |  |
 | `dev.sh` | shell script | 212 |  |
@@ -819,8 +815,6 @@ objects, functions and tables each module defines, with the kind of each name.
 | `dilbert/pr-20-defects.md` | markdown | 1023 |  |
 | `dilbert/pr-21-url-state.md` | markdown | 797 |  |
 | `dilbert/sort.md` | markdown | 2140 |  |
-| `global-bundle.pem` | certificate | 0 |  |
-| `index.html` | template | 95 | template |
 | `live.sh` | shell script | 158 |  |
 | `manage.py` | python | 23 | Django's command-line utility for administrative tasks. |
 | `pyproject.toml` | config | 59 |  |
@@ -851,7 +845,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/accounts/models.py` | python | 77 | Tables owned by accounts (design doc §5.2.1-5.2.4). |
 | `apps/accounts/password_reset.py` | python | 92 | Password reset by email (SRS FR 14-16, §6.1 accounts' public interface). |
-| `apps/accounts/ratelimit.py` | python | 37 | Per-client rate limiting with a token bucket (D-YOSEF-accounts-login). |
+| `apps/accounts/ratelimit.py` | python | 46 | Per-client rate limiting with a token bucket (D-YOSEF-accounts-login). |
 | `apps/accounts/routing.py` | python | 69 | Where each role's dashboard lives, and which one a stack of roles lands on (#84). |
 | `apps/accounts/services.py` | python | 390 | Public interface of the accounts app. |
 | `apps/accounts/signup.py` | python | 287 | Member signup with an emailed 6-digit code (§6.2.2, D-YOSEF-member-signup). |
@@ -1709,7 +1703,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/templates/support/sent.html` | template | 16 | page: Sent &middot; MaaserMart |
 | `apps/support/templates/support/ticket_queue.html` | template | 79 | Page through the open tickets rather than one long page (issue #34); Prev and Next are enough for a queue somebody works through. |
 | `apps/support/urls.py` | python | 12 | Support's pages under /support/ (D-026). |
-| `apps/support/verification.py` | python | 202 | A guest proves they own an email address before filing a ticket (§6.3 Tickets, D-072). |
+| `apps/support/verification.py` | python | 212 | A guest proves they own an email address before filing a ticket (§6.3 Tickets, D-072). |
 | `apps/support/views.py` | python | 207 | The help and report pages (§6.2, SRS FR 18 and FR 19, D-072). |
 
 **`apps/support/admin.py`**
@@ -2019,7 +2013,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/chatbot/providers/__init__.py` | python (package marker) | 84 | Pick the chat model from settings (D-075). |
 | `apps/chatbot/providers/base.py` | python | 108 | The provider-neutral shapes every chat model speaks through (D-075). |
 | `apps/chatbot/providers/fake.py` | python | 33 | A provider that needs no network: for tests and for local work without a key (D-075). |
-| `apps/chatbot/providers/openai_compat.py` | python | 140 | Providers that speak the OpenAI Chat Completions API: OpenAI and DeepSeek (D-075). |
+| `apps/chatbot/providers/openai_compat.py` | python | 156 | Providers that speak the OpenAI Chat Completions API: OpenAI and DeepSeek (D-075). |
 | `apps/chatbot/services.py` | python | 95 | Public interface of the chatbot app. |
 | `apps/chatbot/tasks.py` | python | 54 | The Celery task that asks the model (§6.3.2, D-076). |
 | `apps/chatbot/templates/chatbot/_exchange.html` | template | 3 | template |
@@ -2434,7 +2428,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `templates/500.html` | template | 12 | page: Something went wrong &middot; MaaserMart |
 | `templates/503.html` | template | 20 | page: The database is waking up |
 | `templates/admin/index.html` | template | 13 | template |
-| `templates/base.html` | template | 78 | page: MaaserMart |
+| `templates/base.html` | template | 77 | page: MaaserMart |
 
 ### 5.14 static — CSS, JS, vendor, images
 
@@ -2458,7 +2452,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `static/js/chat.js` | javascript | 32 |  |
 | `static/js/retry.js` | javascript | 57 |  |
 | `static/js/sort.js` | javascript | 33 |  |
-| `static/vendor/alpinejs-3.14.8.min.js` | javascript | 5 |  |
+| `static/vendor/alpinejs-3.14.8.min.js` | javascript | 0 |  |
 | `static/vendor/htmx-2.0.4.min.js` | javascript | 1 |  |
 
 ### 5.15 tests — unit, integration, factories, support
@@ -2476,7 +2470,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/integration/__init__.py` | python (package marker) | 0 | package marker. |
 | `tests/integration/test_account_pages.py` | python | 57 | Existing members can sign in safely and reach their dashboard. |
 | `tests/integration/test_admin_role_sync.py` | python | 84 | Django admin edits to CHARITY_OWNER keep the charity-owner role in step (C5). |
-| `tests/integration/test_base_template.py` | python | 98 | The base template and nav bar (design doc §7.2, D-026, D-029, D-037, audit B1, A3). |
+| `tests/integration/test_base_template.py` | python | 99 | The base template and nav bar (design doc §7.2, D-026, D-029, D-037, audit B1, A3). |
 | `tests/integration/test_charity_addition.py` | python | 530 | Adding a charity: anyone asks, an admin approves (§6.2.14, D-YOSEF-charity-addition). |
 | `tests/integration/test_charity_admin.py` | python | 112 | Django admin changes charity visibility only through the services (D-038, D-039). |
 | `tests/integration/test_charity_edit.py` | python | 348 | Editing a charity: an owner asks, an admin approves each change (D-YOSEF-charity-edit). |
@@ -2501,7 +2495,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_charity_page.py` | python | 200 | The charity page (§6.2.7, D-057) and the events it writes (audit M4). |
 | `tests/unit/test_charity_services.py` | python | 225 | Charity visibility through the charities services (D-038, D-039). |
 | `tests/unit/test_chatbot_panel.py` | python | 375 | The chatbot panel: job store, services, task, lookups and views (§6.3.2, §7, D-076). |
-| `tests/unit/test_chatbot_providers.py` | python | 342 | The chatbot's provider layer and tool loop (D-075). |
+| `tests/unit/test_chatbot_providers.py` | python | 352 | The chatbot's provider layer and tool loop (D-075). |
 | `tests/unit/test_chatbot_retrieval.py` | python | 108 | The chatbot's retrieval over written charity text (§6.3.2, D-092). |
 | `tests/unit/test_codebase_map.py` | python | 61 | The map lists every tracked file (#63). |
 | `tests/unit/test_css_helper.py` | python | 55 | `tests/support/css.py` answers the question the contract tests ask it (audit T2). |
@@ -2556,7 +2550,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2659 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2661 |  |
 | `docs/DECISIONS.md` | markdown | 1423 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
