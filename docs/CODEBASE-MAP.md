@@ -425,7 +425,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── services.py  (509 lines)
 │   │   ├── tasks.py  (10 lines)
 │   │   ├── urls.py  (10 lines)
-│   │   └── views.py  (57 lines)
+│   │   └── views.py  (53 lines)
 │   ├── charities/
 │   │   ├── management/
 │   │   │   ├── commands/
@@ -580,7 +580,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── tasks.py  (50 lines)
 │   │   ├── urls.py  (12 lines)
 │   │   ├── verification.py  (212 lines)
-│   │   └── views.py  (207 lines)
+│   │   └── views.py  (196 lines)
 │   ├── tools/
 │   │   ├── migrations/
 │   │   │   ├── 0001_initial.py  (34 lines)
@@ -604,6 +604,7 @@ then the areas in the order the rest of this map reads them.
 ├── common/
 │   ├── __init__.py  (5 lines)
 │   ├── clients.py  (35 lines)
+│   ├── permissions.py  (22 lines)
 │   └── verification.py  (79 lines)
 ├── config/
 │   ├── settings/
@@ -638,8 +639,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2653 lines)
-│   ├── DECISIONS.md  (1423 lines)
+│   ├── CODEBASE-MAP.md  (2663 lines)
+│   ├── DECISIONS.md  (1446 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -717,6 +718,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │   ├── __init__.py  (0 lines)
 │   │   │   └── dashboards_stub.py  (27 lines)
 │   │   ├── __init__.py  (0 lines)
+│   │   ├── test_app_boundaries.py  (64 lines)
 │   │   ├── test_audit_log.py  (68 lines)
 │   │   ├── test_auth_backend.py  (83 lines)
 │   │   ├── test_cache.py  (55 lines)
@@ -760,7 +762,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_support_tickets.py  (442 lines)
 │   │   ├── test_supporter_dashboard.py  (172 lines)
 │   │   ├── test_template_contract.py  (379 lines)
-│   │   ├── test_ticket_queue.py  (253 lines)
+│   │   ├── test_ticket_queue.py  (252 lines)
 │   │   ├── test_verification_helper.py  (42 lines)
 │   │   ├── test_views.py  (11 lines)
 │   │   ├── test_views_clamp.py  (42 lines)
@@ -1583,7 +1585,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/approvals/tasks.py` | python | 10 | Emails approvals sends itself, through Celery (§4.14). |
 | `apps/approvals/templates/approvals/queue.html` | template | 50 | template |
 | `apps/approvals/urls.py` | python | 10 |  |
-| `apps/approvals/views.py` | python | 57 | The admin approval queue (§6.2.13, §7.1.6). |
+| `apps/approvals/views.py` | python | 53 | The admin approval queue (§6.2.13, §7.1.6). |
 
 **`apps/approvals/admin.py`**
 
@@ -1703,7 +1705,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/templates/support/ticket_queue.html` | template | 79 | Page through the open tickets rather than one long page (issue #34); Prev and Next are enough for a queue somebody works through. |
 | `apps/support/urls.py` | python | 12 | Support's pages under /support/ (D-026). |
 | `apps/support/verification.py` | python | 212 | A guest proves they own an email address before filing a ticket (§6.3 Tickets, D-072). |
-| `apps/support/views.py` | python | 207 | The help and report pages (§6.2, SRS FR 18 and FR 19, D-072). |
+| `apps/support/views.py` | python | 196 | The help and report pages (§6.2, SRS FR 18 and FR 19, D-072). |
 
 **`apps/support/admin.py`**
 
@@ -2271,6 +2273,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `common/__init__.py` | python (package marker) | 5 | Primitives shared by apps that may not import each other (§6.1, D-006). |
 | `common/clients.py` | python | 35 | Visitor addresses used for rate limits (D-079). |
+| `common/permissions.py` | python | 22 | One answer for an admin-only page (AQ3). |
 | `common/verification.py` | python | 79 | Verification codes shared by signup and guest support (D-079). |
 
 **`common/clients.py`**
@@ -2279,6 +2282,12 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|
 | `client_ip` | request | str |
 | `client_network` | request | str |
+
+**`common/permissions.py`**
+
+| Function | Takes | Returns |
+|---|---|---|
+| `require_admin` | request | None |
 
 **`common/verification.py`**
 
@@ -2487,6 +2496,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/support/css.py` | python | 85 | Read the stylesheet the way a browser resolves it, as far as text can. |
 | `tests/support/rds.py` | python | 71 | Fakes for the AWS calls the wake gate makes (D-070). |
 | `tests/unit/__init__.py` | python (package marker) | 0 | package marker. |
+| `tests/unit/test_app_boundaries.py` | python | 64 | The app boundary is a rule the build checks, not a convention (AQ2). |
 | `tests/unit/test_audit_log.py` | python | 68 | Every change the docs ask to be audited is in django-auditlog (§4.15, SRS 3.4.2). |
 | `tests/unit/test_auth_backend.py` | python | 83 | Case-insensitive login through CaseInsensitiveModelBackend (D-032, D-YOSEF-accounts-login). |
 | `tests/unit/test_cache.py` | python | 55 | The rate-limit cache is shared through PostgreSQL (D-YOSEF-shared-cache). |
@@ -2530,7 +2540,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_support_tickets.py` | python | 442 | Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072). |
 | `tests/unit/test_supporter_dashboard.py` | python | 172 | The technical supporter's pages and the submitter's consent (§6.3.4, SRS 2.4, D-089, D-090). |
 | `tests/unit/test_template_contract.py` | python | 379 | Contract tests between the listing template and the values it receives. |
-| `tests/unit/test_ticket_queue.py` | python | 253 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-073). |
+| `tests/unit/test_ticket_queue.py` | python | 252 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-073). |
 | `tests/unit/test_verification_helper.py` | python | 42 | The verification plumbing shared by accounts and support (D-079). |
 | `tests/unit/test_views.py` | python | 11 | Black-box page contracts for the listing (design doc §6.2.x). |
 | `tests/unit/test_views_clamp.py` | python | 42 | Black-box page contracts: out-of-range numbers being clamped visibly (D-046). |
@@ -2548,8 +2558,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2655 |  |
-| `docs/DECISIONS.md` | markdown | 1423 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2653 |  |
+| `docs/DECISIONS.md` | markdown | 1446 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |

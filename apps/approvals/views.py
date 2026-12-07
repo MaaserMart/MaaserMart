@@ -1,9 +1,11 @@
 """The admin approval queue (§6.2.13, §7.1.6). Admins only; anyone else gets 404."""
 
 from django.contrib import admin, messages
-from django.http import Http404, HttpResponseBadRequest, HttpResponseNotAllowed
+from django.http import HttpResponseBadRequest, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
+
+from common.permissions import require_admin
 
 from . import services
 
@@ -17,15 +19,9 @@ DECIDE_MESSAGES = {
 }
 
 
-def _require_admin(request):
-    """404, not 403, so the queue's address gives nothing away."""
-    if not (request.user.is_authenticated and request.user.is_admin):
-        raise Http404
-
-
 @require_GET
 def queue_view(request):
-    _require_admin(request)
+    require_admin(request)
     context = {
         # Django admin's header, nav and styles, so the queue looks like the rest of it.
         **admin.site.each_context(request),
@@ -38,7 +34,7 @@ def queue_view(request):
 def decide_view(request, request_id):
     # The admin check comes before the method check, so to anyone else even a GET
     # is a 404 and the route gives nothing away.
-    _require_admin(request)
+    require_admin(request)
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
     decision = request.POST.get("decision")

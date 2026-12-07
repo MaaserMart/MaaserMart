@@ -17,6 +17,7 @@ from apps.events import services as events
 from apps.recommendations import services as recommendations
 from apps.support import services as support
 from apps.tools import services as tools
+from common.permissions import require_admin
 
 from .forms import HaskamaForm
 
@@ -92,8 +93,7 @@ def owner_charity_view(request, charity_id):
 @require_GET
 def admin_dashboard_view(request):
     """Links to the approval queue and Django admin (§6.2.13.1). Admins only; else 404."""
-    if not (request.user.is_authenticated and request.user.is_admin):
-        raise Http404
+    require_admin(request)
     context = {
         # Django admin's header, nav and styles, so the dashboard looks like the rest of it.
         **admin.site.each_context(request),

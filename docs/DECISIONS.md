@@ -1421,3 +1421,26 @@ Rules for this file:
 - Why: the three answers are the smallest ones that keep the documents consistent with the code. Attribution was already built and needed a record, not a rewrite; the badge uses the index the queue already has; the caps reuse the pattern the ticket form set.
 - Not covered, deliberately: no per-ticket "seen" state (a count of unanswered tickets is enough; a read marker would need a schema change for a queue of this size), and no truncation of rows that predate the caps.
 - Where in code: `apps/charities/forms.py` (`REVIEW_BODY_MAX_LENGTH`, `DESCRIPTION_MAX_LENGTH`), `apps/support/services.py` (`count_unanswered_tickets`), `apps/support/context_processors.py` (`TicketAlert`, `_ticket_alert`), `templates/base.html`, `apps/dashboards/views.py` (`admin_dashboard_view`), `apps/dashboards/templates/dashboards/admin.html`, `static/css/site.css`, `tests/unit/test_reviews.py`, `tests/integration/test_charity_addition.py`, `tests/unit/test_support_tickets.py`
+
+## D-094: The two cross-app edges AQ1 found are allowed, and read-only
+- Date: 2026-12-07
+- Decided by: Platform Lead, on the 2026-12-06 audit's AQ1
+- Status: Active. Fills two gaps in §6.1's dependency matrix rather than changing an existing edge.
+- Design doc ref: §6.1 (app dependencies), D-006, D-034
+- Decision: Two edges that were in the code but in no decision are recorded as allowed:
+  - **charities → accounts.** `apps/charities/repositories.py` asks `accounts.usernames` for the authors of a charity's reviews and `accounts.rabbi_identities` for the rabbis who endorsed it. These are reads through accounts' services, not queries of USER or RABBI_PROFILE.
+  - **accounts → charities.** `apps/accounts/views.py` opens the owner application with `charities.search_charities` and links "Add a charity" to `/charity/add/`. The charity rows belong to charities, and duplicating its search or its URL inside accounts would be the second grammar D-006 exists to prevent.
+  Both uses are read-only and go through the other app's `services` module alias. Neither app reads the other's tables, and neither writes through the edge: the owner claim and the new-charity request are submitted by approvals, which owns them.
+- Why: The edges already existed and are the smallest way for each page to show what the documents ask for (SRS FR 9 on a charity page; the owner signup on §6.2.2.5). Removing them would move data access into the wrong app rather than decoupling anything.
+- Not covered, deliberately: the dependency matrix in the design document itself is not edited (the customer's document); this entry is the record. Any future edge still needs its own decision.
+- Where in code: `apps/charities/repositories.py` (`_pages`, `detail`), `apps/accounts/views.py` (`owner_application_view`), `tests/unit/test_app_boundaries.py`
+
+## D-095: An admin-only page answers 404 to everyone without the role
+- Date: 2026-12-07
+- Decided by: Platform Lead, on the 2026-12-06 audit's AQ3
+- Status: Active
+- Design doc ref: §6.2.13.1, §7.1.6, §7.3.10, SRS 2.4
+- Decision: One guard, `common.permissions.require_admin`, is used by the admin dashboard, the approval queue and its decide action, and the admin ticket queue with its resolve action. Anyone who is not a MaaserMart admin — a visitor or a signed-in user without `is_admin` — gets 404. The ticket queue used to send a visitor to the login page and answer 403 to a signed-in non-admin; those were the only two different answers among the admin pages, and they told an unprivileged visitor that the address existed.
+- Why: 404 is the answer the approval queue already gave deliberately, and making the three pages agree removes the re-implementation the audit found without adding a new rule. An admin still reaches every page from the nav, where the links only appear for admins.
+- Not covered, deliberately: role dashboards other than the admin's keep their own guards (owner, rabbi, technical supporter); they are role-specific, not admin-only.
+- Where in code: `common/permissions.py` (`require_admin`), `apps/support/views.py` (`ticket_queue`, `resolve`), `apps/approvals/views.py` (`queue_view`, `decide_view`), `apps/dashboards/views.py` (`admin_dashboard_view`), `tests/unit/test_ticket_queue.py`

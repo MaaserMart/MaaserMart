@@ -9,8 +9,7 @@ the visitor their message.
 from __future__ import annotations
 
 from django.contrib import messages
-from django.contrib.auth.views import redirect_to_login
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
@@ -18,6 +17,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.charities import services as charities
 from common.clients import client_network
+from common.permissions import require_admin
 
 from . import verification
 from .services import (
@@ -145,27 +145,16 @@ def report_page(request: HttpRequest) -> HttpResponse:
 # --- Admin ticket queue (§7.3.10, D-073) ---------------------------------------
 
 
-def _admin_only(request: HttpRequest) -> HttpResponse | None:
-    """Send a visitor to log in, refuse a non-admin, let an admin through."""
-    if not request.user.is_authenticated:
-        return redirect_to_login(request.get_full_path())
-    if not getattr(request.user, "is_admin", False):
-        raise PermissionDenied
-    return None
-
-
 def ticket_queue(request: HttpRequest) -> HttpResponse:
     """Open tickets, a page at a time, with a reply box and a close button on each (§7.3)."""
-    if (refusal := _admin_only(request)) is not None:
-        return refusal
+    require_admin(request)
     return _render_queue(request)
 
 
 @require_POST
 def resolve(request: HttpRequest, ticket_id: int) -> HttpResponse:
     """Reply to or close one ticket, then return to the queue."""
-    if (refusal := _admin_only(request)) is not None:
-        return refusal
+    require_admin(request)
     action = request.POST.get("action", "")
     text = request.POST.get("text", "")
     try:

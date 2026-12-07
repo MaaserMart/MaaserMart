@@ -149,18 +149,17 @@ class TestResolveTicket:
 
 
 class TestQueuePage:
-    def test_visitor_is_sent_to_log_in(self, client):
-        response = client.get(QUEUE)
-        assert response.status_code == 302
-        assert "next=/admin/tickets/" in response["Location"]
+    def test_visitor_gets_the_same_404_as_a_non_admin(self, client):
+        """AQ3: one admin guard, and it does not confirm the page exists."""
+        assert client.get(QUEUE).status_code == 404
 
     def test_non_admin_is_refused(self, client):
         user = UserFactory()
         client.login(username=user.username, password=DEFAULT_PASSWORD)
-        assert client.get(QUEUE).status_code == 403
+        assert client.get(QUEUE).status_code == 404
         ticket = _ticket()
         url = reverse("support_admin:resolve", args=[ticket.id])
-        assert client.post(url, {"action": "close"}).status_code == 403
+        assert client.post(url, {"action": "close"}).status_code == 404
 
     def test_admin_sees_open_tickets(self, admin_client):
         _ticket(body="Guest question")
