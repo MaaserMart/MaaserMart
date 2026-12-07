@@ -133,6 +133,14 @@ def test_the_password_is_never_kept_in_the_session(client, started):
     assert check_password("a-long-pass-42", pending["password_hash"])
 
 
+def test_the_session_keeps_only_a_keyed_digest_of_the_code(client, started):
+    """S3: a session row read from the database must not reveal the code."""
+    pending = client.session[signup.SESSION_KEY]
+    assert "code" not in pending
+    assert started not in str(pending)
+    assert pending["digest"] == signup._digest("sarah@example.com", started)
+
+
 # --- step 1: what should be refused ------------------------------------------
 
 
@@ -409,7 +417,7 @@ def test_parallel_guesses_are_all_counted():
     """Real threads, each with its own database connection, guessing at once."""
     pending = {
         "id": "parallel-test",
-        "code": "123456",
+        "digest": signup._digest("racer@example.com", "123456"),
         "sent_at": signup._now(),
         "username": "racer",
         "email": "racer@example.com",

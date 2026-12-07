@@ -2,8 +2,9 @@
 
 Step 1, start_signup: check everything up front, cheapest first. Only when every
 check passes is the password hashed and a code emailed. The pending signup (the
-username, email, password hash and code) waits in the session. Sessions live in
-the database, so the code never reaches the browser.
+username, email, password hash and a keyed digest of the code) waits in the
+session. Sessions live in the database, so neither the code nor a value that
+reveals it reaches the browser (S3).
 
 Step 2, verify_signup: the right code, within 15 minutes and 5 tries, creates the
 account with the member role and logs the user in.
@@ -17,10 +18,12 @@ no role stacks another automatically (D-YOSEF-roles-separate).
 
 import enum
 import hashlib
+import hmac
 import secrets
 import time
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
@@ -141,12 +144,27 @@ def _spend_email(email):
     return take_token(_email_bucket(email), EMAIL_CAPACITY, EMAIL_REFILL_SECONDS)
 
 
+def _digest(email, code):
+    """A keyed hash of the code, so a leaked session row does not reveal it.
+
+    The same construction support uses for its guest code (D-079, S3): the code
+    itself is never stored, and a digest is useless without SECRET_KEY.
+    """
+    message = f"{email}:{code}".encode()
+    return hmac.new(settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()
+
+
 def _save_and_send(request, pending):
-    """Give the signup a fresh code, save it in the session, then email the code."""
+    """Give the signup a fresh code, save its digest, then email the code."""
+    code = new_code()
     # A new id gives the new code its own try count, starting at zero.
-    pending.update(id=secrets.token_urlsafe(16), code=new_code(), sent_at=_now())
+    pending.update(
+        id=secrets.token_urlsafe(16),
+        digest=_digest(pending["email"], code),
+        sent_at=_now(),
+    )
     request.session[SESSION_KEY] = pending
-    enqueue_signup_code(pending["email"], pending["code"])
+    enqueue_signup_code(pending["email"], code)
 
 
 def start_signup(request, form, next_url="", applying_for=None):
@@ -235,7 +253,7 @@ def verify_signup(request, code):
     if tries > MAX_CODE_TRIES:
         del request.session[SESSION_KEY]
         return SignupResult.OUT_OF_TRIES, None
-    if not constant_time_compare(_clean_code(code), pending["code"]):
+    if not constant_time_compare(pending["digest"], _digest(pending["email"], _clean_code(code))):
         if tries == MAX_CODE_TRIES:
             del request.session[SESSION_KEY]
             return SignupResult.OUT_OF_TRIES, None
