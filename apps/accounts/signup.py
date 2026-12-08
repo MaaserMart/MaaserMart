@@ -21,6 +21,7 @@ import hashlib
 import hmac
 import secrets
 import time
+import uuid
 
 from django import forms
 from django.conf import settings
@@ -46,12 +47,17 @@ from .ratelimit import client_network, take_token
 from .repositories import DjangoAccountRepository
 from .services import (
     SignupOutcome,
-    create_account,
+    create_signup_account,
     enqueue_signup_code,
-    submit_member_signup,
 )
 
 SESSION_KEY = "member_signup"
+# The applications this signup still has to fill in, in the order they run, and one
+# batch id they all share so the admin queue shows them together (D-055, D-100).
+APPLICATIONS_KEY = "signup_applications"
+BATCH_KEY = "signup_batch"
+APPLICATION_ORDER = ("rabbi", "charity_owner")
+MEMBER_ROLE = "member"
 
 # Per client network: a burst of 5 signups, then one every 12 minutes (5 an hour).
 SIGNUP_CAPACITY = 5
@@ -96,6 +102,17 @@ class SignupForm(forms.Form):
     email = forms.EmailField(error_messages={"required": "Enter your email address."})
     password = forms.CharField(strip=False, error_messages={"required": "Choose a password."})
     agree = forms.BooleanField(error_messages={"required": "Tick the box to agree to the terms."})
+    # One signup, one or several roles (D-100): the page names its own role and this
+    # box adds any of the others, so one code covers all of them.
+    also = forms.MultipleChoiceField(
+        required=False,
+        choices=[
+            ("member", "a member"),
+            ("rabbi", "a rabbi"),
+            ("charity_owner", "a charity owner"),
+        ],
+        widget=forms.CheckboxSelectMultiple,
+    )
 
     def clean_email(self):
         return _repo.normalize_email(self.cleaned_data["email"])
@@ -167,8 +184,10 @@ def _save_and_send(request, pending):
 def start_signup(request, form, next_url="", applying_for=None):
     """Check a filled-in SignupForm and, if it passes, email a code.
 
-    `applying_for` is "rabbi" or "owner" on those signup pages. Returns a SignupResult.
-    On INVALID the errors are on `form`.
+    `applying_for` is the role the page signs up for: "rabbi" or "charity_owner", or
+    None for the member page. The form's `also` box adds any of the others, so one
+    signup may ask for several roles at once (D-100). Returns a SignupResult; on
+    INVALID the errors are on `form`.
     """
     # 1. Cheapest: fields and password rules, no database and no limit spent,
     #    so fixing a typo doesn't use up the network's signups.
@@ -196,6 +215,7 @@ def start_signup(request, form, next_url="", applying_for=None):
         "password_hash": make_password(data["password"]),
         "next": next_url,
         "applying_for": applying_for,
+        "roles": [applying_for or MEMBER_ROLE, *[role for role in data["also"]]],
     }
     _save_and_send(request, pending)
     return SignupResult.CODE_SENT
@@ -261,14 +281,52 @@ def verify_signup(request, code):
     # A member signup grants the member role now. A rabbi or owner signup creates
     # the account with no role; an admin's approval grants that one role. No role
     # stacks on another automatically (D-YOSEF-roles-separate).
-    create = submit_member_signup if pending.get("applying_for") is None else create_account
-    outcome, user = create(pending["username"], pending["email"], pending["password_hash"])
+    roles = pending.get("roles") or [_own_role(pending)]
+    outcome, user = create_signup_account(
+        pending["username"], pending["email"], pending["password_hash"], roles
+    )
     if outcome is not SignupOutcome.CREATED:
         return SignupResult.TAKEN, None
     login(request, user, backend=BACKEND)
-    if pending.get("applying_for"):
+    waiting = [role for role in APPLICATION_ORDER if role in roles]
+    if waiting:
+        request.session[APPLICATIONS_KEY] = waiting
+        request.session[BATCH_KEY] = str(uuid.uuid4())
         return SignupResult.APPLICANT, user
     return SignupResult.OK, user
+
+
+def _own_role(pending):
+    """The role a pending signup was started for, from a session written before D-100."""
+    return pending.get("applying_for") or MEMBER_ROLE
+
+
+def pending_applications(request):
+    """The roles this signup still has to apply for, the next one first (D-100)."""
+    return list(request.session.get(APPLICATIONS_KEY, []))
+
+
+def next_application(request):
+    queue = pending_applications(request)
+    return queue[0] if queue else None
+
+
+def finish_application(request):
+    """The role just applied for is done: step to the next, or forget the queue."""
+    queue = pending_applications(request)
+    if queue:
+        queue.pop(0)
+    if queue:
+        request.session[APPLICATIONS_KEY] = queue
+    else:
+        request.session.pop(APPLICATIONS_KEY, None)
+        request.session.pop(BATCH_KEY, None)
+    return queue[0] if queue else None
+
+
+def signup_batch(request):
+    """The batch id this signup's applications share, if it has any."""
+    return request.session.get(BATCH_KEY)
 
 
 def tries_left(request):

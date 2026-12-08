@@ -162,49 +162,76 @@ def _take_turns(key):
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
 
 
-def submit_rabbi_request(user, display_name, title):
-    """Ask to become a rabbi (§6.2.2.5). Saves the name and title and a pending request."""
+def submit_rabbi_request(user, display_name, title, batch_id=None):
+    """Ask to become a rabbi (§6.2.2.5). Saves the name and title and a pending request.
+
+    `batch_id` groups the applications one signup made, so the admin queue shows them
+    together (design §7.1.6, D-100). Without it the request is a batch of its own.
+    """
     with transaction.atomic():
         _lock_requests_of(user.pk)
         if accounts.RABBI in accounts.find_role(user):
             return SubmitOutcome.ALREADY_GRANTED
-        if _has_applied(user):
+        if _has_applied(user, Kind.RABBI):
             return SubmitOutcome.ALREADY_APPLIED
         accounts.save_rabbi_profile(user.pk, display_name, title)
-        _repo.create_request(Kind.RABBI, user.pk, uuid.uuid4())
+        _repo.create_request(Kind.RABBI, user.pk, batch_id or uuid.uuid4())
     return SubmitOutcome.SUBMITTED
 
 
-def submit_owner_claim(user, charity_id):
+def submit_owner_claim(user, charity_id, batch_id=None):
     """Ask to own a charity already in the database (§6.2.2.5).
 
     Saves a pending request and which charity it is for. The user owns nothing
-    until an admin approves (D-YOSEF-owner-signup).
+    until an admin approves (D-YOSEF-owner-signup). `batch_id` groups it with the
+    other applications of the same signup (D-100).
     """
     with transaction.atomic():
         _lock_requests_of(user.pk)
         if accounts.CHARITY_OWNER in accounts.find_role(user):
             return SubmitOutcome.ALREADY_GRANTED
-        if _has_applied(user):
+        if _has_applied(user, Kind.OWNER_CLAIM):
             return SubmitOutcome.ALREADY_APPLIED
         # Only a published charity: a pending one belongs to whoever asked for it.
         if charities.get_published_charity_name(charity_id) is None:
             return SubmitOutcome.NO_SUCH_CHARITY
-        request_id = _repo.create_request(Kind.OWNER_CLAIM, user.pk, uuid.uuid4())
+        request_id = _repo.create_request(Kind.OWNER_CLAIM, user.pk, batch_id or uuid.uuid4())
         _repo.create_owner_claim(request_id, charity_id)
     return SubmitOutcome.SUBMITTED
 
 
-def _has_applied(user):
-    """One role application at a time, of either kind (D-YOSEF-roles-separate, D-099)."""
-    return _repo.has_pending_application(user.pk)
+# The role each kind of application asks for, so a caller that speaks roles (every
+# page that offers one) does not have to know the kinds' names.
+KIND_ROLES = {Kind.RABBI: "rabbi", Kind.OWNER_CLAIM: "charity_owner"}
+
+
+def pending_application_roles(user):
+    """The roles this account has applied for and is still waiting on, e.g. ["rabbi"].
+
+    Roles, not kinds: `owner_claim` is the `charity_owner` role, and the pages that
+    decide what to offer speak roles (D-100).
+    """
+    return [
+        KIND_ROLES[kind] for kind in _repo.pending_application_kinds(user.pk) if kind in KIND_ROLES
+    ]
+
+
+def _has_applied(user, kind):
+    """One application at a time *per role* (D-099, D-100).
+
+    One signup may ask for two roles, and each application page runs once; a role
+    whose application is still waiting cannot be asked for twice.
+    """
+    return kind in _repo.pending_application_kinds(user.pk)
 
 
 def can_apply(user):
     """Whether this account may still ask for the charity owner role."""
     if not user.is_authenticated:
         return False
-    return accounts.CHARITY_OWNER not in accounts.find_role(user) and not _has_applied(user)
+    return accounts.CHARITY_OWNER not in accounts.find_role(user) and not _has_applied(
+        user, Kind.OWNER_CLAIM
+    )
 
 
 @dataclass(frozen=True)
@@ -241,7 +268,7 @@ def submit_new_charity(
             _lock_requests_of(user.pk)
             if accounts.CHARITY_OWNER in accounts.find_role(user):
                 return NewCharityOutcome(SubmitOutcome.ALREADY_GRANTED)
-            if _has_applied(user):
+            if _has_applied(user, Kind.OWNER_CLAIM):
                 return NewCharityOutcome(SubmitOutcome.ALREADY_APPLIED)
         charity_id = charities.create_charity(name, tagline, description, links)
         batch_id = uuid.uuid4()

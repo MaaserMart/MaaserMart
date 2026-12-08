@@ -160,6 +160,13 @@ APPLICATION_PAGES = {
 
 # An application's role, as approvals words it, to the role it grants.
 APPLIED_ROLES = {"rabbi": RABBI, "charity owner": CHARITY_OWNER}
+# The role each signup page signs up for, and the address of each application.
+PAGE_ROLES = {"member": "member", "rabbi": "rabbi", "owner": "charity_owner"}
+APPLIED_ROLES_INVERSE = {"rabbi": "rabbi", "owner": "charity_owner"}
+APPLICATION_URL_NAMES = {
+    "rabbi": "accounts:rabbi_application",
+    "charity_owner": "accounts:owner_application",
+}
 
 
 def _signup_page(request, kind):
@@ -171,9 +178,21 @@ def _signup_page(request, kind):
         return redirect(redirect_after_login(request, request.user))
     form_class, template = SIGNUP_PAGES[kind]
     form = form_class(request.POST or None)
-    context = {"form": form, "next": _next(request)}
+    context = {
+        "form": form,
+        "next": _next(request),
+        # The other roles, so one signup can ask for several at once (D-100).
+        "also_choices": [
+            (value, label)
+            for value, label in form.fields["also"].choices
+            if value != (APPLIED_ROLES_INVERSE.get(kind) or "member")
+        ],
+        "also_selected": request.POST.getlist("also"),
+    }
     if request.method == "POST":
-        applying_for = None if kind == "member" else kind
+        # The page's own role, named the way the role table names it: the owner page
+        # signs up for `charity_owner`, not `owner` (D-100).
+        applying_for = PAGE_ROLES[kind]
         result = signup.start_signup(
             request, form, next_url=_next(request), applying_for=applying_for
         )
@@ -244,7 +263,7 @@ def signup_verify_view(request):
             if result is signup.SignupResult.OK:
                 return redirect(redirect_after_login(request, user))
             if result is signup.SignupResult.APPLICANT:
-                return redirect(APPLICATION_PAGES[pending["applying_for"]])
+                return redirect(_next_application_url(request))
             if result is signup.SignupResult.RATE_LIMITED:
                 status = 429
             if result in (signup.SignupResult.OUT_OF_TRIES, signup.SignupResult.TAKEN):
@@ -279,21 +298,35 @@ def _cannot_apply(request, role=None):
     """
     if not request.user.is_authenticated:
         return redirect("accounts:login")
-    if approvals.pending_application(request.user) is not None:
-        return redirect("accounts:pending")
-    applicable = applicable_roles(request.user)
+    waiting = approvals.pending_application_roles(request.user)
+    applicable = applicable_roles(request.user, pending_applications=waiting)
     if role is not None and role not in applicable:
-        return redirect(dashboard_url(role))
+        # Held already, or asked for and still waiting: both are answered by the page
+        # that says where that stands.
+        return redirect(dashboard_url(role) if role not in waiting else "accounts:pending")
     if not applicable:
         return redirect(dashboard_for(request.user))
     return None
 
 
-def _after_submit(outcome, role):
-    """The role was granted between the checks and the submit: nothing was sent."""
+def _next_application_url(request):
+    """The application page this signup owes next, or the pending page when none is left.
+
+    One signup may ask for several roles (D-100); they run in a fixed order, one page
+    each, and the queue lives in the session so a closed tab resumes where it stopped.
+    """
+    role = signup.next_application(request)
+    if role is None:
+        return reverse("accounts:pending")
+    return reverse(APPLICATION_URL_NAMES[role])
+
+
+def _after_submit(request, outcome, role):
+    """The application is in: step to the next one, or say where it stands."""
     if outcome is approvals.SubmitOutcome.ALREADY_GRANTED:
         return redirect(dashboard_url(role))
-    return redirect("accounts:pending")
+    signup.finish_application(request)
+    return redirect(_next_application_url(request))
 
 
 @login_required
@@ -306,9 +339,12 @@ def rabbi_application_view(request):
     form = RabbiApplicationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         outcome = approvals.submit_rabbi_request(
-            request.user, form.cleaned_data["display_name"], form.cleaned_data["title"]
+            request.user,
+            form.cleaned_data["display_name"],
+            form.cleaned_data["title"],
+            batch_id=signup.signup_batch(request),
         )
-        return _after_submit(outcome, RABBI)
+        return _after_submit(request, outcome, RABBI)
     return render(request, "accounts/rabbi_application.html", {"form": form})
 
 
@@ -342,9 +378,11 @@ def owner_application_view(request):
         except ValueError:
             charity_id = None
         if charity_id is not None:
-            outcome = approvals.submit_owner_claim(request.user, charity_id)
+            outcome = approvals.submit_owner_claim(
+                request.user, charity_id, batch_id=signup.signup_batch(request)
+            )
             if outcome is not approvals.SubmitOutcome.NO_SUCH_CHARITY:
-                return _after_submit(outcome, CHARITY_OWNER)
+                return _after_submit(request, outcome, CHARITY_OWNER)
         error = CLAIM_ERRORS[approvals.SubmitOutcome.NO_SUCH_CHARITY]
         status = 400
     term = request.GET.get("q", "")
@@ -369,10 +407,11 @@ def apply_view(request):
     application and is the one thing that makes the waiting account useful. A
     rejection frees the page for another try (D-099).
     """
-    application = approvals.pending_application(request.user)
-    applicable = applicable_roles(request.user, pending_application=application is not None)
+    waiting = approvals.pending_application_roles(request.user)
+    application = approvals.latest_application(request.user)
+    applicable = applicable_roles(request.user, pending_applications=waiting)
     if not applicable:
-        if application is not None:
+        if waiting:
             return redirect("accounts:pending")
         return redirect(dashboard_for(request.user))
     context = {"applicable": applicable, "application": application}
@@ -387,6 +426,14 @@ def pending_view(request):
         return redirect("accounts:apply")
     role, status = application
     context = {"role": role, "status": status}
+    # A signup that asked for several roles may still owe one application page; say so
+    # here, so a closed tab resumes where it stopped (D-100).
+    waiting = signup.next_application(request)
+    if waiting is not None:
+        context["next_application"] = {
+            "role": waiting,
+            "url": reverse(APPLICATION_URL_NAMES[waiting]),
+        }
     if status == approvals.Status.REJECTED:
         context["message"] = approvals.rejected_message(role)
     elif status == approvals.Status.APPROVED:

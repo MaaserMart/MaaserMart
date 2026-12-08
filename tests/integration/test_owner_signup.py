@@ -65,19 +65,21 @@ def test_a_second_claim_is_refused():
     assert ApprovalRequest.objects.filter(submitted_by=user).count() == 1
 
 
-def test_an_account_that_applied_as_a_rabbi_cannot_also_claim():
-    """One application per account, of any kind."""
+def test_an_account_that_applied_as_a_rabbi_can_also_claim():
+    """One application per role, not per account: one signup may ask for both (D-100)."""
     user = applicant()
     approvals.submit_rabbi_request(user, "Moshe Cohen", "Rav")
     outcome = approvals.submit_owner_claim(user, CharityFactory().pk)
-    assert outcome is approvals.SubmitOutcome.ALREADY_APPLIED
+    assert outcome is approvals.SubmitOutcome.SUBMITTED
+    assert ApprovalRequest.objects.filter(submitted_by=user).count() == 2
 
 
-def test_an_account_that_claimed_cannot_also_apply_as_a_rabbi():
+def test_an_account_that_claimed_can_also_apply_as_a_rabbi():
+    """The other direction of the same rule (D-100)."""
     user = applicant()
     claimed(user, CharityFactory())
     outcome = approvals.submit_rabbi_request(user, "Moshe Cohen", "Rav")
-    assert outcome is approvals.SubmitOutcome.ALREADY_APPLIED
+    assert outcome is approvals.SubmitOutcome.SUBMITTED
 
 
 def test_an_owner_cannot_claim_through_signup():
@@ -233,7 +235,7 @@ def test_after_claiming_the_claim_page_shows_the_status(client):
     user = applicant()
     claimed(user, CharityFactory())
     client.force_login(user)
-    assert client.get(CLAIM).url == STATUS
+    assert client.get(CLAIM).url == STATUS  # that role already waits for an admin
     client.post(CLAIM, {"charity_id": CharityFactory().pk})
     assert ApprovalRequest.objects.filter(submitted_by=user).count() == 1
 

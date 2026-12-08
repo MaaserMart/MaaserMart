@@ -27,6 +27,7 @@ __all__ = [
     "applicable_roles",
     "can_use_chatbot",
     "create_account",
+    "create_signup_account",
     "dashboard_for",
     "emails",
     "enqueue_signup_code",
@@ -160,19 +161,29 @@ def create_account(username, email, password_hash):
     return SignupOutcome.CREATED, user
 
 
-def submit_member_signup(username, email, password_hash):
-    """Create a USER with the member role (§6.2.2.5). Both rows or neither.
+def create_signup_account(username, email, password_hash, roles):
+    """Create a USER and grant every role that needs no approval (D-100).
 
-    The member signup is the only signup that grants a role at once. A rabbi or
-    charity owner signs up on their own page, gets an account with no role, and
-    receives the role when an admin approves the application (D-YOSEF-roles-separate).
+    One signup may ask for several roles. The member role is granted here, at once;
+    a rabbi or charity owner waits for an admin, so it is applied for afterwards, one
+    page per role. Both rows or neither.
     """
     with transaction.atomic():
         outcome, user = create_account(username, email, password_hash)
         if user is None:
             return outcome, None
-        _repo.add_role(user.pk, RoleAssignment.Role.MEMBER)
+        if MEMBER in roles:
+            _repo.add_role(user.pk, RoleAssignment.Role.MEMBER)
     return SignupOutcome.CREATED, user
+
+
+def submit_member_signup(username, email, password_hash):
+    """Create a USER with the member role (§6.2.2.5). Both rows or neither.
+
+    The member page alone is the shortest form of this; a signup may ask for more
+    roles at once (D-100), and that is `create_signup_account`.
+    """
+    return create_signup_account(username, email, password_hash, [MEMBER])
 
 
 def enqueue_signup_code(email, code):
@@ -235,7 +246,7 @@ def regular_dashboard_for(user):
     return routing.regular_dashboard_for_roles(find_role(user))
 
 
-def applicable_roles(user, roles=None, pending_application=False):
+def applicable_roles(user, roles=None, pending_applications=()):
     """Every role this account does not hold and can still add (D-098).
 
     Member is on the list. §6.2.2's permission is about the role a user already
@@ -245,18 +256,19 @@ def applicable_roles(user, roles=None, pending_application=False):
     sign up for other roles". A member is added at once, with no application and no
     email; a rabbi or charity owner is applied for and waits for an admin.
 
-    `pending_application` is the one-application-per-account rule: while a rabbi or
-    charity owner application is on file, only the member role is left to add. It is
-    not an application, so a waiting applicant keeps this one way to a working
-    account instead of a page that only says "pending".
+    `pending_applications` is the one-at-a-time-per-role rule (D-100): a role whose
+    application is still waiting for an admin is not offered again. Member is never
+    an application, so it is always on offer while the account does not hold it.
 
     `roles` lets a caller that has already asked `find_role` pass the answer, so
     one page does not read the same rows twice (P4).
     """
     held = find_role(user) if roles is None else roles
-    if pending_application:
-        return [] if MEMBER in held else [MEMBER]
-    return [role for role in (MEMBER, RABBI, CHARITY_OWNER) if role not in held]
+    return [
+        role
+        for role in (MEMBER, RABBI, CHARITY_OWNER)
+        if role not in held and role not in pending_applications
+    ]
 
 
 ROLE_TAB_LABELS = {

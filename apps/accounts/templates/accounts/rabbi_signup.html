@@ -23,6 +23,7 @@
       {% include "accounts/_password_input.html" with autocomplete="new-password" %}
       {% for e in form.password.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
     </label>
+    {% include "accounts/_also_roles.html" %}
     <div class="auth__terms">
       {# Placeholder until the real terms are written (D-YOSEF-member-signup). #}
       <p>By creating an account you agree to use MaaserMart honestly, to keep your login to yourself, and that we may email you about your account.</p>

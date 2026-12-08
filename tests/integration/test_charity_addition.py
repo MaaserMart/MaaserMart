@@ -153,12 +153,13 @@ def test_asking_to_own_it_files_a_claim_in_the_same_batch():
     assert approvals.latest_application(user) == ("charity owner", "pending")
 
 
-def test_someone_who_already_applied_cannot_also_ask_to_own_it():
+def test_someone_already_claiming_cannot_claim_through_a_new_charity():
+    """One owner application at a time; a rabbi application is a different role (D-100)."""
     user = member()
-    approvals.submit_rabbi_request(user, "Moshe Cohen", "Rav")
+    approvals.submit_owner_claim(user, CharityFactory().pk)
     result = approvals.submit_new_charity(user, "Tomchei Shabbos", claim=True)
     assert result.outcome is approvals.SubmitOutcome.ALREADY_APPLIED
-    assert not Charity.objects.exists()
+    assert not Charity.objects.filter(name="Tomchei Shabbos").exists()
 
 
 def test_a_charity_request_is_not_an_application():
@@ -380,15 +381,16 @@ def test_a_member_who_asks_to_own_it_goes_to_their_application(client):
     assert OwnerClaimRequest.objects.filter(approval_request__submitted_by=user).exists()
 
 
-def test_a_forged_owner_box_is_ignored_for_someone_who_already_applied(client):
+def test_a_forged_owner_box_is_ignored_for_someone_already_claiming(client):
     user = member()
-    approvals.submit_rabbi_request(user, "Moshe Cohen", "Rav")
+    approvals.submit_owner_claim(user, CharityFactory().pk)
     client.force_login(user)
+    before = OwnerClaimRequest.objects.count()
     page = client.get(ADD + "?owner=1").content.decode()
     assert 'name="claim"' not in page
     response = client.post(ADD, form(claim="on"))
     assert response.url == SENT
-    assert not OwnerClaimRequest.objects.exists()
+    assert OwnerClaimRequest.objects.count() == before
     assert ApprovalRequest.objects.filter(kind="new_charity", submitted_by=user).exists()
 
 

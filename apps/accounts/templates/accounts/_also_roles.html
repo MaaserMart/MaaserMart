@@ -1,0 +1,14 @@
+{# One signup, one or several roles (D-100). The page names its own role; these add
+   any of the others, so one emailed code covers them all. #}
+{% if also_choices %}
+  <fieldset class="auth__also">
+    <legend class="auth__label">Also sign me up as</legend>
+    <p class="auth__hint">Leave these empty for one role. A rabbi or charity owner waits for an admin.</p>
+    {% for value, label in also_choices %}
+      <label class="auth__check">
+        <input type="checkbox" name="also" value="{{ value }}" {% if value in also_selected %}checked{% endif %}>
+        <span>{{ label }}</span>
+      </label>
+    {% endfor %}
+  </fieldset>
+{% endif %}

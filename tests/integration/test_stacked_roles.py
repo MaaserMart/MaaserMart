@@ -265,14 +265,15 @@ def waiting_applicant():
     return user
 
 
-def test_a_waiting_applicant_is_offered_the_member_role_only(client):
+def test_a_waiting_applicant_is_not_offered_the_role_that_waits(client):
+    """One application per role (D-100): the waiting one is out, the others are not."""
     client.force_login(waiting_applicant())
 
     page = client.get("/accounts/apply/").content.decode()
 
     assert 'href="/accounts/member-signup/"' in page
     assert 'href="/accounts/rabbi-application/"' not in page
-    assert 'href="/accounts/owner-application/"' not in page
+    assert 'href="/accounts/owner-application/"' in page
 
 
 def test_a_waiting_applicant_can_add_the_member_role_and_use_its_pages(client):
