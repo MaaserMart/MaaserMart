@@ -138,30 +138,35 @@ def apply_view(request):
     waiting = approvals.pending_application_roles(request.user)
     application = approvals.latest_application(request.user)
     applicable = applicable_roles(request.user, pending_applications=waiting)
+    # A signup may ask for more than one role (D-100), so this page also says which
+    # application is still to fill in — the half-finished step a closed tab leaves.
+    unfinished = signup.next_application(request)
     if not applicable:
         if waiting:
             return redirect("accounts:pending")
         return redirect(dashboard_for(request.user))
     context = {"applicable": applicable, "application": application}
+    if unfinished is not None:
+        context["unfinished"] = {
+            "role": unfinished,
+            "url": reverse(APPLICATION_URL_NAMES[unfinished]),
+        }
     return render(request, "accounts/choose_application.html", context)
 
 
 @login_required
 def pending_view(request):
-    """The nav's "My application": the state of this user's application."""
+    """The nav's "My application": the state of the applications this account sent.
+
+    One job, per D-101: what was decided, or what is still waiting. What is left to
+    *do* — an application a signup still owes — is the apply page's business, and it
+    is one click away on every account that has one.
+    """
     application = approvals.latest_application(request.user)
     if application is None:
         return redirect("accounts:apply")
     role, status = application
     context = {"role": role, "status": status}
-    # A signup that asked for several roles may still owe one application page; say so
-    # here, so a closed tab resumes where it stopped (D-100).
-    waiting = signup.next_application(request)
-    if waiting is not None:
-        context["next_application"] = {
-            "role": waiting,
-            "url": reverse(APPLICATION_URL_NAMES[waiting]),
-        }
     if status == approvals.Status.REJECTED:
         context["message"] = approvals.rejected_message(role)
     elif status == approvals.Status.APPROVED:

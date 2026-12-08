@@ -122,3 +122,27 @@ def test_abandoning_the_second_application_leaves_the_first_saved(client):
     # The claim is not lost: the apply page offers it again, and no role was granted.
     assert roles() == []
     assert client.get("/accounts/owner-application/").status_code == 200
+
+
+# --- where the half-finished step is reported (D-101, D-100) ----------------
+
+
+def test_the_apply_page_carries_the_half_finished_signup(client):
+    """One page per job: pending reports the decision, apply says what is left to do."""
+    start(client, RABBI_SIGNUP, also=["charity_owner"])
+    client.post("/accounts/rabbi-application/", RABBI_FORM)
+
+    page = client.get("/accounts/apply/").content.decode()
+
+    assert 'href="/accounts/owner-application/"' in page
+    assert "still to fill in" in page
+
+
+def test_the_pending_page_reports_the_state_and_nothing_else(client):
+    start(client, RABBI_SIGNUP, also=["charity_owner"])
+    client.post("/accounts/rabbi-application/", RABBI_FORM)
+
+    page = client.get("/accounts/pending/").content.decode()
+
+    assert "still to fill in" not in page
+    assert "pending" in page.lower()

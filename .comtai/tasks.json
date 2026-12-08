@@ -676,7 +676,8 @@
     {
       "id": 48,
       "title": "Let one signup pick several roles at once: one code, member at once, an application for each role an admin decides (D-099)",
-      "state": "todo",
+      "note": "Built as D-100 in dc7d625: 'Also sign me up as' on each signup page, one code, member at once, one application page per role in a session queue, one batch per signup.",
+      "state": "done",
       "branch": "finish",
       "location": {
         "file": "apps/accounts/signup.py"
@@ -686,7 +687,7 @@
         "kind": "manual"
       },
       "created": "2026-12-08T01:04:57.617909065Z",
-      "updated": "2026-12-08T01:04:57.617909065Z"
+      "updated": "2026-12-08T01:17:40.778776724Z"
     },
     {
       "id": 49,
@@ -704,5 +705,5 @@
       "updated": "2026-12-08T01:04:57.632227539Z"
     }
   ],
-  "last_commit": "2f1ca1d17d76d023af6d3dba59f7cc3e5a85a441"
+  "last_commit": "b91945ca3f210360c058c03b98695935bcbaa140"
 }

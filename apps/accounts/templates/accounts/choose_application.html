@@ -9,6 +9,12 @@
     dashboard, the maaser tools, reviews and the chatbot. One account may hold
     several roles (§2.4), but you ask for each one yourself.
   </p>
+  {% if unfinished %}
+    <p class="auth__notice">
+      Your signup asked for more than one role. The {{ unfinished.role }} application
+      is still to fill in — <a href="{{ unfinished.url }}">finish it</a>.
+    </p>
+  {% endif %}
   {% if application %}
     <p class="auth__notice">
       Your {{ application.0 }} application is
