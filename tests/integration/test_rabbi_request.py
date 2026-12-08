@@ -561,7 +561,8 @@ def test_an_email_that_cannot_be_queued_still_saves_the_decision(client):
     request = submitted(user)
     client.force_login(admin())
     with mock.patch(
-        "apps.accounts.services.send_notice.delay", side_effect=ConnectionError("broker down")
+        "apps.accounts.services.notify.send_notice.delay",
+        side_effect=ConnectionError("broker down"),
     ):
         response = client.post(
             reverse("approvals:decide", args=[request.pk]), {"decision": "approve"}, follow=True
