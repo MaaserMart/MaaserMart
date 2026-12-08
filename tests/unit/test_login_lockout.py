@@ -233,10 +233,17 @@ def tiny_caches():
     return override_settings(CACHES=shrunk)
 
 
+# The count is what forces the *cull*, not what makes the point: with the tables shrunk
+# to 10 entries, 40 distinct keys cull dozens of times, and a lock that shared the flood's
+# table would be deleted on the first one (the login keys sort before the rate-limit ones).
+# 400 was only ever more of the same, at 40 ms a row (comtai#46).
+FLOOD = 40
+
+
 def test_a_flood_of_rate_limit_buckets_does_not_lift_a_lock(yosef):
     with tiny_caches():
         fail("yosef", 5)
-        for n in range(400):
+        for n in range(FLOOD):
             take_token(f"login:2001:db8::{n:x}", 20, 3)
         assert try_login("yosef") is LOCKED
 
@@ -244,7 +251,7 @@ def test_a_flood_of_rate_limit_buckets_does_not_lift_a_lock(yosef):
 def test_a_flood_of_other_usernames_failing_does_not_lift_a_lock(yosef):
     with tiny_caches(), mock.patch("apps.accounts.login.take_token", return_value=True):
         fail("yosef", 5)
-        for n in range(100):
+        for n in range(FLOOD):
             try_login(f"stranger{n}", "wrong")
         assert try_login("yosef") is LOCKED
 
