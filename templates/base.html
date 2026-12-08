@@ -22,7 +22,11 @@
   <nav class="nav" aria-label="Main">
     <ul class="nav__list">
       {% for destination in nav.destinations %}
-        <li><a href="{{ destination.url }}">{{ destination.label }}</a></li>
+        {# A link a member-only page answers 404 to is not offered (§6.3.1, D-098). #}
+        {# A visitor still sees it: it leads to the login page, then the member page. #}
+        {% if not destination.members_only or not user.is_authenticated or is_member %}
+          <li><a href="{{ destination.url }}">{{ destination.label }}</a></li>
+        {% endif %}
       {% endfor %}
 
       {% if user.is_authenticated %}
@@ -62,7 +66,8 @@
     {% block content %}{% endblock %}
   </main>
 
-  {# The chatbot (§7, D-076): a corner panel for signed-in members. A native #}
+  {# The chatbot (§7, D-076, §6.3.2): a corner panel for members, owners and #}
+  {# rabbis, never a guest. A native #}
   {# <details> opens it, so no inline script is needed under the CSP (D-062); #}
   {# htmx fetches the panel the first time it opens. #}
   {% if can_use_chatbot and nav.chatbot_url %}

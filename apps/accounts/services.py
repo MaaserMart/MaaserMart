@@ -235,14 +235,28 @@ def regular_dashboard_for(user):
     return routing.regular_dashboard_for_roles(find_role(user))
 
 
-def applicable_roles(user, roles=None):
-    """The roles a user can still apply for: rabbi and charity owner, less those held.
+def applicable_roles(user, roles=None, pending_application=False):
+    """Every role this account does not hold and can still add (D-098).
+
+    Member is on the list. §6.2.2's permission is about the role a user already
+    holds — "a member cannot sign up for another member account, and a rabbi cannot
+    sign up for another rabbi account" — which makes member a thing a rabbi or an
+    owner signs up for, and UC-02 says so outright: "allows members of one role to
+    sign up for other roles". A member is added at once, with no application and no
+    email; a rabbi or charity owner is applied for and waits for an admin.
+
+    `pending_application` is the one-application-per-account rule: while a rabbi or
+    charity owner application is on file, only the member role is left to add. It is
+    not an application, so a waiting applicant keeps this one way to a working
+    account instead of a page that only says "pending".
 
     `roles` lets a caller that has already asked `find_role` pass the answer, so
     one page does not read the same rows twice (P4).
     """
     held = find_role(user) if roles is None else roles
-    return [role for role in (RABBI, CHARITY_OWNER) if role not in held]
+    if pending_application:
+        return [] if MEMBER in held else [MEMBER]
+    return [role for role in (MEMBER, RABBI, CHARITY_OWNER) if role not in held]
 
 
 ROLE_TAB_LABELS = {

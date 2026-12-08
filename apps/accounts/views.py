@@ -357,11 +357,23 @@ def owner_application_view(request):
 
 @login_required
 def apply_view(request):
-    """Pick an application: rabbi or charity owner (D-YOSEF-stacked-roles)."""
-    elsewhere = _cannot_apply(request)
-    if elsewhere:
-        return elsewhere
-    context = {"applicable": applicable_roles(request.user)}
+    """Add a role: every one this account does not hold yet (D-098).
+
+    Member is added at once from here; the other two are applications an admin
+    decides. §6.2.2 and UC-02 make this the page a signed-in account uses to take
+    a second role, so it must offer the member role as well (it did not).
+
+    One application per account (§D-YOSEF-roles-separate) still holds: an account
+    with an application on file is shown that only, plus the member role, which is
+    not an application and is the one thing that makes the waiting account useful.
+    """
+    application = approvals.latest_application(request.user)
+    applicable = applicable_roles(request.user, pending_application=application is not None)
+    if not applicable:
+        if application is not None:
+            return redirect("accounts:pending")
+        return redirect(dashboard_for(request.user))
+    context = {"applicable": applicable, "application": application}
     return render(request, "accounts/choose_application.html", context)
 
 

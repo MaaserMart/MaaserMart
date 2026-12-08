@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (633 lines)
+│   └── tasks.json  (678 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -379,7 +379,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │       ├── _owner_charity_results.html  (16 lines)
 │   │   │       ├── _password_input.html  (12 lines)
 │   │   │       ├── add_member.html  (19 lines)
-│   │   │       ├── choose_application.html  (10 lines)
+│   │   │       ├── choose_application.html  (36 lines)
 │   │   │       ├── choose_dashboard.html  (15 lines)
 │   │   │       ├── login.html  (26 lines)
 │   │   │       ├── owner_application.html  (23 lines)
@@ -391,13 +391,13 @@ then the areas in the order the rest of this map reads them.
 │   │   │       ├── rabbi_application.html  (31 lines)
 │   │   │       ├── rabbi_signup.html  (39 lines)
 │   │   │       ├── signup.html  (40 lines)
-│   │   │       ├── signup_choice.html  (34 lines)
+│   │   │       ├── signup_choice.html  (35 lines)
 │   │   │       └── signup_verify.html  (26 lines)
 │   │   ├── __init__.py  (1 lines)
 │   │   ├── admin.py  (35 lines)
 │   │   ├── apps.py  (19 lines)
 │   │   ├── backends.py  (45 lines)
-│   │   ├── context_processors.py  (54 lines)
+│   │   ├── context_processors.py  (57 lines)
 │   │   ├── forms.py  (13 lines)
 │   │   ├── login.py  (170 lines)
 │   │   ├── models.py  (77 lines)
@@ -405,11 +405,11 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── ratelimit.py  (46 lines)
 │   │   ├── repositories.py  (202 lines)
 │   │   ├── routing.py  (69 lines)
-│   │   ├── services.py  (348 lines)
+│   │   ├── services.py  (362 lines)
 │   │   ├── signup.py  (284 lines)
 │   │   ├── tasks.py  (41 lines)
 │   │   ├── urls.py  (29 lines)
-│   │   └── views.py  (390 lines)
+│   │   └── views.py  (402 lines)
 │   ├── approvals/
 │   │   ├── migrations/
 │   │   │   ├── 0001_initial.py  (68 lines)
@@ -575,7 +575,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── admin.py  (30 lines)
 │   │   ├── admin_urls.py  (15 lines)
 │   │   ├── apps.py  (15 lines)
-│   │   ├── context_processors.py  (105 lines)
+│   │   ├── context_processors.py  (113 lines)
 │   │   ├── contracts.py  (56 lines)
 │   │   ├── middleware.py  (137 lines)
 │   │   ├── models.py  (64 lines)
@@ -615,7 +615,7 @@ then the areas in the order the rest of this map reads them.
 ├── config/
 │   ├── settings/
 │   │   ├── __init__.py  (0 lines)
-│   │   ├── base.py  (227 lines)
+│   │   ├── base.py  (238 lines)
 │   │   ├── local.py  (20 lines)
 │   │   ├── prod.py  (117 lines)
 │   │   └── test.py  (46 lines)
@@ -645,8 +645,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2739 lines)
-│   ├── DECISIONS.md  (1457 lines)
+│   ├── CODEBASE-MAP.md  (2741 lines)
+│   ├── DECISIONS.md  (1489 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -687,7 +687,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── 404.html  (11 lines)
 │   ├── 500.html  (12 lines)
 │   ├── 503.html  (20 lines)
-│   └── base.html  (77 lines)
+│   └── base.html  (82 lines)
 ├── tests/
 │   ├── factories/
 │   │   ├── __init__.py  (43 lines)
@@ -714,7 +714,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_rabbi_request.py  (587 lines)
 │   │   ├── test_seed.py  (77 lines)
 │   │   ├── test_signup.py  (600 lines)
-│   │   └── test_stacked_roles.py  (191 lines)
+│   │   └── test_stacked_roles.py  (286 lines)
 │   ├── support/
 │   │   ├── __init__.py  (0 lines)
 │   │   ├── css.py  (85 lines)
@@ -736,7 +736,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_codebase_map.py  (61 lines)
 │   │   ├── test_css_helper.py  (55 lines)
 │   │   ├── test_dashboard_guards.py  (116 lines)
-│   │   ├── test_database_settings.py  (39 lines)
+│   │   ├── test_database_settings.py  (88 lines)
 │   │   ├── test_database_wake.py  (144 lines)
 │   │   ├── test_decisions_log.py  (45 lines)
 │   │   ├── test_event_services.py  (44 lines)
@@ -768,7 +768,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_support_tickets.py  (458 lines)
 │   │   ├── test_supporter_dashboard.py  (172 lines)
 │   │   ├── test_template_contract.py  (379 lines)
-│   │   ├── test_test_settings.py  (57 lines)
+│   │   ├── test_test_settings.py  (59 lines)
 │   │   ├── test_ticket_queue.py  (252 lines)
 │   │   ├── test_verification_helper.py  (42 lines)
 │   │   ├── test_views.py  (11 lines)
@@ -785,11 +785,11 @@ then the areas in the order the rest of this map reads them.
 ├── .gitignore  (40 lines)
 ├── .python-version  (1 lines)
 ├── CLAUDE.md  (62 lines)
-├── dev.sh  (215 lines)
+├── dev.sh  (219 lines)
 ├── Dockerfile  (41 lines)
 ├── live.sh  (158 lines)
 ├── manage.py  (23 lines)
-├── pyproject.toml  (60 lines)
+├── pyproject.toml  (65 lines)
 ├── railway.json  (12 lines)
 ├── README.md  (129 lines)
 └── uv.lock  (636 lines)
@@ -805,7 +805,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 633 |  |
+| `.comtai/tasks.json` | json | 678 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 72 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
@@ -814,7 +814,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `CLAUDE.md` | markdown | 62 |  |
 | `Dockerfile` | file | 41 |  |
 | `README.md` | markdown | 129 |  |
-| `dev.sh` | shell script | 215 |  |
+| `dev.sh` | shell script | 219 |  |
 | `dilbert/charity-list.md` | markdown | 1158 |  |
 | `dilbert/filter.md` | markdown | 3195 |  |
 | `dilbert/pr-17-search.md` | markdown | 1380 |  |
@@ -825,7 +825,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `dilbert/sort.md` | markdown | 2140 |  |
 | `live.sh` | shell script | 158 |  |
 | `manage.py` | python | 23 | Django's command-line utility for administrative tasks. |
-| `pyproject.toml` | config | 60 |  |
+| `pyproject.toml` | config | 65 |  |
 | `railway.json` | json | 12 |  |
 | `uv.lock` | lockfile | 636 |  |
 
@@ -843,7 +843,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/admin.py` | python | 35 | Django admin registration for this app's tables. |
 | `apps/accounts/apps.py` | python | 19 | Django's app configuration for this app. |
 | `apps/accounts/backends.py` | python | 45 | Login that ignores username case (D-032, D-YOSEF-accounts-login). |
-| `apps/accounts/context_processors.py` | python | 54 | Nav tabs that depend on the logged-in user's roles (D-YOSEF-stacked-roles). |
+| `apps/accounts/context_processors.py` | python | 57 | Nav tabs that depend on the logged-in user's roles (D-YOSEF-stacked-roles). |
 | `apps/accounts/forms.py` | python | 13 | The rabbi application, filled in after signup (D-YOSEF-rabbi-signup). |
 | `apps/accounts/login.py` | python | 170 | Logging in, with the 5-tries lockout (§6.2.1.8, D-YOSEF-accounts-login). |
 | `apps/accounts/management/__init__.py` | python (package marker) | 0 | package marker. |
@@ -856,13 +856,13 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/ratelimit.py` | python | 46 | Per-client rate limiting with a token bucket (D-YOSEF-accounts-login). |
 | `apps/accounts/repositories.py` | python | 202 | Data access for USER, ROLE_ASSIGNMENT, RABBI_PROFILE and CHARITY_OWNER (§5.2.1-5.2.4). |
 | `apps/accounts/routing.py` | python | 69 | Where each role's dashboard lives, and which one a stack of roles lands on (#84). |
-| `apps/accounts/services.py` | python | 348 | Public interface of the accounts app. |
+| `apps/accounts/services.py` | python | 362 | Public interface of the accounts app. |
 | `apps/accounts/signup.py` | python | 284 | Member signup with an emailed 6-digit code (§6.2.2, D-YOSEF-member-signup). |
 | `apps/accounts/tasks.py` | python | 41 | Emails accounts sends, through Celery (§4.14). |
 | `apps/accounts/templates/accounts/_owner_charity_results.html` | template | 16 | template |
 | `apps/accounts/templates/accounts/_password_input.html` | template | 12 | A password box with an eye button that shows or hides what was typed. Without JavaScript the button stays hidden and the box stays a password box. Use |
 | `apps/accounts/templates/accounts/add_member.html` | template | 19 | page: Become a member · MaaserMart |
-| `apps/accounts/templates/accounts/choose_application.html` | template | 10 | page: Apply · MaaserMart |
+| `apps/accounts/templates/accounts/choose_application.html` | template | 36 | page: Add a role · MaaserMart |
 | `apps/accounts/templates/accounts/choose_dashboard.html` | template | 15 | page: Choose a dashboard · MaaserMart |
 | `apps/accounts/templates/accounts/login.html` | template | 26 | page: Log in · MaaserMart |
 | `apps/accounts/templates/accounts/owner_application.html` | template | 23 | page: Claim your charity · MaaserMart |
@@ -874,10 +874,10 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/templates/accounts/rabbi_application.html` | template | 31 | page: Rabbi application · MaaserMart |
 | `apps/accounts/templates/accounts/rabbi_signup.html` | template | 39 | page: Sign up as a rabbi · MaaserMart |
 | `apps/accounts/templates/accounts/signup.html` | template | 40 | page: Sign up · MaaserMart |
-| `apps/accounts/templates/accounts/signup_choice.html` | template | 34 | page: Sign up · MaaserMart |
+| `apps/accounts/templates/accounts/signup_choice.html` | template | 35 | page: Sign up · MaaserMart |
 | `apps/accounts/templates/accounts/signup_verify.html` | template | 26 | page: Enter your code · MaaserMart |
 | `apps/accounts/urls.py` | python | 29 |  |
-| `apps/accounts/views.py` | python | 390 | Login, logout, signup, role requests and the dashboard chooser (§6.2.1, §6.2.2). |
+| `apps/accounts/views.py` | python | 402 | Login, logout, signup, role requests and the dashboard chooser (§6.2.1, §6.2.2). |
 
 **`apps/accounts/admin.py`**
 
@@ -1034,7 +1034,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `sync_charity_owner_role` | user_id | — |
 | `dashboard_for` | user | — |
 | `regular_dashboard_for` | user | — |
-| `applicable_roles` | user, roles | — |
+| `applicable_roles` | user, roles, pending_application | — |
 | `role_tabs` | user, roles | — |
 | `is_member` | user_id | bool |
 | `is_technical_supporter` | user_id | bool |
@@ -1716,7 +1716,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/admin.py` | python | 30 | The Django admin's view of a Ticket: read only, like the approval requests. |
 | `apps/support/admin_urls.py` | python | 15 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-027). |
 | `apps/support/apps.py` | python | 15 | Django's app configuration for this app. |
-| `apps/support/context_processors.py` | python | 105 | The nav bar's links, so the template cannot advertise a page that 404s. |
+| `apps/support/context_processors.py` | python | 113 | The nav bar's links, so the template cannot advertise a page that 404s. |
 | `apps/support/contracts.py` | python | 56 | Values support hands to its own templates (D-073). |
 | `apps/support/management/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/support/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
@@ -1758,7 +1758,7 @@ objects, functions and tables each module defines, with the kind of each name.
 
 | Name | Kind | Fields / notes |
 |---|---|---|
-| `NavDestination` | dataclass | `label: str`, `url: str` |
+| `NavDestination` | dataclass | `label: str`, `url: str`, `members_only: bool` |
 | `TicketAlert` | dataclass | `label: str`, `url: str`, `count: int` |
 
 | Function | Takes | Returns |
@@ -2388,7 +2388,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `config/__init__.py` | python (package marker) | 3 | package marker. |
 | `config/celery.py` | python | 9 |  |
 | `config/settings/__init__.py` | python (package marker) | 0 | package marker. |
-| `config/settings/base.py` | python | 227 | Settings shared by every environment. |
+| `config/settings/base.py` | python | 238 | Settings shared by every environment. |
 | `config/settings/local.py` | python | 20 | Local development: DEBUG on, console email unless SES is asked for, Celery inline. |
 | `config/settings/prod.py` | python | 117 | Production: behind Caddy + Gunicorn, Postgres on RDS, SQS for Celery, SES for email. |
 | `config/settings/test.py` | python | 46 | Test runs: fast hashing, in-memory email, Celery inline. |
@@ -2410,6 +2410,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `WSGI_APPLICATION` | str |
 | `TEMPLATES` | list |
 | `DATABASES` | dict |
+| `LOCAL_DATABASE_HOSTS` | frozenset |
+| `DATABASE_HOST` | expression |
 | `CACHES` | dict |
 | `TRUSTED_PROXY_IPS` | list |
 | `AUTH_USER_MODEL` | str |
@@ -2500,7 +2502,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `CHATBOT_MODEL` | str |
 | `OPENAI_API_KEY` | str |
 | `DEEPSEEK_API_KEY` | str |
-| `LOCAL_TEST_HOSTS` | set |
+| `LOCAL_TEST_HOSTS` | expression |
 
 ### 5.13 templates — the files no app owns
 
@@ -2511,7 +2513,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `templates/500.html` | template | 12 | page: Something went wrong &middot; MaaserMart |
 | `templates/503.html` | template | 20 | page: The database is waking up |
 | `templates/admin/index.html` | template | 13 | template |
-| `templates/base.html` | template | 77 | page: MaaserMart |
+| `templates/base.html` | template | 82 | page: MaaserMart |
 
 ### 5.14 static — CSS, JS, vendor, images
 
@@ -2566,7 +2568,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/integration/test_rabbi_request.py` | python | 587 | Rabbi signup, the application, its status page and the admin queue (D-YOSEF-rabbi-signup). |
 | `tests/integration/test_seed.py` | python | 77 | The dev seed command every developer runs after setup (D-022, D-030, D-038). |
 | `tests/integration/test_signup.py` | python | 600 | Member signup with an emailed code (§6.2.2, D-YOSEF-member-signup). |
-| `tests/integration/test_stacked_roles.py` | python | 191 | Roles are separate, and adding one is deliberate (D-YOSEF-roles-separate). |
+| `tests/integration/test_stacked_roles.py` | python | 286 | Roles are separate, and adding one is deliberate (D-YOSEF-roles-separate). |
 | `tests/support/__init__.py` | python (package marker) | 0 | package marker. |
 | `tests/support/css.py` | python | 85 | Read the stylesheet the way a browser resolves it, as far as text can. |
 | `tests/support/rds.py` | python | 71 | Fakes for the AWS calls the wake gate makes (D-070). |
@@ -2583,7 +2585,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_codebase_map.py` | python | 61 | The map lists every tracked file (#63). |
 | `tests/unit/test_css_helper.py` | python | 55 | `tests/support/css.py` answers the question the contract tests ask it (audit T2). |
 | `tests/unit/test_dashboard_guards.py` | python | 116 | Each dashboard checks its own role on the server, on every request (issue #88). |
-| `tests/unit/test_database_settings.py` | python | 39 | The connection settings a database that gets stopped needs (D-070). |
+| `tests/unit/test_database_settings.py` | python | 88 | The connection settings a database that gets stopped needs (D-070). |
 | `tests/unit/test_database_wake.py` | python | 144 | The wake gate where it meets a request (D-070). |
 | `tests/unit/test_decisions_log.py` | python | 45 | The decisions log has one entry per ID (#90, #91). |
 | `tests/unit/test_event_services.py` | python | 44 | The events app's public interface (§6.1). |
@@ -2615,7 +2617,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_support_tickets.py` | python | 458 | Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072). |
 | `tests/unit/test_supporter_dashboard.py` | python | 172 | The technical supporter's pages and the submitter's consent (§6.3.4, SRS 2.4, D-089, D-090). |
 | `tests/unit/test_template_contract.py` | python | 379 | Contract tests between the listing template and the values it receives. |
-| `tests/unit/test_test_settings.py` | python | 57 | The test settings refuse a remote database, so the suite stays fast. |
+| `tests/unit/test_test_settings.py` | python | 59 | The test settings refuse a remote database, so the suite stays fast. |
 | `tests/unit/test_ticket_queue.py` | python | 252 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-073). |
 | `tests/unit/test_verification_helper.py` | python | 42 | The verification plumbing shared by accounts and support (D-079). |
 | `tests/unit/test_views.py` | python | 11 | Black-box page contracts for the listing (design doc §6.2.x). |
@@ -2634,8 +2636,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2736 |  |
-| `docs/DECISIONS.md` | markdown | 1457 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2739 |  |
+| `docs/DECISIONS.md` | markdown | 1489 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |

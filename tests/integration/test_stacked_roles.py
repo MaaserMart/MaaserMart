@@ -189,3 +189,98 @@ def test_a_member_can_review(client):
     charity = CharityFactory()
     client.force_login(member())
     assert client.post(f"/charity/{charity.id}/review/", {"rating": 5}).status_code == 302
+
+
+# --- what the app offers, and what it promises (D-098) -----------------------
+# §6.2.2 makes the signup chooser the way to add a role the account does not hold
+# ("a member cannot sign up for another member account, a rabbi cannot sign up for
+# another rabbi account"), UC-02 says "allows members of one role to sign up for
+# other roles", and §6.3.1 makes the maaser tools "access to members only".
+
+
+def test_a_rabbi_is_offered_the_member_role(client):
+    client.force_login(rabbi())
+
+    page = client.get("/accounts/apply/").content.decode()
+
+    assert 'href="/accounts/member-signup/"' in page
+
+
+def test_a_rabbi_takes_the_offered_member_role_and_reaches_its_pages(client):
+    """The route the audit found missing: nothing offered the member role to a rabbi."""
+    user = rabbi()
+    client.force_login(user)
+    assert client.get("/tools/").status_code == 404
+    assert client.get("/dashboard/member/").status_code == 404
+
+    assert client.post("/accounts/member-signup/").url == "/dashboard/member/"
+
+    assert client.get("/tools/").status_code == 200
+    assert client.get("/dashboard/member/").status_code == 200
+
+
+def test_the_apply_page_promises_nothing_it_does_not_give(client):
+    """It used to say "You keep everything a member has" to an account with no member role."""
+    client.force_login(rabbi())
+
+    page = client.get("/accounts/apply/").content.decode()
+
+    assert "everything a member has" not in page
+    assert "haskama" in page  # each role's own page is what it names
+
+
+def test_a_member_is_offered_the_roles_it_does_not_hold_and_not_its_own(client):
+    client.force_login(member())
+
+    page = client.get("/accounts/apply/").content.decode()
+
+    assert 'href="/accounts/rabbi-application/"' in page
+    assert 'href="/accounts/owner-application/"' in page
+    assert 'href="/accounts/member-signup/"' not in page
+
+
+def test_a_rabbi_without_the_member_role_is_not_offered_the_maaser_tools(client):
+    """Offered and then answered 404, which is the dead end the nav was built to avoid."""
+    page = tabs(client, rabbi())
+
+    assert "Maaser tools" not in page
+
+
+def test_a_member_is_offered_the_maaser_tools(client):
+    assert "Maaser tools" in tabs(client, member())
+
+
+def test_a_visitor_still_sees_the_maaser_tools(client):
+    """§7.2 lists it in the bar, and a visitor clicking it gets the login page."""
+    assert "Maaser tools" in client.get(PAGE).content.decode()
+
+
+# --- a waiting application does not close every other door ------------------
+
+
+def waiting_applicant():
+    """An account whose rabbi application is on file (the one-application rule)."""
+    user = UserFactory()
+    approvals.submit_rabbi_request(user, "Moshe Cohen", "Rav")
+    return user
+
+
+def test_a_waiting_applicant_is_offered_the_member_role_only(client):
+    client.force_login(waiting_applicant())
+
+    page = client.get("/accounts/apply/").content.decode()
+
+    assert 'href="/accounts/member-signup/"' in page
+    assert 'href="/accounts/rabbi-application/"' not in page
+    assert 'href="/accounts/owner-application/"' not in page
+
+
+def test_a_waiting_applicant_can_add_the_member_role_and_use_its_pages(client):
+    """The member role is not an application, so waiting for an admin must not block it."""
+    user = waiting_applicant()
+    client.force_login(user)
+
+    assert client.post("/accounts/member-signup/").url == "/dashboard/member/"
+
+    assert roles(user) == {"member"}
+    assert client.get("/tools/").status_code == 200

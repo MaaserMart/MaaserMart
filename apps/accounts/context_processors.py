@@ -14,7 +14,7 @@ from django.utils.functional import SimpleLazyObject
 from apps.approvals import services as approvals
 
 from .routing import dashboard_url
-from .services import applicable_roles, can_use_chatbot, find_role, role_tabs
+from .services import MEMBER, applicable_roles, can_use_chatbot, find_role, role_tabs
 
 
 @dataclass(frozen=True)
@@ -34,13 +34,16 @@ def account_tabs(request) -> dict:
         "account_tabs": SimpleLazyObject(lambda: state()[0]),
         "can_apply": SimpleLazyObject(lambda: state()[1]),
         "can_use_chatbot": SimpleLazyObject(lambda: state()[2]),
+        # The nav hides the member-only links without it (§6.3.1, D-098): a rabbi
+        # without the member role was offered "Maaser tools" and answered 404.
+        "is_member": SimpleLazyObject(lambda: state()[3]),
     }
 
 
 def _state(user):
-    """The tabs, whether to offer the "Apply" link, and whether the chatbot is allowed."""
+    """The tabs, the "Apply" link, the chatbot, and whether this account is a member."""
     if user is None or not user.is_authenticated:
-        return (), False, False
+        return (), False, False, False
     # One role read for the whole nav: the tabs, the apply check and the chatbot
     # all used to call `find_role` separately (P4).
     roles = find_role(user)
@@ -48,7 +51,7 @@ def _state(user):
     application = approvals.latest_application(user)
     if application is not None and application[1] != approvals.Status.APPROVED:
         tabs.append(AccountTab("My application", reverse("accounts:pending")))
-    # One application per account: the "Apply" link is only for those who haven't,
-    # and who don't hold every role there is to apply for.
-    can_apply = application is None and bool(applicable_roles(user, roles))
-    return tuple(tabs), can_apply, can_use_chatbot(user, roles)
+    # One application per account, and the member role is never an application, so
+    # the link stays while a rabbi or owner application waits (D-098).
+    can_apply = bool(applicable_roles(user, roles, pending_application=application is not None))
+    return tuple(tabs), can_apply, can_use_chatbot(user, roles), MEMBER in roles
