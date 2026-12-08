@@ -6,7 +6,7 @@
       <h1>Your dashboard</h1>
       <p>Maaser owed: <strong>{{ summary.owed|floatformat:2 }}</strong> &middot; <a href="{% url 'tools:index' %}">Maaser tools</a></p>
       {# Any signed-in account may apply once (D-YOSEF-roles-separate); the page shows the application if sent. #}
-      {% if can_apply %}<p>A rabbi, or run a charity? <a href="{% url 'accounts:apply' %}">Apply as a rabbi or charity owner</a></p>{% endif %}
+      {% if can_apply %}<p>Want another role too? <a href="{% url 'accounts:apply' %}">Add a role</a></p>{% endif %}
     </header>
     {% if messages %}
       {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}

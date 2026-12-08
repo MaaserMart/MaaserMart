@@ -129,7 +129,7 @@ def test_an_admin_gets_an_admin_tab(client):
 
 def test_a_roleless_account_is_offered_an_application(client):
     user = UserFactory()
-    assert 'href="/accounts/apply/">Apply for a role<' in tabs(client, user)
+    assert 'href="/accounts/apply/">Add a role<' in tabs(client, user)
 
 
 def test_an_account_with_a_pending_application_has_my_application(client):

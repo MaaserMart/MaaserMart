@@ -31,7 +31,7 @@
 
       {% if user.is_authenticated %}
         {% if can_apply %}
-          <li><a href="{% url 'accounts:apply' %}">Apply for a role</a></li>
+          <li><a href="{% url 'accounts:apply' %}">Add a role</a></li>
         {% endif %}
         {% for tab in account_tabs %}
           <li><a href="{{ tab.url }}">{{ tab.label }}</a></li>
