@@ -13,6 +13,7 @@ import hashlib
 from django.contrib.auth import authenticate, login
 from django.core.cache import caches
 from django.db import connection, transaction
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from . import routing
@@ -157,12 +158,23 @@ def redirect_after_login(request, user):
 
 
 def dashboard_for(user):
-    """Where login lands (D-YOSEF-stacked-roles).
+    """Where login lands (D-YOSEF-stacked-roles, D-099).
 
     Read from the database on every call, so a role granted or removed counts at
-    once. The choice itself is `routing.dashboard_for_roles`.
+    once. An account with no role is an applicant — a rabbi or owner who signed up
+    and is waiting for an admin — and lands on the state of that application, which
+    itself sends an account that never applied to the page that adds a role.
     """
-    return routing.dashboard_for_roles(find_role(user))
+    roles = find_role(user)
+    if not roles:
+        # An applicant with an application on file lands on its state; an account
+        # that never applied lands where it can add a role.
+        from apps.approvals import services as approvals
+
+        if approvals.latest_application(user) is not None:
+            return reverse("accounts:pending")
+        return reverse("accounts:apply")
+    return routing.dashboard_for_roles(roles)
 
 
 def regular_dashboard_for(user):

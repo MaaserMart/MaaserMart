@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 48,
+  "next_id": 50,
   "tasks": [
     {
       "id": 1,
@@ -672,7 +672,37 @@
       },
       "created": "2026-12-07T22:52:37.124731369Z",
       "updated": "2026-12-07T22:52:37.124731369Z"
+    },
+    {
+      "id": 48,
+      "title": "Let one signup pick several roles at once: one code, member at once, an application for each role an admin decides (D-099)",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/accounts/signup.py"
+      },
+      "actor": "particle-1",
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-08T01:04:57.617909065Z",
+      "updated": "2026-12-08T01:04:57.617909065Z"
+    },
+    {
+      "id": 49,
+      "title": "Split the pages that switch on a role inside one view: approvals decide per kind, applications per role (D-099)",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "apps/approvals/views.py"
+      },
+      "actor": "particle-1",
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-08T01:04:57.632227539Z",
+      "updated": "2026-12-08T01:04:57.632227539Z"
     }
   ],
-  "last_commit": "83b8183524710b2e13a329eef9ba78c81c3252c9"
+  "last_commit": "e2f50ea59cd8a947d93d3171b184c92a560c670c"
 }

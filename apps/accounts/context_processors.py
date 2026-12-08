@@ -51,7 +51,9 @@ def _state(user):
     application = approvals.latest_application(user)
     if application is not None and application[1] != approvals.Status.APPROVED:
         tabs.append(AccountTab("My application", reverse("accounts:pending")))
-    # One application per account, and the member role is never an application, so
-    # the link stays while a rabbi or owner application waits (D-098).
-    can_apply = bool(applicable_roles(user, roles, pending_application=application is not None))
+    # One application at a time, and the member role is never an application, so the
+    # link stays while a rabbi or owner application waits (D-098). A rejected one is
+    # shown under "My application" and does not block the link (D-099).
+    waiting = approvals.pending_application(user) is not None
+    can_apply = bool(applicable_roles(user, roles, pending_application=waiting))
     return tuple(tabs), can_apply, can_use_chatbot(user, roles), MEMBER in roles

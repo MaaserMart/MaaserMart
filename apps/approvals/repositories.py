@@ -99,7 +99,7 @@ def _row(request: ApprovalRequest) -> RequestRow:
 class ApprovalRepository(Protocol):
     """Every read and write the approval services need."""
 
-    def has_role_application(self, user_id) -> bool: ...
+    def has_pending_application(self, user_id) -> bool: ...
 
     def create_request(self, kind, submitted_by_id, batch_id) -> int: ...
 
@@ -129,10 +129,16 @@ class ApprovalRepository(Protocol):
 class DjangoApprovalRepository:
     """Approvals' four tables, read and written from the project database."""
 
-    def has_role_application(self, user_id) -> bool:
-        """One role application per account, of either kind and whatever its outcome."""
+    def has_pending_application(self, user_id) -> bool:
+        """One role application at a time, of either kind; a rejected one frees the door.
+
+        D-099 lets an account ask again after a rejection, so only a request still
+        waiting for an admin counts.
+        """
         return ApprovalRequest.objects.filter(
-            submitted_by_id=user_id, kind__in=(Kind.RABBI, Kind.OWNER_CLAIM)
+            submitted_by_id=user_id,
+            kind__in=(Kind.RABBI, Kind.OWNER_CLAIM),
+            status=Status.PENDING,
         ).exists()
 
     def create_request(self, kind, submitted_by_id, batch_id) -> int:

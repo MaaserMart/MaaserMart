@@ -266,8 +266,8 @@ def test_after_claiming_the_account_has_a_my_application_tab(client):
     response = client.post(
         "/accounts/login/", {"username": "dlevi", "password": ACCOUNT["password"]}
     )
-    assert response.url == "/"
-    client.get(response.url)  # Follows home to the listing, where the nav lives.
+    assert response.url == "/accounts/pending/"
+    client.get(response.url)  # The state of the application he is waiting on.
     assert "My application" in client.get("/charity/").content.decode()
     assert "under review" in client.get(STATUS).content.decode()
 
@@ -288,7 +288,9 @@ def test_an_approved_owner_gets_an_owner_tab_and_cannot_claim_again(client):
     page = client.get("/dashboard/member/").content.decode()
     assert 'href="/dashboard/owner/">Charity owner dashboard<' in page
     assert "My application" not in page
-    assert client.get(CLAIM).url == STATUS
+    # Already an owner: the claim page sends him to his own dashboard, not to a
+    # "waiting" page for a decision that was made.
+    assert client.get(CLAIM).url == "/dashboard/owner/"
 
 
 def test_the_admin_queue_can_approve_a_claim(client):

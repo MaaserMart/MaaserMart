@@ -127,9 +127,18 @@ def test_one_role_never_goes_to_the_chooser():
     assert go(user_with(Role.RABBI)) != "/accounts/choose-dashboard/"
 
 
-def test_a_user_with_no_roles_goes_home():
-    """A new rabbi or owner signup waits for approval with no role (D-YOSEF-roles-separate)."""
-    assert go(user_with()) == reverse("home")
+def test_a_user_with_no_roles_lands_where_he_can_add_one():
+    """No role and no application: the page that adds a role (D-099)."""
+    assert go(user_with()) == reverse("accounts:apply")
+
+
+def test_a_user_with_no_roles_and_an_application_lands_on_its_state():
+    """A rabbi or owner waiting for an admin lands on "your application is pending" (D-099)."""
+    from apps.approvals.services import submit_rabbi_request
+
+    user = user_with()
+    submit_rabbi_request(user, "Moshe Cohen", "Rav")
+    assert go(user) == reverse("accounts:pending")
 
 
 def test_a_member_with_a_pending_application_goes_to_the_member_dashboard():

@@ -106,14 +106,16 @@ def test_a_rabbi_cannot_apply_again():
     assert RabbiProfile.objects.get(user=rabbi).display_name != "Someone Else"
 
 
-def test_after_a_rejection_the_user_cannot_apply_again():
-    """One application per account, whatever its outcome (D-YOSEF-rabbi-signup)."""
+def test_after_a_rejection_the_user_can_apply_again():
+    """One application *at a time*: a rejection frees the door (D-099)."""
     user = applicant()
     request = submitted(user)
     approvals.decide_request(request.pk, False, admin())
+
     outcome = approvals.submit_rabbi_request(user, "Moshe Cohen", "Rabbi")
-    assert outcome is approvals.SubmitOutcome.ALREADY_APPLIED
-    assert ApprovalRequest.objects.filter(submitted_by=user).count() == 1
+
+    assert outcome is approvals.SubmitOutcome.SUBMITTED
+    assert ApprovalRequest.objects.filter(submitted_by=user).count() == 2
 
 
 def test_another_users_pending_request_does_not_block_this_one():
@@ -361,10 +363,11 @@ def test_the_application_takes_no_user_id_from_the_post(client):
 # --- logging in while the application waits -------------------------------
 
 
-def test_logging_in_before_applying_lands_on_the_site_with_an_apply_link(client):
+def test_logging_in_before_applying_lands_on_the_page_that_adds_a_role(client):
+    """No role and nothing applied: the page that adds a role is what he lands on (D-099)."""
     sign_up_as_rabbi(client)
     response = log_in(client)
-    assert response.url == reverse("home")
+    assert response.url == reverse("accounts:apply")
     page = client.get("/charity/").content.decode()
     assert reverse("accounts:apply") in page
     page = client.get(reverse("accounts:apply")).content.decode()
@@ -376,7 +379,7 @@ def test_while_pending_he_uses_the_site_with_a_my_application_tab(client):
     sign_up_as_rabbi(client)
     apply(client)
     response = log_in(client)
-    assert response.url == reverse("home")
+    assert response.url == reverse("accounts:pending")
     page = client.get("/charity/").content.decode()
     assert f'href="{STATUS}">My application<' in page
     assert "still under review" in client.get(STATUS).content.decode()
@@ -402,7 +405,9 @@ def test_a_rejected_applicant_is_told_where_to_write(client, settings):
     page = client.get(STATUS).content.decode()
     assert "Your rabbi application wasn&#x27;t approved" in page
     assert "help@example.org" in page
-    assert client.get(APPLY).url == STATUS  # Can't apply again.
+    # A rejection frees the page: he may ask again (D-099).
+    page = client.get(APPLY).content.decode()
+    assert 'name="display_name"' in page  # the rabbi application form again
 
 
 def test_an_approved_rabbi_lands_on_his_dashboard(client):

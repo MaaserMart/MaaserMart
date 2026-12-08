@@ -8,6 +8,7 @@
   {% elif status == "rejected" %}
     <h1 class="auth__title">Application not approved</h1>
     <p class="empty">{{ message }}</p>
+    <p><a href="{% url 'accounts:apply' %}">Ask again, or add another role</a></p>
   {% else %}
     <h1 class="auth__title">Application approved</h1>
     <p class="empty">{{ message }}</p>

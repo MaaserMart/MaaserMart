@@ -94,7 +94,7 @@ def rejected_message(role):
 
 class SubmitOutcome(enum.Enum):
     SUBMITTED = "submitted"
-    ALREADY_APPLIED = "already_applied"  # One application per account, whatever its outcome.
+    ALREADY_APPLIED = "already_applied"  # An application is already waiting for an admin.
     ALREADY_GRANTED = "already_granted"
     NO_SUCH_CHARITY = "no_such_charity"
 
@@ -196,8 +196,8 @@ def submit_owner_claim(user, charity_id):
 
 
 def _has_applied(user):
-    """One role application per account, of either kind and whatever its outcome."""
-    return _repo.has_role_application(user.pk)
+    """One role application at a time, of either kind (D-YOSEF-roles-separate, D-099)."""
+    return _repo.has_pending_application(user.pk)
 
 
 def can_apply(user):
@@ -318,6 +318,18 @@ def latest_application(user):
         return None
     kind, status = row
     return role_words(kind), status
+
+
+def pending_application(user):
+    """The application still waiting for an admin, or None (D-099).
+
+    A rejected one is not an application in this sense: the account may ask again,
+    and a roleless one keeps the member role on offer while it waits.
+    """
+    application = latest_application(user)
+    if application is not None and application[1] == Status.PENDING:
+        return application
+    return None
 
 
 def pending_count():

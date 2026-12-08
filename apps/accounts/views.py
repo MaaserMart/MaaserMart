@@ -270,15 +270,16 @@ def signup_verify_view(request):
 def _cannot_apply(request, role=None):
     """None if this user may apply; else where to send them (D-YOSEF-roles-separate).
 
-    Any signed-in account may apply as a rabbi or charity owner, once per account:
-    someone who already applied, whatever the outcome, is shown that application.
-    A role already held, however it was given, can't be applied for (`role`; None
-    means any role). An account with no role yet (a rabbi or owner who signed up
-    but has not completed the application) may apply.
+    Any signed-in account may apply as a rabbi or charity owner, one application at
+    a time: while one waits for an admin it is shown instead. A rejection is not a
+    waiting application, so the account may ask again (D-099). A role already held,
+    however it was given, can't be applied for (`role`; None means any role). An
+    account with no role yet (a rabbi or owner who signed up but has not completed
+    the application) may apply.
     """
     if not request.user.is_authenticated:
         return redirect("accounts:login")
-    if approvals.latest_application(request.user) is not None:
+    if approvals.pending_application(request.user) is not None:
         return redirect("accounts:pending")
     applicable = applicable_roles(request.user)
     if role is not None and role not in applicable:
@@ -363,11 +364,12 @@ def apply_view(request):
     decides. §6.2.2 and UC-02 make this the page a signed-in account uses to take
     a second role, so it must offer the member role as well (it did not).
 
-    One application per account (§D-YOSEF-roles-separate) still holds: an account
-    with an application on file is shown that only, plus the member role, which is
-    not an application and is the one thing that makes the waiting account useful.
+    One application at a time (D-YOSEF-roles-separate) still holds: an account with
+    one waiting for an admin is offered the member role only, which is not an
+    application and is the one thing that makes the waiting account useful. A
+    rejection frees the page for another try (D-099).
     """
-    application = approvals.latest_application(request.user)
+    application = approvals.pending_application(request.user)
     applicable = applicable_roles(request.user, pending_application=application is not None)
     if not applicable:
         if application is not None:
