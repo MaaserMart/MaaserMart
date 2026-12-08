@@ -124,6 +124,12 @@ DATABASE_URL=postgres://maasermart@127.0.0.1:5433/maasermart_dev uv run pytest
 ```
 Add `-n 0` to run in one process, and do not add `--reuse-db`: the rate limiter's counters outlive a test transaction, so a reused test database makes the signup tests fail (see D-096).
 
+`uv run python scripts/walkthrough.py --base http://127.0.0.1:8123 --admin-password "$ADMIN_PASSWORD" --log /tmp/maasermart-dev.log`
+walks the **running** app over HTTP with a real session: it signs in as the seeded
+accounts, signs one new account up for three roles, approves it from the queue, and
+fails if anything a visitor would notice is wrong. Run it against a dev server
+(`./dev.sh`) after `./dev.sh --fresh` seeded the database (D-102).
+
 ## Working on the code
 
 Read [CLAUDE.md](CLAUDE.md) for the project rules, and [docs/DECISIONS.md](docs/DECISIONS.md) for the decisions that override or fill gaps in the design doc.

@@ -1,5 +1,7 @@
 """The dev seed command every developer runs after setup (D-022, D-030, D-038)."""
 
+from unittest import mock
+
 import pytest
 from django.core.management import CommandError, call_command
 
@@ -75,3 +77,23 @@ def test_seed_refuses_without_debug(settings):
     settings.DEBUG = False
     with pytest.raises(CommandError, match="DEBUG"):
         call_command("seed")
+
+
+def test_seed_refuses_a_database_that_is_not_local(settings):
+    """The .env written for ./live.sh points at RDS; seed must not fill it (D-102).
+
+    `patch.dict` and not `settings.DATABASES["default"]["HOST"] = ...`: the settings
+    fixture restores the mapping it swapped, not a key changed inside it, so writing
+    into the dict would leave pytest-django dropping the test database at an RDS host
+    at the end of the run.
+    """
+    settings.DEBUG = True
+
+    with mock.patch.dict(
+        settings.DATABASES["default"],
+        {"HOST": "maasermart-db.abc.us-east-2.rds.amazonaws.com"},
+    ):
+        with pytest.raises(CommandError, match="only runs on a local database"):
+            call_command("seed")
+
+    assert not Charity.objects.exists()

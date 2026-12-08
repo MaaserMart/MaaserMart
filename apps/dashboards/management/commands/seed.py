@@ -21,10 +21,10 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from apps.accounts.models import RoleAssignment, User
-from apps.approvals.models import ApprovalRequest
+from apps.accounts.models import CharityOwner, RabbiProfile, RoleAssignment, User
+from apps.approvals.models import ApprovalRequest, NewCharityRequest
 from apps.charities import services as charities
-from apps.charities.models import Charity, Link
+from apps.charities.models import Charity, CharityDomain, CharityLocation, Domain, Link, Location
 from apps.events.models import Event
 
 Role = RoleAssignment.Role
@@ -272,6 +272,18 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError("seed only runs with DEBUG on (local development).")
+        # A local database, the same rule the test settings keep (D-096, D-102). The
+        # `.env` written for ./live.sh points DATABASE_URL at RDS, and this command
+        # invents charities, users and events: pointed at a real server it would fill a
+        # live directory with fabricated organizations. The empty-tables check below is
+        # not enough on its own — a freshly migrated RDS instance is empty.
+        host = settings.DATABASES["default"].get("HOST") or ""
+        if host not in settings.LOCAL_DATABASE_HOSTS:
+            raise CommandError(
+                f"seed only runs on a local database, and DATABASE_URL points at {host}. "
+                "It writes invented charities, users and events. Point DATABASE_URL at "
+                "local Postgres (./dev.sh does it for you)."
+            )
         # Never wipe or add to existing data: this could be pointed at a real database.
         filled = [
             model._meta.label
@@ -304,19 +316,37 @@ class Command(BaseCommand):
         )
 
     def seed(self, admin_password):
+        """Build the rows in memory and insert them in batches.
+
+        The factories are used with `.build()`, so the *values* stay the shared ones
+        while the inserts collapse: 1,593 queries became about 90, and the seed tests
+        stopped being a third of the suite (comtai#45). Bulk inserts also skip signals,
+        so no audit row is written for generated data — which is the point, since
+        django-auditlog exists to record what people did, not what a fixture did.
+        Publishing still goes through `charities.publish_charity`, so the 18 approved
+        charities carry the event the charity page and "last updated" read (D-038).
+        """
         from tests import factories as f
 
         admin = User.objects.create_superuser("admin", "admin@example.com", admin_password)
-        domains = [f.DomainFactory(name=name) for name in DOMAINS]
-        locations = [f.LocationFactory(name=n, region=r, country=c) for n, r, c in LOCATIONS]
+        domains = Domain.objects.bulk_create([f.DomainFactory.build(name=name) for name in DOMAINS])
+        locations = Location.objects.bulk_create(
+            [f.LocationFactory.build(name=n, region=r, country=c) for n, r, c in LOCATIONS]
+        )
         domains_by_name = {domain.name: domain for domain in domains}
         location_by_name = {location.name: location for location in locations}
 
         members = self.users("member", MEMBERS, Role.MEMBER)
         owners = self.users("owner", OWNERS, Role.CHARITY_OWNER)
         rabbis = self.users("rabbi", RABBIS, Role.RABBI)
-        for rabbi in rabbis:
-            f.RabbiProfileFactory(user=rabbi)
+        RabbiProfile.objects.bulk_create(
+            [
+                f.RabbiProfileFactory.build(
+                    user=rabbi, display_name=f"{rabbi.first_name} {rabbi.last_name}"
+                )
+                for rabbi in rabbis
+            ]
+        )
         # Each seeded account has exactly the role its name says (D-YOSEF-roles-separate):
         # member1 is a member, owner1 a charity owner, rabbi1 a rabbi. No role is added
         # to another automatically, so a rabbi cannot use the member tools unless they
@@ -324,54 +354,85 @@ class Command(BaseCommand):
 
         # One batch id per group of requests, so the queue can decide several at once.
         batch_ids = [uuid.uuid4() for _ in range(-(-(APPROVED + PENDING) // BATCH_SIZE))]
-        rows = []
-        for i, seed_charity in enumerate(REAL_CHARITIES):
-            approved = i < APPROVED
-            charity = f.CharityFactory(
+        rows = [
+            f.CharityFactory.build(
                 name=seed_charity.name,
                 tagline=seed_charity.tagline,
                 image=IMAGE_PATHS[i % len(IMAGE_PATHS)],
                 # Hidden until approved, as a requested charity starts (D-038).
                 is_visible=False,
             )
-            for domain_name in seed_charity.domains:
-                f.CharityDomainFactory(charity=charity, domain=domains_by_name[domain_name])
-            f.CharityLocationFactory(
-                charity=charity, location=location_by_name[seed_charity.location]
-            )
-            for kind, url in (
-                (Link.Kind.WEBSITE_DONATE, seed_charity.donate),
-                (Link.Kind.WEBSITE_ABOUT, seed_charity.about),
-                (Link.Kind.WEBSITE_CONTACT, seed_charity.about),
-            ):
-                f.LinkFactory(charity=charity, kind=kind, url=url)
-            f.NewCharityRequestFactory(
-                charity=charity,
-                approval_request__submitted_by=self.rng.choice(owners),
-                approval_request__status=Status.APPROVED if approved else Status.PENDING,
-                approval_request__decided_by=admin if approved else None,
-                approval_request__batch_id=batch_ids[i // BATCH_SIZE],
-            )
-            if approved:
-                # Through the service, as approvals will do, so it records its event (D-038).
-                charities.publish_charity(charity.id, by_user_id=admin.id)
-            rows.append(charity)
+            for i, seed_charity in enumerate(REAL_CHARITIES)
+        ]
+        Charity.objects.bulk_create(rows)
+        CharityDomain.objects.bulk_create(
+            [
+                f.CharityDomainFactory.build(charity=charity, domain=domains_by_name[domain_name])
+                for charity, seed_charity in zip(rows, REAL_CHARITIES, strict=True)
+                for domain_name in seed_charity.domains
+            ]
+        )
+        CharityLocation.objects.bulk_create(
+            [
+                f.CharityLocationFactory.build(
+                    charity=charity, location=location_by_name[seed_charity.location]
+                )
+                for charity, seed_charity in zip(rows, REAL_CHARITIES, strict=True)
+            ]
+        )
+        Link.objects.bulk_create(
+            [
+                f.LinkFactory.build(charity=charity, kind=kind, url=url)
+                for charity, seed_charity in zip(rows, REAL_CHARITIES, strict=True)
+                for kind, url in (
+                    (Link.Kind.WEBSITE_DONATE, seed_charity.donate),
+                    (Link.Kind.WEBSITE_ABOUT, seed_charity.about),
+                    (Link.Kind.WEBSITE_CONTACT, seed_charity.about),
+                )
+            ]
+        )
+        requests = ApprovalRequest.objects.bulk_create(
+            [
+                ApprovalRequest(
+                    submitted_by=self.rng.choice(owners),
+                    kind=ApprovalRequest.Kind.NEW_CHARITY,
+                    status=Status.APPROVED if i < APPROVED else Status.PENDING,
+                    decided_by=admin if i < APPROVED else None,
+                    batch_id=batch_ids[i // BATCH_SIZE],
+                )
+                for i in range(len(rows))
+            ]
+        )
+        NewCharityRequest.objects.bulk_create(
+            [
+                NewCharityRequest(approval_request=request, charity=charity)
+                for request, charity in zip(requests, rows, strict=True)
+            ]
+        )
+        for charity in rows[:APPROVED]:
+            # Through the service, as approvals will do, so it records its event (D-038).
+            charities.publish_charity(charity.id, by_user_id=admin.id)
         approved = rows[:APPROVED]
 
-        for owner in owners:
-            f.CharityOwnerFactory(user=owner, charity=self.rng.choice(approved))
+        CharityOwner.objects.bulk_create(
+            [
+                f.CharityOwnerFactory.build(user=owner, charity=self.rng.choice(approved))
+                for owner in owners
+            ]
+        )
         # No reviews or haskamas: fabricating either would be a fake endorsement
         # of a real organization named above.
         self.events(approved, members)
 
     def users(self, prefix, count, role):
+        """`prefix1`..`prefixN`, each holding exactly `role`, in two inserts."""
         from tests import factories as f
 
-        made = []
-        for i in range(1, count + 1):
-            user = f.UserFactory(username=f"{prefix}{i}")
-            f.RoleAssignmentFactory(user=user, role=role)
-            made.append(user)
+        made = [f.UserFactory.build(username=f"{prefix}{i}") for i in range(1, count + 1)]
+        User.objects.bulk_create(made)
+        RoleAssignment.objects.bulk_create(
+            [f.RoleAssignmentFactory.build(user=user, role=role) for user in made]
+        )
         return made
 
     def events(self, approved, members):
@@ -391,10 +452,17 @@ class Command(BaseCommand):
                     user=user,
                     action=Event.Action.LINK_CLICK if click else Event.Action.VIEW,
                     link=self.rng.choice(links[charity.id]) if click else None,
+                    # Spread over the last 90 days, so popular and trending have a
+                    # window to work over. `auto_now_add` would stamp "now" on every
+                    # row, so the column is filled here and that stamp is off for this
+                    # one insert; rewriting the dates afterwards cost a 8,018-branch
+                    # CASE expression and most of the seed's time (comtai#45).
+                    created=self.now - timedelta(minutes=self.rng.randint(0, 90 * 24 * 60)),
                 )
             )
-        events = Event.objects.bulk_create(events)
-        # auto_now_add stamps "now" on insert; spread events over the last 90 days instead.
-        for event in events:
-            event.created = self.now - timedelta(minutes=self.rng.randint(0, 90 * 24 * 60))
-        Event.objects.bulk_update(events, ["created"], batch_size=1000)
+        created_field = Event._meta.get_field("created")
+        created_field.auto_now_add = False
+        try:
+            Event.objects.bulk_create(events, batch_size=1000)
+        finally:
+            created_field.auto_now_add = True

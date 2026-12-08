@@ -126,6 +126,12 @@ fi
 export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings.local}"
 export DJANGO_DEBUG="${DJANGO_DEBUG:-true}"
 export DJANGO_ALLOWED_HOSTS="${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}"
+# Emails print to the terminal here, whatever `.env` says: this script is the offline
+# one, and a `.env` written for ./live.sh sets LOCAL_SEND_REAL_EMAIL=true. Inheriting
+# that sent signup codes through SES — and when SES refused the code was simply lost,
+# so the signup looked broken with nothing on screen. Ask for real email explicitly:
+#   LOCAL_SEND_REAL_EMAIL=true ./dev.sh
+export LOCAL_SEND_REAL_EMAIL="${LOCAL_SEND_REAL_EMAIL:-false}"
 
 if [ -z "${DJANGO_SECRET_KEY:-}" ]; then
   KEYFILE="$ROOT/.env.local-key"
