@@ -14,6 +14,9 @@ logs/
 media/
 *.sqlite3
 
+# The test schema fingerprint (D-103)
+.test-db-schema
+
 # OS / editors
 .DS_Store
 .idea/

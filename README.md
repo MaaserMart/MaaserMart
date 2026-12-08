@@ -122,7 +122,11 @@ The suite needs a **local** database. If `.env` points `DATABASE_URL` at RDS (th
 ```bash
 DATABASE_URL=postgres://maasermart@127.0.0.1:5433/maasermart_dev uv run pytest
 ```
-Add `-n 0` to run in one process, and do not add `--reuse-db`: the rate limiter's counters outlive a test transaction, so a reused test database makes the signup tests fail (see D-096).
+Add `-n 0` to run in one process. The test database is **reused** between runs
+(`--reuse-db`): it is rebuilt automatically whenever a migration or a model file
+changes, and the two cache tables are emptied at the start of every run, because the
+rate limiter's counters outlive a test transaction (D-096, D-103). To force a rebuild,
+pass `--create-db`.
 
 `uv run python scripts/walkthrough.py --base http://127.0.0.1:8123 --admin-password "$ADMIN_PASSWORD" --log /tmp/maasermart-dev.log`
 walks the **running** app over HTTP with a real session: it signs in as the seeded

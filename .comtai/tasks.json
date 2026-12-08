@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 50,
+  "next_id": 51,
   "tasks": [
     {
       "id": 1,
@@ -631,7 +631,8 @@
     {
       "id": 45,
       "title": "Seed the test database in bulk: three tests in tests/integration/test_seed.py take 68s of the suite",
-      "state": "todo",
+      "note": "Done as D-102 in d3bc492: factories .build() + bulk_create, 1,593 queries -> 218, seed 5.35s -> 1.74s, each seed test 2.7s -> 1.03s; the 8,018-branch UPDATE CASE is gone.",
+      "state": "done",
       "branch": "finish",
       "location": {
         "file": "tests/integration/test_seed.py"
@@ -641,12 +642,13 @@
         "kind": "manual"
       },
       "created": "2026-12-07T22:52:37.099494639Z",
-      "updated": "2026-12-07T22:52:37.099494639Z"
+      "updated": "2026-12-08T01:43:27.008838549Z"
     },
     {
       "id": 46,
       "title": "Make the two rate-limit flood tests cheaper: test_login_lockout.py spends 23s creating buckets one row at a time",
-      "state": "todo",
+      "note": "Done: floods cut 400->40 and 100->40, guard proven against a merged-cache regression, 0.86s->0.14s and 0.66s->0.28s. The 23s was a parallel artefact; see the new task about per-worker test databases.",
+      "state": "done",
       "branch": "finish",
       "location": {
         "file": "tests/unit/test_login_lockout.py"
@@ -656,11 +658,12 @@
         "kind": "manual"
       },
       "created": "2026-12-07T22:52:37.111700658Z",
-      "updated": "2026-12-07T22:52:37.111700658Z"
+      "updated": "2026-12-08T02:04:55.347730654Z"
     },
     {
       "id": 47,
       "title": "Decide why the rate limiter's counter rows survive the test transaction, which is what makes --reuse-db unusable",
+      "note": "Evidence from the walk-through (D-102): the limiter's counters live in the login/ratelimit cache tables in the database, so a developer's sixth signup from one machine answers 429 and survives a restart. Clearing the two caches is the only way out today; decide whether dev should keep counting across runs.",
       "state": "todo",
       "branch": "finish",
       "location": {
@@ -671,7 +674,7 @@
         "kind": "manual"
       },
       "created": "2026-12-07T22:52:37.124731369Z",
-      "updated": "2026-12-07T22:52:37.124731369Z"
+      "updated": "2026-12-08T01:43:27.014499580Z"
     },
     {
       "id": 48,
@@ -704,7 +707,22 @@
       },
       "created": "2026-12-08T01:04:57.632227539Z",
       "updated": "2026-12-08T01:30:36.725509197Z"
+    },
+    {
+      "id": 50,
+      "title": "Cut the per-worker test-database cost: -n auto creates one migrated test database per xdist worker (~6s each, and they contend)",
+      "state": "todo",
+      "branch": "finish",
+      "location": {
+        "file": "pyproject.toml"
+      },
+      "actor": "particle-1",
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-08T02:04:55.355089376Z",
+      "updated": "2026-12-08T02:04:55.355089376Z"
     }
   ],
-  "last_commit": "d3bc492fc6097505fff2104e3a762aff113063c7"
+  "last_commit": "9f73a331c3ca3b0ac9fd173658426531f5030dc2"
 }

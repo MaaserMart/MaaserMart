@@ -47,12 +47,14 @@ ignore = ["DJ001", "DJ008"]
 [tool.pytest.ini_options]
 # Coverage is measured on every run so the number is not a CI-only mystery
 # (audit T1); the gate is `[tool.coverage.report] fail_under` below.
-# `-n auto` runs the suite on every core (D-096): 3m45s on one process, 1m55s on
-# eight. `-n 0` gives a single process back when a run needs readable output,
-# and the database is recreated every run on purpose: `--reuse-db` kept the rate
-# limiter's counters, which outlive the test transaction, and the signup tests
-# failed on them.
-addopts = "--ds=config.settings.test -n auto --cov=apps --cov=config --cov-report=term-missing:skip-covered"
+# `-n auto` runs the suite on every core (D-096). `-n 0` gives a single process back
+# when a run needs readable output.
+# `--reuse-db` keeps the test database each worker built, which costs about 8 s a worker
+# to build (comtai#50). Two things keep it honest (D-103): tests/conftest.py forces a
+# rebuild the moment a migration or model file changes, and it empties the two cache
+# tables at session start, because the rate limiter's rows outlive a test transaction
+# and used to make the signup tests fail on a reused database (D-096).
+addopts = "--ds=config.settings.test -n auto --reuse-db --cov=apps --cov=config --cov-report=term-missing:skip-covered"
 testpaths = ["tests"]
 
 [tool.coverage.run]

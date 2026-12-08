@@ -1550,3 +1550,18 @@ Rules for this file:
 - Why: the audit's M8 said the suite is green on data the project forbids and that nothing pins what a user sees. The walk-through found two things unit tests could not: `./dev.sh` sending real email, and a signup flow that answered 429 after a few tries from one machine because the limiter's counters live in the database the developer keeps.
 - Not covered, deliberately: no browser and no screenshots, so layout is not judged; the walk-through needs a dev server and a seeded database; and `manage.py migrate` against RDS stays allowed, because `./live.sh --migrate` is how `main` migrates the deployed database.
 - Where in code: `apps/dashboards/management/commands/seed.py`, `dev.sh`, `scripts/walkthrough.py`, `README.md`, `tests/integration/test_seed.py`
+
+## D-103: The test database is reused while its schema matches the code, and starts with empty caches
+
+- Date: 2026-12-07
+- Decided by: Platform Lead (Shaul), taking the measurement comtai#50 asked for
+- Status: Active. Replaces the "no `--reuse-db`, ever" line of D-096 with the condition that made it unsafe.
+- Design doc ref: not in the design doc; test infrastructure (D-096, D-102)
+- Decision:
+  - **`--reuse-db` is on by default.** Building the test database costs about 8 s a worker (13 project migrations plus Django's own), and with `-n auto` that is a large part of a local run. A reused database brings the per-test setup from ~8 s to ~0.7 s.
+  - **A fingerprint guards the schema.** `tests/conftest.py` hashes every migration file and every `apps/*/models.py`, stores it in `.test-db-schema` (git-ignored) under the database name, and sets `--create-db` for the run when it does not match. A model edited without its migration therefore rebuilds the schema instead of testing against a stale one.
+  - **The two cache tables are emptied at session start.** The rate limiter's counters and the login locks are rows, not transaction state, so a reused database handed one run's flood to the next — that is what made D-096 ban reuse (23 signup tests failed on the second run). `TRUNCATE django_cache, login_cache` once per session is the whole fix.
+  - **CI is unchanged.** Its database never exists, so it is built and the fingerprint recorded; nothing about the deployed or shared databases is touched.
+- Why: the tests themselves are fast now (D-096, D-102), so what remained was 8 database builds contending on one Postgres. Reuse removes that on the runs a developer repeats all day, and the two hazards that came with it — a stale schema and stale cache rows — are each handled by a guard that fails loudly (a rebuild) rather than silently (a wrong pass).
+- Not covered, deliberately: no `--no-migrations` (tests depend on constraints and indexes the migrations create, e.g. the case-insensitive unique username index), and the worker count stays `-n auto`: `-n 4` and `-n 8` measured within noise of each other on a loaded machine, so there is no number to prefer.
+- Where in code: `tests/conftest.py` (`pytest_configure`, `pytest_sessionfinish`, `_empty_shared_caches`), `pyproject.toml` (`addopts`), `.gitignore`, `README.md`
