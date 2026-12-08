@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (709 lines)
+│   └── tasks.json  (710 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -525,7 +525,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── management/
 │   │   │   ├── commands/
 │   │   │   │   ├── __init__.py  (0 lines)
-│   │   │   │   └── seed.py  (400 lines)
+│   │   │   │   └── seed.py  (468 lines)
 │   │   │   └── __init__.py  (0 lines)
 │   │   ├── migrations/
 │   │   │   └── __init__.py  (0 lines)
@@ -673,8 +673,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2895 lines)
-│   ├── DECISIONS.md  (1537 lines)
+│   ├── CODEBASE-MAP.md  (2918 lines)
+│   ├── DECISIONS.md  (1552 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -682,7 +682,8 @@ then the areas in the order the rest of this map reads them.
 │   └── requirements.docx  (binary)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
-│   └── map_to_html.py  (443 lines)
+│   ├── map_to_html.py  (443 lines)
+│   └── walkthrough.py  (221 lines)
 ├── static/
 │   ├── charities/
 │   │   └── img/
@@ -741,7 +742,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_password_reset.py  (99 lines)
 │   │   ├── test_rabbi_haskama.py  (303 lines)
 │   │   ├── test_rabbi_request.py  (593 lines)
-│   │   ├── test_seed.py  (77 lines)
+│   │   ├── test_seed.py  (88 lines)
 │   │   ├── test_signup.py  (600 lines)
 │   │   └── test_stacked_roles.py  (287 lines)
 │   ├── support/
@@ -814,13 +815,13 @@ then the areas in the order the rest of this map reads them.
 ├── .gitignore  (40 lines)
 ├── .python-version  (1 lines)
 ├── CLAUDE.md  (62 lines)
-├── dev.sh  (219 lines)
+├── dev.sh  (225 lines)
 ├── Dockerfile  (41 lines)
 ├── live.sh  (158 lines)
 ├── manage.py  (23 lines)
 ├── pyproject.toml  (65 lines)
 ├── railway.json  (12 lines)
-├── README.md  (129 lines)
+├── README.md  (135 lines)
 └── uv.lock  (636 lines)
 ```
 
@@ -834,7 +835,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 709 |  |
+| `.comtai/tasks.json` | json | 710 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 72 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
@@ -842,8 +843,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `.python-version` | file | 1 |  |
 | `CLAUDE.md` | markdown | 62 |  |
 | `Dockerfile` | file | 41 |  |
-| `README.md` | markdown | 129 |  |
-| `dev.sh` | shell script | 219 |  |
+| `README.md` | markdown | 135 |  |
+| `dev.sh` | shell script | 225 |  |
 | `dilbert/charity-list.md` | markdown | 1158 |  |
 | `dilbert/filter.md` | markdown | 3195 |  |
 | `dilbert/pr-17-search.md` | markdown | 1380 |  |
@@ -2393,7 +2394,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/dashboards/forms.py` | python | 27 | The haskama box on the rabbi dashboard (§6.2.9, UC-06). |
 | `apps/dashboards/management/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/dashboards/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
-| `apps/dashboards/management/commands/seed.py` | python | 400 | Fill an empty local database from a small directory of real charities. |
+| `apps/dashboards/management/commands/seed.py` | python | 468 | Fill an empty local database from a small directory of real charities. |
 | `apps/dashboards/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/dashboards/models.py` | python | 1 |  |
 | `apps/dashboards/templates/dashboards/_charity_results.html` | template | 9 | template |
@@ -2720,7 +2721,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/integration/test_password_reset.py` | python | 99 | Password reset by email (SRS FR 14-16, D-088). |
 | `tests/integration/test_rabbi_haskama.py` | python | 303 | The rabbi dashboard and writing a haskama (§6.2.9, UC-06). |
 | `tests/integration/test_rabbi_request.py` | python | 593 | Rabbi signup, the application, its status page and the admin queue (D-YOSEF-rabbi-signup). |
-| `tests/integration/test_seed.py` | python | 77 | The dev seed command every developer runs after setup (D-022, D-030, D-038). |
+| `tests/integration/test_seed.py` | python | 88 | The dev seed command every developer runs after setup (D-022, D-030, D-038). |
 | `tests/integration/test_signup.py` | python | 600 | Member signup with an emailed code (§6.2.2, D-YOSEF-member-signup). |
 | `tests/integration/test_stacked_roles.py` | python | 287 | Roles are separate, and adding one is deliberate (D-YOSEF-roles-separate). |
 | `tests/support/__init__.py` | python (package marker) | 0 | package marker. |
@@ -2790,8 +2791,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2760 |  |
-| `docs/DECISIONS.md` | markdown | 1537 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2895 |  |
+| `docs/DECISIONS.md` | markdown | 1552 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |
@@ -2817,6 +2818,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `scripts/gen_map.py` | python | 378 | Regenerate the generated half of the codebase map: the tree (section 4) and the reference (section 5). |
 | `scripts/map_to_html.py` | python | 443 | Render `docs/CODEBASE-MAP.md` as one self-contained HTML page. |
+| `scripts/walkthrough.py` | python | 221 | Walk the running app over HTTP and report what a person would see. |
 
 **`scripts/gen_map.py`**
 
@@ -2873,6 +2875,27 @@ objects, functions and tables each module defines, with the kind of each name.
 | `KINDS` | list |
 | `CSS` | str |
 | `SCRIPT` | str |
+
+**`scripts/walkthrough.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Browser` | class |  |
+
+| Function | Takes | Returns |
+|---|---|---|
+| `check` | label, ok, detail | — |
+| `form_token` | html | — |
+| `log_in` | username, password | — |
+
+| Name | Kind |
+|---|---|
+| `BASE` | str |
+| `LOG` | str |
+| `SUFFIX` | hex |
+| `NAME` | expression |
+| `BASE` | expression |
+| `LOG` | expression |
 
 ---
 

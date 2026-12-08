@@ -692,7 +692,8 @@
     {
       "id": 49,
       "title": "Split the pages that switch on a role inside one view: approvals decide per kind, applications per role (D-099)",
-      "state": "todo",
+      "note": "Done as D-101 in 5 commits (bcb3e7d..8ba21aa): accounts/views, accounts/services, tools/views, dashboards/views, support/views became packages; approvals decide stays one view on purpose; the pending page lost its second job.",
+      "state": "done",
       "branch": "finish",
       "location": {
         "file": "apps/approvals/views.py"
@@ -702,8 +703,8 @@
         "kind": "manual"
       },
       "created": "2026-12-08T01:04:57.632227539Z",
-      "updated": "2026-12-08T01:04:57.632227539Z"
+      "updated": "2026-12-08T01:30:36.725509197Z"
     }
   ],
-  "last_commit": "b91945ca3f210360c058c03b98695935bcbaa140"
+  "last_commit": "d3bc492fc6097505fff2104e3a762aff113063c7"
 }
