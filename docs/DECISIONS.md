@@ -1565,3 +1565,18 @@ Rules for this file:
 - Why: the tests themselves are fast now (D-096, D-102), so what remained was 8 database builds contending on one Postgres. Reuse removes that on the runs a developer repeats all day, and the two hazards that came with it — a stale schema and stale cache rows — are each handled by a guard that fails loudly (a rebuild) rather than silently (a wrong pass).
 - Not covered, deliberately: no `--no-migrations` (tests depend on constraints and indexes the migrations create, e.g. the case-insensitive unique username index), and the worker count stays `-n auto`: `-n 4` and `-n 8` measured within noise of each other on a loaded machine, so there is no number to prefer.
 - Where in code: `tests/conftest.py` (`pytest_configure`, `pytest_sessionfinish`, `_empty_shared_caches`), `pyproject.toml` (`addopts`), `.gitignore`, `README.md`
+
+## D-104: A dev server starts with the caches emptied, and a command says so
+
+- Date: 2026-12-07
+- Decided by: Platform Lead (Shaul), closing comtai#47 after the walk-through hit it
+- Status: Active. Fills the gap D-096 left: the counters are rows, and nothing in the app said how to clear them.
+- Design doc ref: not in the design doc; D-YOSEF-shared-cache puts the counters in PostgreSQL, D-079/S4 makes the refill atomic
+- Decision:
+  - **`./dev.sh` empties every configured cache on start**, through a new `manage.py reset_caches`. The login locks and the rate-limit buckets are rows in `login_cache` and `django_cache`, so they outlive the server: five signups from one machine and the sixth answers 429 "Too many tries from your connection", with nothing on screen saying why or what to do. A dev start now begins clean, the same rule the test session follows (D-103).
+  - **`--keep-limits` leaves them alone**, so a lockout can still be reproduced across a restart — the one case where the backlog of counters is the point.
+  - **The command refuses a database that is not local.** On a real server these counters are a security control and clearing them is an attack; the guard is the one `seed` uses (D-102, D-096's local-hosts list).
+  - **The caps themselves are unchanged.** Signup 5 per network refilling over 12 minutes, verify 10 per network, 5 login failures before a lock (D-079). This decision is about a development machine's counters, not about the limits.
+- Why: it cost real time twice in one session — once while writing the walk-through, once while checking the multi-role signup — and both times the only cure was a `manage.py shell` line nobody would guess. The behind-the-scenes limit stays honest because it is still enforced inside a run; only the leftovers between runs are cleared.
+- Not covered, deliberately: nothing is added to the 429 page itself (a visitor must not be told how to clear a security control, and a developer now never sees it on a fresh start); production and `live.sh` are untouched — there the counters are exactly what they should be.
+- Where in code: `apps/support/management/commands/reset_caches.py`, `dev.sh` (`--keep-limits`), `README.md`, `tests/unit/test_reset_caches_command.py`

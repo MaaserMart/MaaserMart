@@ -13,6 +13,7 @@
 #   ./dev.sh --seed           seed first (only works on an empty database)
 #   ./dev.sh --no-migrate     skip migrations (faster restart)
 #   ./dev.sh --fresh          drop and recreate the dev database, migrate, seed
+#   ./dev.sh --keep-limits    keep the login locks and rate-limit buckets of the last run
 #
 # Override anything by exporting it first; the script never overwrites an env var
 # you have already set: DATABASE_URL, DJANGO_SECRET_KEY, DJANGO_SETTINGS_MODULE, PORT.
@@ -35,6 +36,7 @@ die()  { printf '%serror:%s %s\n' "$RED" "$OFF" "$*" >&2; exit 1; }
 # --- args ------------------------------------------------------------------
 PORT="${PORT:-}"
 DO_SEED=0
+KEEP_LIMITS=0
 DO_MIGRATE=1
 FRESH=0
 while [ $# -gt 0 ]; do
@@ -42,6 +44,7 @@ while [ $# -gt 0 ]; do
     --port)      PORT="${2:?--port needs a number}"; shift 2 ;;
     --port=*)    PORT="${1#*=}"; shift ;;
     --seed)      DO_SEED=1; shift ;;
+    --keep-limits) KEEP_LIMITS=1; shift ;;
     --no-migrate) DO_MIGRATE=0; shift ;;
     --fresh)     FRESH=1; DO_SEED=1; shift ;;
     -h|--help)   sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -189,6 +192,17 @@ if [ "$DO_MIGRATE" = 1 ]; then
   uv run python manage.py createcachetable >>/tmp/maasermart-migrate.log 2>&1 \
     || die "createcachetable failed; see /tmp/maasermart-migrate.log"
   say "migrations applied"
+fi
+
+# The rate-limit buckets and the login locks are rows in the cache tables, not process
+# memory, so they outlive the server: the sixth signup from one machine answers 429 with
+# "try again later" and no hint that anything can be done about it (D-104). A dev start
+# begins clean, as a test session does (D-103). --keep-limits leaves them alone, for
+# reproducing a lockout across a restart.
+if [ "$KEEP_LIMITS" = 0 ]; then
+  uv run python manage.py reset_caches >/tmp/maasermart-caches.log 2>&1 \
+    && say "caches cleared (--keep-limits keeps them)" \
+    || warn "could not clear the caches: $(tail -1 /tmp/maasermart-caches.log)"
 fi
 
 if [ "$DO_SEED" = 1 ]; then

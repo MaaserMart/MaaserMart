@@ -711,7 +711,8 @@
     {
       "id": 50,
       "title": "Cut the per-worker test-database cost: -n auto creates one migrated test database per xdist worker (~6s each, and they contend)",
-      "state": "todo",
+      "note": "Done as D-103: --reuse-db with a migration+model fingerprint that forces a rebuild, and TRUNCATE of django_cache/blog_cache at session start. Setup 8s -> 0.7s per test; suite 68s -> 53-59s on reuse; signup tests pass three runs in a row on one database.",
+      "state": "done",
       "branch": "finish",
       "location": {
         "file": "pyproject.toml"
@@ -721,8 +722,8 @@
         "kind": "manual"
       },
       "created": "2026-12-08T02:04:55.355089376Z",
-      "updated": "2026-12-08T02:04:55.355089376Z"
+      "updated": "2026-12-08T02:24:02.806535950Z"
     }
   ],
-  "last_commit": "9f73a331c3ca3b0ac9fd173658426531f5030dc2"
+  "last_commit": "5836a5113e342de0f70b7f6052f8bd94f52bd7e8"
 }

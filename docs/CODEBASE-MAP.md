@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (710 lines)
+│   └── tasks.json  (729 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -576,6 +576,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │   ├── commands/
 │   │   │   │   ├── __init__.py  (0 lines)
 │   │   │   │   ├── check_db_locale.py  (41 lines)
+│   │   │   │   ├── reset_caches.py  (33 lines)
 │   │   │   │   └── wake_db.py  (102 lines)
 │   │   │   └── __init__.py  (0 lines)
 │   │   ├── migrations/
@@ -673,8 +674,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2918 lines)
-│   ├── DECISIONS.md  (1552 lines)
+│   ├── CODEBASE-MAP.md  (2928 lines)
+│   ├── DECISIONS.md  (1582 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -742,7 +743,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_password_reset.py  (99 lines)
 │   │   ├── test_rabbi_haskama.py  (303 lines)
 │   │   ├── test_rabbi_request.py  (593 lines)
-│   │   ├── test_seed.py  (88 lines)
+│   │   ├── test_seed.py  (99 lines)
 │   │   ├── test_signup.py  (600 lines)
 │   │   └── test_stacked_roles.py  (287 lines)
 │   ├── support/
@@ -774,7 +775,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_filter_service.py  (421 lines)
 │   │   ├── test_find_role.py  (127 lines)
 │   │   ├── test_listing_order_audit.py  (40 lines)
-│   │   ├── test_login_lockout.py  (288 lines)
+│   │   ├── test_login_lockout.py  (295 lines)
 │   │   ├── test_login_redirect.py  (163 lines)
 │   │   ├── test_maaser_tools.py  (423 lines)
 │   │   ├── test_member_history.py  (83 lines)
@@ -788,6 +789,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_recommendation_thresholds.py  (93 lines)
 │   │   ├── test_recommendations.py  (110 lines)
 │   │   ├── test_repositories.py  (227 lines)
+│   │   ├── test_reset_caches_command.py  (34 lines)
 │   │   ├── test_reviews.py  (140 lines)
 │   │   ├── test_search.py  (181 lines)
 │   │   ├── test_search_rabbis.py  (51 lines)
@@ -809,19 +811,19 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_views_sort.py  (150 lines)
 │   │   └── test_wake_db_command.py  (103 lines)
 │   ├── __init__.py  (0 lines)
-│   └── conftest.py  (45 lines)
+│   └── conftest.py  (126 lines)
 ├── .dockerignore  (17 lines)
 ├── .env.example  (72 lines)
-├── .gitignore  (40 lines)
+├── .gitignore  (43 lines)
 ├── .python-version  (1 lines)
 ├── CLAUDE.md  (62 lines)
-├── dev.sh  (225 lines)
+├── dev.sh  (239 lines)
 ├── Dockerfile  (41 lines)
 ├── live.sh  (158 lines)
 ├── manage.py  (23 lines)
-├── pyproject.toml  (65 lines)
+├── pyproject.toml  (67 lines)
 ├── railway.json  (12 lines)
-├── README.md  (135 lines)
+├── README.md  (144 lines)
 └── uv.lock  (636 lines)
 ```
 
@@ -835,16 +837,16 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 710 |  |
+| `.comtai/tasks.json` | json | 729 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 72 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
-| `.gitignore` | file | 40 |  |
+| `.gitignore` | file | 43 |  |
 | `.python-version` | file | 1 |  |
 | `CLAUDE.md` | markdown | 62 |  |
 | `Dockerfile` | file | 41 |  |
-| `README.md` | markdown | 135 |  |
-| `dev.sh` | shell script | 225 |  |
+| `README.md` | markdown | 144 |  |
+| `dev.sh` | shell script | 239 |  |
 | `dilbert/charity-list.md` | markdown | 1158 |  |
 | `dilbert/filter.md` | markdown | 3195 |  |
 | `dilbert/pr-17-search.md` | markdown | 1380 |  |
@@ -855,7 +857,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `dilbert/sort.md` | markdown | 2140 |  |
 | `live.sh` | shell script | 158 |  |
 | `manage.py` | python | 23 | Django's command-line utility for administrative tasks. |
-| `pyproject.toml` | config | 65 |  |
+| `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |
 | `uv.lock` | lockfile | 636 |  |
 
@@ -1818,6 +1820,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/management/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/support/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/support/management/commands/check_db_locale.py` | python | 41 | Refuse a database whose text collation is C (D-084, audit S2/M2). |
+| `apps/support/management/commands/reset_caches.py` | python | 33 | Empty the shared caches on a development database (D-104). |
 | `apps/support/management/commands/wake_db.py` | python | 102 | Start the RDS instance from the command line, where waiting is fine (D-070). |
 | `apps/support/middleware.py` | python | 137 | Cross-cutting HTTP behaviour that no single domain app owns. |
 | `apps/support/migrations/0001_initial.py` | python | 35 | migration: one schema change; never edited after it is merged (D-007). |
@@ -1894,6 +1897,12 @@ objects, functions and tables each module defines, with the kind of each name.
 | Name | Kind |
 |---|---|
 | `_C_COLLATIONS` | set |
+
+**`apps/support/management/commands/reset_caches.py`**
+
+| Name | Kind | Fields / notes |
+|---|---|---|
+| `Command` | command |  |
 
 **`apps/support/management/commands/wake_db.py`**
 
@@ -2698,7 +2707,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `tests/__init__.py` | python (package marker) | 0 | package marker. |
-| `tests/conftest.py` | python | 45 | Test-wide fixtures. |
+| `tests/conftest.py` | python | 126 | Test-wide fixtures. |
 | `tests/factories/__init__.py` | python (package marker) | 43 | Shared factory_boy factories for tests and the dev seed command. |
 | `tests/factories/accounts.py` | python | 59 |  |
 | `tests/factories/approvals.py` | python | 26 |  |
@@ -2721,7 +2730,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/integration/test_password_reset.py` | python | 99 | Password reset by email (SRS FR 14-16, D-088). |
 | `tests/integration/test_rabbi_haskama.py` | python | 303 | The rabbi dashboard and writing a haskama (§6.2.9, UC-06). |
 | `tests/integration/test_rabbi_request.py` | python | 593 | Rabbi signup, the application, its status page and the admin queue (D-YOSEF-rabbi-signup). |
-| `tests/integration/test_seed.py` | python | 88 | The dev seed command every developer runs after setup (D-022, D-030, D-038). |
+| `tests/integration/test_seed.py` | python | 99 | The dev seed command every developer runs after setup (D-022, D-030, D-038). |
 | `tests/integration/test_signup.py` | python | 600 | Member signup with an emailed code (§6.2.2, D-YOSEF-member-signup). |
 | `tests/integration/test_stacked_roles.py` | python | 287 | Roles are separate, and adding one is deliberate (D-YOSEF-roles-separate). |
 | `tests/support/__init__.py` | python (package marker) | 0 | package marker. |
@@ -2748,7 +2757,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_filter_service.py` | python | 421 | Tests for the filter rules of §6.2.4 (D-045), using a stand-in repository. |
 | `tests/unit/test_find_role.py` | python | 127 | accounts.services.find_role and User.is_admin (§6.2.1.5, D-YOSEF-admin-superuser). |
 | `tests/unit/test_listing_order_audit.py` | python | 40 | The default listing order is logged at the times the audit asks for (SRS 3.4.2). |
-| `tests/unit/test_login_lockout.py` | python | 288 | attempt_login and the 5-tries, 1-hour lockout (§6.2.1.8, D-YOSEF-accounts-login). |
+| `tests/unit/test_login_lockout.py` | python | 295 | attempt_login and the 5-tries, 1-hour lockout (§6.2.1.8, D-YOSEF-accounts-login). |
 | `tests/unit/test_login_redirect.py` | python | 163 | Where a user goes after login (§6.2.1.6, D-YOSEF-accounts-login). |
 | `tests/unit/test_maaser_tools.py` | python | 423 | Maaser tools: income, donations and the calculator (§6.3.1, §6.4, SRS FR 20–22, D-074). |
 | `tests/unit/test_member_history.py` | python | 83 | A member's history and recommendation inputs stay private and scoped. |
@@ -2762,6 +2771,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_recommendation_thresholds.py` | python | 93 | The thresholds production actually ships (D-087). |
 | `tests/unit/test_recommendations.py` | python | 110 | Recommendation ranking, privacy and activity semantics (§6.2.11). |
 | `tests/unit/test_repositories.py` | python | 227 | Tests for the Postgres-backed repository. |
+| `tests/unit/test_reset_caches_command.py` | python | 34 | Clearing the shared caches, and only on a development database (D-104). |
 | `tests/unit/test_reviews.py` | python | 140 | Members can write and edit one review; everyone can read it. |
 | `tests/unit/test_search.py` | python | 181 | The §6.2.6 search vocabulary and the URL it reads (D-054). |
 | `tests/unit/test_search_rabbis.py` | python | 51 | search_rabbis lists only approved rabbis (D-058). |
@@ -2791,8 +2801,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2895 |  |
-| `docs/DECISIONS.md` | markdown | 1552 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2918 |  |
+| `docs/DECISIONS.md` | markdown | 1582 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |

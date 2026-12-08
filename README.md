@@ -134,6 +134,11 @@ accounts, signs one new account up for three roles, approves it from the queue, 
 fails if anything a visitor would notice is wrong. Run it against a dev server
 (`./dev.sh`) after `./dev.sh --fresh` seeded the database (D-102).
 
+`./dev.sh` starts each run with the login locks and rate-limit buckets emptied, so a
+dev server never greets you with "Too many tries from your connection" after a few
+test signups — those counters are rows in the database and outlive the process. Pass
+`--keep-limits` to keep them, for reproducing a lockout across a restart (D-104).
+
 ## Working on the code
 
 Read [CLAUDE.md](CLAUDE.md) for the project rules, and [docs/DECISIONS.md](docs/DECISIONS.md) for the decisions that override or fill gaps in the design doc.
