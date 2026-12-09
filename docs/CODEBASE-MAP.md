@@ -696,8 +696,8 @@ then the areas in the order the rest of this map reads them.
 │   ├── 12-ink-masthead.html  (1029 lines)
 │   ├── 13-split-masthead.html  (1016 lines)
 │   ├── 14-quiet-bar.html  (867 lines)
-│   ├── 15-quiet-bar-name.html  (906 lines)
-│   └── index.html  (134 lines)
+│   ├── 15-quiet-bar-name.html  (909 lines)
+│   └── index.html  (148 lines)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
 │   ├── map_to_html.py  (443 lines)
@@ -889,8 +889,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `prototypes/12-ink-masthead.html` | template | 1029 | template |
 | `prototypes/13-split-masthead.html` | template | 1016 | template |
 | `prototypes/14-quiet-bar.html` | template | 867 | template |
-| `prototypes/15-quiet-bar-name.html` | template | 906 | template |
-| `prototypes/index.html` | template | 134 | template |
+| `prototypes/15-quiet-bar-name.html` | template | 909 | template |
+| `prototypes/index.html` | template | 148 | template |
 | `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |
 | `uv.lock` | lockfile | 636 |  |

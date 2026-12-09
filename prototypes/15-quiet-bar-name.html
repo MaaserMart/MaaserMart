@@ -346,18 +346,19 @@
   /* ---- 14/15: the bar gains only what the site was missing ---- */
   /* The rail was 56rem wide while the listing is 72rem, so nothing lined up
      down the page. One width for both (this is the only layout change). */
+  /* site.css's skip link, verbatim: invisible until focused. */
   .skip-link {
-    background: #fff;
-    border: 1px solid var(--brand-blue);
-    border-radius: 0.25rem;
-    color: var(--brand-blue);
+    background: var(--brand-blue);
+    border-radius: 0 0 0.25rem 0.25rem;
+    color: #fff;
     left: 1rem;
-    padding: 0.375rem 0.75rem;
+    padding: 0.5rem 0.75rem;
     position: absolute;
-    top: -3rem;
-    z-index: 30;
+    text-decoration: none;
+    top: -10rem;
+    z-index: 20;
   }
-  .skip-link:focus { top: 0.5rem; }
+  .skip-link:focus-visible { top: 0; }
   .nav__in {
     align-items: center;
     display: flex;
@@ -446,6 +447,7 @@
   </div>
 </nav>
 
+<main id="main" tabindex="-1">
 <div class="listing">
 
   <!-- §6.2.6 search: same bar, now pinned. -->
@@ -818,6 +820,7 @@
     </nav>
   </div>
 </div>
+</main>
 
 <script>
   /* Behaviour only. On the real site this moves to static/js/listing.js and
