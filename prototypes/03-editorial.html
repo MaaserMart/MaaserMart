@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 3 — Editorial · MaaserMart</title>
+<style>
+  /* 03 — EDITORIAL. Big serif headlines, hairline rules, numbers as design.
+     Takes the subject seriously; the page reads top to bottom like a magazine. */
+  :root {
+    --ink: #111;
+    --rule: #111;
+    --soft: #6b6b6b;
+    --hair: #dcdcdc;
+    --mark: #b3202a;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #fff; color: var(--ink);
+    font: 16px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  .serif { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  a { color: inherit; }
+
+  .masthead { border-bottom: 3px solid var(--rule); }
+  .masthead__in { max-width: 64rem; margin: 0 auto; padding: 18px 24px 0; }
+  .masthead__top {
+    display: flex; align-items: baseline; justify-content: space-between;
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft);
+  }
+  .masthead h1 {
+    font-family: Georgia, serif; font-size: 46px; letter-spacing: -0.03em;
+    margin: 10px 0 14px; line-height: 1;
+  }
+  .masthead nav {
+    display: flex; gap: 26px; font-size: 13px; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 10px 0 12px; border-top: 1px solid var(--hair);
+  }
+  .masthead nav a { text-decoration: none; color: var(--soft); }
+  .masthead nav a[aria-current] { color: var(--ink); border-bottom: 2px solid var(--mark); }
+
+  .wrap { max-width: 64rem; margin: 0 auto; padding: 40px 24px 90px; }
+
+  .standfirst {
+    display: grid; grid-template-columns: 1fr 2fr; gap: 40px;
+    padding-bottom: 32px; border-bottom: 1px solid var(--hair); margin-bottom: 0;
+  }
+  .kicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mark); }
+  .standfirst h2 {
+    font-family: Georgia, serif; font-size: 32px; line-height: 1.2; margin: 8px 0 0; letter-spacing: -0.02em;
+  }
+  .standfirst p { margin: 0; font-size: 17px; color: #333; max-width: 34rem; }
+  .stats { display: flex; gap: 44px; margin-top: 22px; }
+  .stat b { display: block; font-family: Georgia, serif; font-size: 30px; line-height: 1; }
+  .stat span { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); }
+
+  .filters {
+    display: flex; align-items: center; gap: 0; flex-wrap: wrap;
+    padding: 14px 0; border-bottom: 1px solid var(--hair); font-size: 13px;
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .filters span.lbl { color: var(--soft); margin-right: 18px; }
+  .filters a { text-decoration: none; padding: 0 18px; border-left: 1px solid var(--hair); color: var(--soft); }
+  .filters a:first-of-type { border-left: 0; padding-left: 0; }
+  .filters a[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+
+  /* Entries: numbered, three-up, separated by rules. */
+  .entries { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .entry {
+    padding: 26px 26px 30px; border-bottom: 1px solid var(--hair);
+    border-right: 1px solid var(--hair);
+  }
+  .entry:nth-child(3n) { border-right: 0; }
+  .entry:nth-child(3n+1) { padding-left: 0; }
+  .entry__no {
+    font-family: Georgia, serif; font-size: 13px; color: var(--mark);
+    letter-spacing: 0.08em; margin-bottom: 10px;
+  }
+  .entry h3 {
+    font-family: Georgia, serif; font-size: 22px; line-height: 1.25;
+    margin: 0 0 8px; letter-spacing: -0.01em;
+  }
+  .entry h3 a { text-decoration: none; }
+  .entry h3 a:hover { text-decoration: underline; text-decoration-color: var(--mark); }
+  .entry p { margin: 0 0 16px; font-size: 15px; color: #333; }
+  .entry dl { margin: 0; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); display: grid; gap: 4px; }
+  .entry dt { display: inline; }
+  .entry dd { display: inline; margin: 0 0 0 6px; color: var(--ink); }
+  .entry .verdict { color: var(--mark); }
+
+  .footer { display: flex; justify-content: space-between; align-items: baseline; padding-top: 26px; font-size: 13px; color: var(--soft); }
+  .footer a { text-decoration: none; border-bottom: 1px solid var(--mark); }
+
+  @media (max-width: 900px) {
+    .standfirst { grid-template-columns: 1fr; gap: 16px; }
+    .entries { grid-template-columns: 1fr 1fr; }
+    .entry:nth-child(3n) { border-right: 1px solid var(--hair); }
+    .entry:nth-child(2n) { border-right: 0; padding-right: 0; }
+    .entry:nth-child(2n+1) { padding-left: 0; }
+    .masthead h1 { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead__in">
+    <div class="masthead__top">
+      <span>MaaserMart</span>
+      <span>Charity register · Updated weekly</span>
+    </div>
+    <h1>The Register</h1>
+    <nav>
+      <a href="#" aria-current="page">Charities</a>
+      <a href="#">My giving</a>
+      <a href="#">Tools</a>
+      <a href="#">Support</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="standfirst">
+    <div>
+      <div class="kicker">This month</div>
+      <h2>Where your maaser goes</h2>
+    </div>
+    <div>
+      <p>Every organisation in the register has been reviewed by a rabbi who signs off on its conduct and its donation link. Nothing here is paid placement: the order is by how many members gave last month.</p>
+      <div class="stats">
+        <div class="stat"><b>128</b><span>Organisations</span></div>
+        <div class="stat"><b>31</b><span>Causes</span></div>
+        <div class="stat"><b>24</b><span>Cities</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="filters">
+    <span class="lbl">Browse</span>
+    <a href="#" aria-pressed="true">All</a>
+    <a href="#">Food Security</a>
+    <a href="#">Torah Study</a>
+    <a href="#">Hachnasas Kallah</a>
+    <a href="#">Bikur Cholim</a>
+    <a href="#">Poverty Relief</a>
+  </div>
+
+  <section class="entries">
+    <article class="entry">
+      <div class="entry__no">No. 01</div>
+      <h3><a href="#">Colel Chabad</a></h3>
+      <p>Israel’s oldest continuous charity, serving the needy since 1788.</p>
+      <dl>
+        <div><dt>Where</dt><dd>Brooklyn, NY</dd></div>
+        <div><dt>Causes</dt><dd>Food Security</dd></div>
+        <div><dt>Haskama</dt><dd class="verdict">Approved</dd></div>
+      </dl>
+    </article>
+
+    <article class="entry">
+      <div class="entry__no">No. 02</div>
+      <h3><a href="#">Tomchei Shabbos</a></h3>
+      <p>Kosher pantry staples for thousands of families in New Jersey.</p>
+      <dl>
+        <div><dt>Where</dt><dd>Lakewood, NJ</dd></div>
+        <div><dt>Causes</dt><dd>Food Security</dd></div>
+        <div><dt>Haskama</dt><dd class="verdict">Approved</dd></div>
+      </dl>
+    </article>
+
+    <article class="entry">
+      <div class="entry__no">No. 03</div>
+      <h3><a href="#">American Friends of Yad Eliezer</a></h3>
+      <p>Food, clothing and relief for families across Israel.</p>
+      <dl>
+        <div><dt>Where</dt><dd>Jackson, NJ</dd></div>
+        <div><dt>Causes</dt><dd>Poverty Relief</dd></div>
+        <div><dt>Haskama</dt><dd class="verdict">Approved</dd></div>
+      </dl>
+    </article>
+
+    <article class="entry">
+      <div class="entry__no">No. 04</div>
+      <h3><a href="#">Rabbi Meir Baal Haness Charities</a></h3>
+      <p>Aid for scholars, brides, widows and orphans in Jerusalem.</p>
+      <dl>
+        <div><dt>Where</dt><dd>Brooklyn, NY</dd></div>
+        <div><dt>Causes</dt><dd>Hachnasas Kallah</dd></div>
+        <div><dt>Haskama</dt><dd class="verdict">Approved</dd></div>
+      </dl>
+    </article>
+
+    <article class="entry">
+      <div class="entry__no">No. 05</div>
+      <h3><a href="#">Bikur Cholim of Monsey</a></h3>
+      <p>Meals, rides and visitors for families in hospital.</p>
+      <dl>
+        <div><dt>Where</dt><dd>Monsey, NY</dd></div>
+        <div><dt>Causes</dt><dd>Bikur Cholim</dd></div>
+        <div><dt>Haskama</dt><dd class="verdict">Approved</dd></div>
+      </dl>
+    </article>
+
+    <article class="entry">
+      <div class="entry__no">No. 06</div>
+      <h3><a href="#">Tomchei Shabbos of Toronto</a></h3>
+      <p>Shabbos food boxes for families across the Toronto area.</p>
+      <dl>
+        <div><dt>Where</dt><dd>Toronto, ON</dd></div>
+        <div><dt>Causes</dt><dd>Food Security</dd></div>
+        <div><dt>Haskama</dt><dd class="verdict">Approved</dd></div>
+      </dl>
+    </article>
+  </section>
+
+  <div class="footer">
+    <span>Showing six of 128 entries</span>
+    <a href="#">Read the full register →</a>
+  </div>
+</div>
+</body>
+</html>

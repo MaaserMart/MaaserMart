@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 2 — Warm community · MaaserMart</title>
+<style>
+  /* 02 — WARM COMMUNITY. Cream paper, serif headings, roomy cards. Reads like
+     a community bulletin rather than a database. Same content, kinder voice. */
+  :root {
+    --ink: #2a2622;
+    --paper: #fdfbf6;
+    --card: #fff;
+    --line: #e6dfd2;
+    --brown: #7a5c3a;
+    --accent: #1c5c4a;
+    --muted: #7a7266;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1, h2, h3 { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-weight: 600; letter-spacing: -0.01em; }
+  a { color: var(--accent); }
+
+  .top { border-bottom: 1px solid var(--line); background: rgba(253,251,246,0.92); position: sticky; top: 0; backdrop-filter: blur(6px); }
+  .top__in { max-width: 62rem; margin: 0 auto; padding: 0 24px; height: 68px; display: flex; align-items: center; gap: 28px; }
+  .brand { font-family: Georgia, serif; font-size: 21px; letter-spacing: -0.02em; }
+  .brand span { color: var(--brown); }
+  .top nav { display: flex; gap: 22px; font-size: 15px; }
+  .top nav a { color: var(--muted); text-decoration: none; }
+  .top nav a[aria-current] { color: var(--ink); border-bottom: 2px solid var(--brown); padding-bottom: 1px; }
+  .top__right { margin-left: auto; font-size: 15px; display: flex; gap: 18px; }
+
+  .wrap { max-width: 62rem; margin: 0 auto; padding: 48px 24px 80px; }
+
+  .hero { text-align: center; max-width: 38rem; margin: 0 auto 36px; }
+  .hero h1 { font-size: 38px; line-height: 1.15; margin: 0 0 12px; }
+  .hero p { color: var(--muted); margin: 0; font-size: 17px; }
+
+  .search {
+    display: flex; gap: 10px; max-width: 34rem; margin: 0 auto 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 6px 6px 20px; box-shadow: 0 1px 3px rgb(122 92 58 / 6%);
+  }
+  .search input { flex: 1; border: 0; background: none; font: inherit; outline: none; }
+  .search button {
+    font: inherit; font-size: 15px; padding: 9px 22px; border: 0; border-radius: 999px;
+    background: var(--accent); color: #fff; cursor: pointer;
+  }
+  .suggest { text-align: center; font-size: 14px; color: var(--muted); margin-bottom: 44px; }
+  .suggest a { color: var(--brown); text-decoration: none; border-bottom: 1px dotted var(--brown); }
+
+  .rowlabel { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+  .rowlabel h2 { font-size: 20px; margin: 0; }
+  .rowlabel a { font-size: 14px; text-decoration: none; }
+
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 1px 2px rgb(42 38 34 / 4%);
+  }
+  .card h3 { font-size: 19px; margin: 0; line-height: 1.3; }
+  .card h3 a { color: var(--ink); text-decoration: none; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+  .card__meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .tag { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #f4efe4; color: var(--brown); }
+  .card__foot {
+    margin-top: auto; padding-top: 14px; border-top: 1px solid #f2ece0;
+    display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; color: var(--muted);
+  }
+  .haskama { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); }
+  .haskama::before { content: "✓"; font-weight: 700; }
+  .place::before { content: "◦ "; }
+
+  .band {
+    margin-top: 48px; background: #f2ede1; border-radius: 12px; padding: 28px 32px;
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  }
+  .band h2 { font-size: 21px; margin: 0 0 4px; }
+  .band p { margin: 0; color: var(--muted); font-size: 15px; }
+  .band .btn {
+    margin-left: auto; font: inherit; text-decoration: none; font-size: 15px;
+    background: var(--brown); color: #fff; padding: 11px 24px; border-radius: 999px;
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top__in">
+    <span class="brand">Maaser<span>Mart</span></span>
+    <nav>
+      <a href="#" aria-current="page">Charities</a>
+      <a href="#">My giving</a>
+      <a href="#">Tools</a>
+      <a href="#">Support</a>
+    </nav>
+    <div class="top__right"><a href="#">Chana W.</a></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>Give your maaser where it counts.</h1>
+    <p>128 organisations, each vouched for by a rabbi, with a donation link that works.</p>
+  </div>
+
+  <form class="search">
+    <input type="search" placeholder="Search by name, city or cause">
+    <button type="submit">Search</button>
+  </form>
+  <p class="suggest">Popular: <a href="#">Food Security</a> · <a href="#">Hachnasas Kallah</a> · <a href="#">Brooklyn</a></p>
+
+  <div class="rowlabel">
+    <h2>Recommended for you</h2>
+    <a href="#">See all 128 →</a>
+  </div>
+
+  <div class="grid">
+    <article class="card">
+      <h3><a href="#">Colel Chabad</a></h3>
+      <p>Israel’s oldest continuous charity, serving the needy since 1788.</p>
+      <div class="card__meta"><span class="tag">Food Security</span><span class="tag">Israel</span></div>
+      <div class="card__foot">
+        <span class="haskama">Haskama</span>
+        <span class="place">Brooklyn, NY</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3><a href="#">Tomchei Shabbos</a></h3>
+      <p>Kosher pantry staples for thousands of families in New Jersey.</p>
+      <div class="card__meta"><span class="tag">Food Security</span><span class="tag">Poverty Relief</span></div>
+      <div class="card__foot">
+        <span class="haskama">Haskama</span>
+        <span class="place">Lakewood, NJ</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3><a href="#">American Friends of Yad Eliezer</a></h3>
+      <p>Food, clothing and relief for families across Israel.</p>
+      <div class="card__meta"><span class="tag">Poverty Relief</span><span class="tag">Israel</span></div>
+      <div class="card__foot">
+        <span class="haskama">Haskama</span>
+        <span class="place">Jackson, NJ</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3><a href="#">Rabbi Meir Baal Haness Charities</a></h3>
+      <p>Aid for scholars, brides, widows and orphans in Jerusalem.</p>
+      <div class="card__meta"><span class="tag">Hachnasas Kallah</span><span class="tag">Torah Study</span></div>
+      <div class="card__foot">
+        <span class="haskama">Haskama</span>
+        <span class="place">Brooklyn, NY</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3><a href="#">Tomchei Shabbos of Toronto</a></h3>
+      <p>Shabbos food boxes for families across the Toronto area.</p>
+      <div class="card__meta"><span class="tag">Food Security</span></div>
+      <div class="card__foot">
+        <span class="haskama">Haskama</span>
+        <span class="place">Toronto, ON</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3><a href="#">Bikur Cholim of Monsey</a></h3>
+      <p>Meals, rides and visitors for families in hospital.</p>
+      <div class="card__meta"><span class="tag">Bikur Cholim</span><span class="tag">Medical</span></div>
+      <div class="card__foot">
+        <span class="haskama">Haskama</span>
+        <span class="place">Monsey, NY</span>
+      </div>
+    </article>
+  </div>
+
+  <div class="band">
+    <div>
+      <h2>Not sure how much maaser you owe?</h2>
+      <p>The income tool works it out from what you enter, and you can split it however you like.</p>
+    </div>
+    <a class="btn" href="#">Open the calculator</a>
+  </div>
+</div>
+</body>
+</html>

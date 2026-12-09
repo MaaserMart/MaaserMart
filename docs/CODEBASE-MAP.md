@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (743 lines)
+│   └── tasks.json  (754 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -537,7 +537,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │       ├── haskama_form.html  (34 lines)
 │   │   │       ├── owner.html  (105 lines)
 │   │   │       ├── rabbi.html  (51 lines)
-│   │   │       ├── supporter.html  (54 lines)
+│   │   │       ├── supporter.html  (55 lines)
 │   │   │       └── supporter_logs.html  (39 lines)
 │   │   ├── views/
 │   │   │   ├── __init__.py  (53 lines)
@@ -588,7 +588,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │   └── support/
 │   │   │       ├── _guest_email.html  (24 lines)
 │   │   │       ├── _messages.html  (2 lines)
-│   │   │       ├── help.html  (29 lines)
+│   │   │       ├── help.html  (30 lines)
 │   │   │       ├── report.html  (55 lines)
 │   │   │       ├── sent.html  (16 lines)
 │   │   │       └── ticket_queue.html  (79 lines)
@@ -674,13 +674,20 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2930 lines)
+│   ├── CODEBASE-MAP.md  (2943 lines)
 │   ├── DECISIONS.md  (1582 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
 │   ├── NOTES.md  (127 lines)
 │   └── requirements.docx  (binary)
+├── prototypes/
+│   ├── 01-directory.html  (217 lines)
+│   ├── 02-warm-community.html  (194 lines)
+│   ├── 03-editorial.html  (222 lines)
+│   ├── 04-app-shell.html  (216 lines)
+│   ├── 05-bold-legible.html  (185 lines)
+│   └── index.html  (65 lines)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
 │   ├── map_to_html.py  (443 lines)
@@ -716,7 +723,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── 403.html  (11 lines)
 │   ├── 404.html  (11 lines)
 │   ├── 500.html  (12 lines)
-│   ├── 503.html  (20 lines)
+│   ├── 503.html  (26 lines)
 │   └── base.html  (82 lines)
 ├── tests/
 │   ├── factories/
@@ -838,7 +845,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 743 |  |
+| `.comtai/tasks.json` | json | 754 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 72 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
@@ -858,6 +865,12 @@ objects, functions and tables each module defines, with the kind of each name.
 | `dilbert/sort.md` | markdown | 2140 |  |
 | `live.sh` | shell script | 158 |  |
 | `manage.py` | python | 23 | Django's command-line utility for administrative tasks. |
+| `prototypes/01-directory.html` | template | 217 | template |
+| `prototypes/02-warm-community.html` | template | 194 | template |
+| `prototypes/03-editorial.html` | template | 222 | template |
+| `prototypes/04-app-shell.html` | template | 216 | template |
+| `prototypes/05-bold-legible.html` | template | 185 | template |
+| `prototypes/index.html` | template | 65 | template |
 | `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |
 | `uv.lock` | lockfile | 636 |  |
@@ -1835,7 +1848,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/tasks.py` | python | 50 | Emails support sends, queued through Celery (§4.14: email goes out through SES). |
 | `apps/support/templates/support/_guest_email.html` | template | 24 | template |
 | `apps/support/templates/support/_messages.html` | template | 2 | template |
-| `apps/support/templates/support/help.html` | template | 29 | page: Help &middot; MaaserMart |
+| `apps/support/templates/support/help.html` | template | 30 | page: Help &middot; MaaserMart |
 | `apps/support/templates/support/report.html` | template | 55 | page: Report a charity &middot; MaaserMart |
 | `apps/support/templates/support/sent.html` | template | 16 | page: Sent &middot; MaaserMart |
 | `apps/support/templates/support/ticket_queue.html` | template | 79 | Page through the open tickets rather than one long page (issue #34); Prev and Next are enough for a queue somebody works through. |
@@ -2413,7 +2426,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/dashboards/templates/dashboards/haskama_form.html` | template | 34 | page: Haskama for {{ charity_name }} · MaaserMart |
 | `apps/dashboards/templates/dashboards/owner.html` | template | 105 | page: Charity owner dashboard · MaaserMart |
 | `apps/dashboards/templates/dashboards/rabbi.html` | template | 51 | page: Rabbi dashboard · MaaserMart |
-| `apps/dashboards/templates/dashboards/supporter.html` | template | 54 | page: Technical supporter · MaaserMart |
+| `apps/dashboards/templates/dashboards/supporter.html` | template | 55 | page: Technical supporter · MaaserMart |
 | `apps/dashboards/templates/dashboards/supporter_logs.html` | template | 39 | page: Ticket {{ log.ticket_id }} record · MaaserMart |
 | `apps/dashboards/urls.py` | python | 32 | Role dashboards and the member dashboard (§6.2.1, D-YOSEF-dashboard-router). |
 | `apps/dashboards/views/__init__.py` | python (package marker) | 53 | The dashboards: one module per role, and the router that picks one (D-101). |
@@ -2675,7 +2688,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `templates/403.html` | template | 11 | page: Not allowed &middot; MaaserMart |
 | `templates/404.html` | template | 11 | page: Page not found &middot; MaaserMart |
 | `templates/500.html` | template | 12 | page: Something went wrong &middot; MaaserMart |
-| `templates/503.html` | template | 20 | page: The database is waking up |
+| `templates/503.html` | template | 26 | page: MaaserMart is waking up |
 | `templates/admin/index.html` | template | 13 | template |
 | `templates/base.html` | template | 82 | page: MaaserMart |
 
@@ -2803,7 +2816,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2928 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2930 |  |
 | `docs/DECISIONS.md` | markdown | 1582 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |

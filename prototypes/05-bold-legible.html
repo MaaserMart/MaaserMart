@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 5 — Bold and legible · MaaserMart</title>
+<style>
+  /* 05 — BOLD AND LEGIBLE. Heavy type, 2px borders, no grey-on-grey, big
+     targets. Built for the person who is 70, on a phone, without glasses.
+     Everything that matters is a word, not a shade. */
+  :root {
+    --ink: #0b0b0b;
+    --line: #0b0b0b;
+    --blue: #12409c;
+    --blue-dark: #0c2c6e;
+    --yellow: #ffe27a;
+    --ok-bg: #d8f5df;
+    --ok-line: #12622c;
+    --soft: #f1f2f4;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #fff; color: var(--ink);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  a { color: var(--blue); }
+  a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 3px solid var(--ink); outline-offset: 2px;
+  }
+
+  .top { background: var(--blue); color: #fff; border-bottom: 4px solid var(--ink); }
+  .top__in { max-width: 60rem; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+  .top nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  .top nav a {
+    color: #fff; text-decoration: none; font-weight: 700; font-size: 16px;
+    padding: 8px 12px; border-radius: 6px;
+  }
+  .top nav a[aria-current] { background: #fff; color: var(--blue-dark); }
+  .top nav a:hover { background: var(--blue-dark); }
+  .top nav a[aria-current]:hover { background: #fff; color: var(--blue-dark); }
+
+  .wrap { max-width: 60rem; margin: 0 auto; padding: 28px 20px 72px; }
+
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .sub { margin: 0 0 24px; color: #333; font-size: 17px; }
+
+  .panel { border: 2px solid var(--line); border-radius: 8px; padding: 18px; margin-bottom: 20px; }
+  form.panel { display: grid; gap: 14px; grid-template-columns: 1fr auto; align-items: end; }
+  label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  input[type="search"] {
+    font: inherit; padding: 12px 14px; border: 2px solid var(--line);
+    border-radius: 8px; width: 100%; color: inherit; background: #fff;
+  }
+  .btn {
+    font: inherit; font-weight: 700; font-size: 17px; padding: 13px 24px;
+    border: 2px solid var(--line); border-radius: 8px; background: var(--yellow);
+    color: var(--ink); cursor: pointer;
+  }
+  .btn:hover { background: #ffd23d; }
+  .btn--solid { background: var(--blue); color: #fff; border-color: var(--blue-dark); }
+  .btn--solid:hover { background: var(--blue-dark); }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+  .row .btn { font-size: 15px; padding: 9px 16px; background: #fff; }
+  .row .btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  .cards { display: grid; gap: 16px; }
+  .card { border: 2px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 10px; }
+  .card h2 { font-size: 22px; margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
+  .card h2 a { color: var(--ink); text-decoration: none; }
+  .card h2 a:hover { text-decoration: underline 3px; text-underline-offset: 3px; }
+  .card p { margin: 0; font-size: 16px; color: #262626; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fact { border: 2px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 14px; font-weight: 700; }
+  .fact--ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-line); }
+  .fact--ok::before { content: "✓ "; }
+  .card__foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+  .card__foot .where { font-weight: 700; font-size: 15px; }
+  .card__foot .btn { margin-left: auto; }
+
+  .note { margin-top: 26px; border: 2px dashed var(--line); border-radius: 8px; padding: 16px 18px; background: var(--soft); font-size: 15.5px; }
+  .note b { display: block; font-size: 16px; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top__in">
+    <span class="brand">MaaserMart</span>
+    <nav>
+      <a href="#" aria-current="page">Charities</a>
+      <a href="#">My giving</a>
+      <a href="#">Tools</a>
+      <a href="#">Support</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1>Find a charity</h1>
+  <p class="sub">128 charities. Every one has a rabbi’s haskama and a donation link that works.</p>
+
+  <form class="panel">
+    <div>
+      <label for="q">Search by name, city or cause</label>
+      <input id="q" type="search" placeholder="For example: food, Brooklyn, kallah">
+    </div>
+    <button class="btn btn--solid" type="submit">Search</button>
+  </form>
+
+  <div class="row">
+    <button class="btn" aria-pressed="true">All causes</button>
+    <button class="btn">Food Security</button>
+    <button class="btn">Torah Study</button>
+    <button class="btn">Hachnasas Kallah</button>
+    <button class="btn">Bikur Cholim</button>
+  </div>
+
+  <div class="cards">
+    <article class="card">
+      <h2><a href="#">Colel Chabad</a></h2>
+      <p>Israel’s oldest continuous charity, serving the needy since 1788.</p>
+      <div class="facts">
+        <span class="fact fact--ok">Haskama approved</span>
+        <span class="fact">Food Security</span>
+        <span class="fact">Israel</span>
+      </div>
+      <div class="card__foot">
+        <span class="where">Brooklyn, NY</span>
+        <button class="btn">See details</button>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2><a href="#">Tomchei Shabbos</a></h2>
+      <p>Kosher pantry staples for thousands of families in New Jersey.</p>
+      <div class="facts">
+        <span class="fact fact--ok">Haskama approved</span>
+        <span class="fact">Food Security</span>
+        <span class="fact">Poverty Relief</span>
+      </div>
+      <div class="card__foot">
+        <span class="where">Lakewood, NJ</span>
+        <button class="btn">See details</button>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2><a href="#">American Friends of Yad Eliezer</a></h2>
+      <p>Food, clothing and relief for families across Israel.</p>
+      <div class="facts">
+        <span class="fact fact--ok">Haskama approved</span>
+        <span class="fact">Poverty Relief</span>
+        <span class="fact">Israel</span>
+      </div>
+      <div class="card__foot">
+        <span class="where">Jackson, NJ</span>
+        <button class="btn">See details</button>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2><a href="#">Rabbi Meir Baal Haness Charities</a></h2>
+      <p>Aid for scholars, brides, widows and orphans in Jerusalem.</p>
+      <div class="facts">
+        <span class="fact fact--ok">Haskama approved</span>
+        <span class="fact">Hachnasas Kallah</span>
+        <span class="fact">Torah Study</span>
+      </div>
+      <div class="card__foot">
+        <span class="where">Brooklyn, NY</span>
+        <button class="btn">See details</button>
+      </div>
+    </article>
+  </div>
+
+  <div class="note">
+    <b>New here?</b>
+    Start with the income tool — it works out your maaser from what you enter, and you decide how it is split.
+    <br><button class="btn" style="margin-top:10px">Open the income tool</button>
+  </div>
+</div>
+</body>
+</html>
