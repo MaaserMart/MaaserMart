@@ -696,7 +696,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── 12-ink-masthead.html  (1029 lines)
 │   ├── 13-split-masthead.html  (1016 lines)
 │   ├── 14-quiet-bar.html  (867 lines)
-│   ├── 15-quiet-bar-name.html  (841 lines)
+│   ├── 15-quiet-bar-name.html  (906 lines)
 │   └── index.html  (134 lines)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
@@ -889,7 +889,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `prototypes/12-ink-masthead.html` | template | 1029 | template |
 | `prototypes/13-split-masthead.html` | template | 1016 | template |
 | `prototypes/14-quiet-bar.html` | template | 867 | template |
-| `prototypes/15-quiet-bar-name.html` | template | 841 | template |
+| `prototypes/15-quiet-bar-name.html` | template | 906 | template |
 | `prototypes/index.html` | template | 134 | template |
 | `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |
@@ -2836,7 +2836,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2959 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2963 |  |
 | `docs/DECISIONS.md` | markdown | 1582 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |

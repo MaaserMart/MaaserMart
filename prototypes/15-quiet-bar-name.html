@@ -382,6 +382,50 @@
   }
   .nav__brand:hover { text-decoration: underline; }
 
+
+  /* ---- the corner assistant (base.html, D-076) ----
+     Copied from static/css/site.css. In the app the body arrives over HTMX the
+     first time the panel opens; here it is the panel's own empty state. */
+  .visually-hidden {
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+  .chatbot { bottom: 1rem; position: fixed; right: 1rem; z-index: 20; }
+  .chatbot__toggle {
+    background: #1f4e79; border-radius: 999px; color: #fff;
+    cursor: pointer; list-style: none; padding: 0.6rem 1rem;
+  }
+  .chatbot__toggle::-webkit-details-marker { display: none; }
+  .chatbot[open] .chatbot__toggle { margin-left: auto; width: max-content; }
+  .chatbot[open] { display: flex; flex-direction: column-reverse; }
+  .chatbot__body {
+    background: #fff; border: 1px solid #ccc; border-radius: 0.5rem;
+    box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 15%); margin-bottom: 0.5rem;
+    max-width: calc(100vw - 2rem); padding: 0.75rem; width: 24rem;
+  }
+  .chat__log { list-style: none; margin: 0 0 0.5rem; max-height: 50vh; overflow-y: auto; padding: 0; }
+  .chat__msg { border-radius: 0.5rem; margin: 0.35rem 0; overflow-wrap: anywhere; padding: 0.5rem 0.7rem; }
+  .chat__msg--bot { background: #f4f4f4; margin-right: 2rem; }
+  .chat__form { display: flex; gap: 0.5rem; }
+  .chat__form textarea { flex: 1; font: inherit; resize: vertical; }
+  .chat__form button {
+    background: #fff; border: 1px solid #ccc; border-radius: 0.25rem;
+    cursor: pointer; font: inherit; padding: 0 0.75rem;
+  }
+  .chat__form button:hover { background: #f2f2f2; }
+  .chat__clear-btn {
+    background: none; border: 0; color: #1f4e79; cursor: pointer;
+    padding: 0.25rem 0; text-decoration: underline;
+  }
+  .chat__note { color: #666; font-size: 0.8rem; margin: 0.25rem 0 0; }
+
+  /* the gap in the page numbers */
+  .pagination__gap { align-self: center; color: #777; padding: 0 0.25rem; }
 </style>
 </head>
 <body>
@@ -762,8 +806,9 @@
         <li class="pagination__item"><span class="pagination__page pagination__page--current" aria-current="page">1</span></li>
         <li class="pagination__item"><a class="pagination__page" href="#">2</a></li>
         <li class="pagination__item"><a class="pagination__page" href="#">3</a></li>
+        <li class="pagination__item"><span class="pagination__gap" aria-hidden="true">…</span></li>
+        <li class="pagination__item"><a class="pagination__page" href="#">7</a></li>
       </ul>
-      <a class="pagination__step" href="#" aria-label="Last page">7 &raquo;</a>
       <a class="pagination__step" href="#">Next &rarr;</a>
       <form class="jump" method="get">
         <label class="jump__label" for="jump-page">Go to</label>
@@ -837,5 +882,25 @@
     syncMaster();
   })();
 </script>
+
+<details class="chatbot">
+  <summary class="chatbot__toggle">Ask the assistant</summary>
+  <div class="chatbot__body">
+    <div class="chat" id="chat">
+      <ol class="chat__log" id="chat-log" aria-live="polite">
+        <li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li>
+      </ol>
+      <form class="chat__form">
+        <label class="visually-hidden" for="chat-question">Your question</label>
+        <textarea id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea>
+        <button type="submit">Send</button>
+      </form>
+      <form class="chat__clear">
+        <button type="submit" class="chat__clear-btn">Clear conversation</button>
+      </form>
+      <p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p>
+    </div>
+  </div>
+</details>
 </body>
 </html>
