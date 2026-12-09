@@ -690,7 +690,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── 06-amazon-register.html  (461 lines)
 │   ├── 07-amazon-charity.html  (320 lines)
 │   ├── 08-listing-sticky.html  (790 lines)
-│   └── index.html  (87 lines)
+│   └── index.html  (106 lines)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
 │   ├── map_to_html.py  (443 lines)
@@ -876,7 +876,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `prototypes/06-amazon-register.html` | template | 461 | template |
 | `prototypes/07-amazon-charity.html` | template | 320 | template |
 | `prototypes/08-listing-sticky.html` | template | 790 | template |
-| `prototypes/index.html` | template | 87 | template |
+| `prototypes/index.html` | template | 106 | template |
 | `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |
 | `uv.lock` | lockfile | 636 |  |

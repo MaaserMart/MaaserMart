@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 9 — Sand and sapphire · MaaserMart</title>
+<style>
+  /* 09 — SAND AND SAPPHIRE. Prototype 08 with warmth put back in: a paper
+    background, cream panels, gold rules and coloured cause chips, so the
+    listing reads like a register on paper rather than a form on glass.
+    Behaviour is 08's, untouched.
+
+     Everything you see is copied from static/css/site.css and the templates:
+     same nav, same search bar, same seven filter groups in the same order,
+     same sort dropdown and direction buttons, same page size and Go, same
+     cards, chips, activity line and pagination. No new filter, no new sort,
+     no new vocabulary, no marketplace styling.
+
+     What changed is where things sit while you scroll:
+       1. the search bar hides when you scroll down and comes back when you
+          scroll up (Amazon's move, in your own bar);
+       2. the filter panel has no scroll of its own: no inner scrollbar, no
+          pinned column, no clipped option lists — the page is the only thing
+          that scrolls, and the panel goes past with it;
+       3. the filter panel's Go ("Apply filters") sits at the top and stays in
+          view while the panel passes, so it is reachable at any point;
+       4. the seven groups are a tree, closed by default, with one control
+          that opens or closes all of them. */
+
+  :root {
+    --brand-blue: #1a4d8f;
+    --nav-h: 3.25rem;   /* measured height of the sticky nav */
+    --search-h: 0px;    /* set by script: the pinned search bar's height */
+    color-scheme: light;
+  }
+  body {
+    background: #fff;
+    color: #1a1a1a;
+    font-family: system-ui, sans-serif;
+    margin: 0;
+  }
+
+  /* ---- nav, as in base.html ---- */
+  .nav {
+    background: #fff;
+    border-bottom: 1px solid #ddd;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .nav__list {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    list-style: none;
+    margin: 0 auto;
+    max-width: 56rem;
+    padding: 0.75rem 1.5rem;
+  }
+  .nav__list a, .nav__list button {
+    background: none; border: 0; color: var(--brand-blue);
+    cursor: pointer; font: inherit; padding: 0; text-decoration: none;
+  }
+  .nav__list a:hover, .nav__list button:hover { text-decoration: underline; }
+  .nav form { display: inline; }
+
+  /* ---- listing grid, as in site.css ---- */
+  .listing {
+    align-items: start;
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    margin: 0 auto;
+    max-width: 72rem;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  /* ---- search (§6.2.6) — now pinned ---- */
+  .search {
+    background: #fafafa;
+    border: 1px solid #e2e2e2;
+    border-radius: 0.5rem;
+    grid-column: 1 / -1;
+    padding: 0.875rem 1rem;
+
+    position: sticky;
+    top: var(--nav-h);
+    z-index: 6;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+  /* Out of the way while you read down, back the moment you scroll up. */
+  .search.is-hidden { transform: translateY(calc(-100% - var(--nav-h) - 0.5rem)); }
+  .search.is-stuck { box-shadow: 0 4px 10px rgb(0 0 0 / 8%); border-color: #d5d5d5; }
+
+  .search__bar { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .search__label { color: #555; font-size: 0.875rem; }
+  .search__input {
+    border: 1px solid #ccc; border-radius: 0.25rem; flex: 1 1 12rem;
+    font: inherit; padding: 0.375rem 0.5rem;
+  }
+  .search__submit {
+    background: var(--brand-blue); border: 1px solid var(--brand-blue);
+    border-radius: 0.25rem; color: #fff; cursor: pointer; font: inherit;
+    padding: 0.375rem 0.875rem;
+  }
+  .search__submit:hover { background: #16406f; }
+  .search__advanced { margin-top: 0.5rem; }
+  .search__toggle { color: #555; cursor: pointer; font-size: 0.875rem; }
+  .search__options {
+    display: grid; gap: 0.25rem 1rem; grid-template-columns: auto minmax(0, 1fr);
+    margin-top: 0.5rem;
+  }
+  .search__option { align-items: center; display: flex; gap: 0.375rem; font-size: 0.875rem; }
+  .search__note { align-self: center; color: #777; font-size: 0.8125rem; }
+
+  /* ---- filter sidebar (§6.2.4) — no scroll of its own ----
+     The panel is ordinary page content: no inner scrollbar, no fixed height,
+     no pinning. It goes past with the page, and the whole page is the one
+     thing that scrolls. Long groups (Domains, Locations) simply make it
+     taller, which is honest about how many choices there are. */
+  .listing__sidebar {
+    max-height: none;
+    overflow: visible;
+    position: static;
+  }
+
+  .filters {
+    background: #fafafa;
+    border: 1px solid #e2e2e2;
+    border-radius: 0.5rem;
+    display: block;
+    padding: 0.875rem 1rem;
+  }
+
+  /* The panel's Go, pinned to the panel's top edge. */
+  .filters__head {
+    align-items: center;
+    background: #fafafa;
+    border-bottom: 1px solid #e7e7e7;
+    border-radius: 0.5rem 0.5rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 0.5rem;
+    margin: -0.875rem -1rem 0.25rem;
+    padding: 0.75rem 1rem 0.625rem;
+    position: sticky;
+    top: calc(var(--nav-h) + var(--search-h));
+    z-index: 2;
+  }
+  /* The panel is 14rem wide, so the Go takes its own row and the title keeps
+     the first one: two lines instead of a button squeezed to nothing. */
+  .filters__head .filters__apply { flex: 1 0 100%; text-align: center; }
+  .filters__head .filters__clear { font-size: 0.8125rem; margin-left: auto; }
+
+  /* ---- cause tints, shared by every variant ---- */
+  .chip { border: 1px solid transparent; }
+  .chip--food      { background: #e7f3e6; border-color: #c8e2c6; color: #1d5b2a; }
+  .chip--poverty   { background: #fdeee2; border-color: #f3d5bd; color: #7a3c0d; }
+  .chip--torah     { background: #eae9f9; border-color: #d3d0ee; color: #3b3499; }
+  .chip--kallah    { background: #fbe8f0; border-color: #f0cddd; color: #8b2350; }
+  .chip--bikur     { background: #e6f1f8; border-color: #c6dced; color: #1a567c; }
+  .chip--medical   { background: #e5f4f3; border-color: #c3e5e3; color: #0f5f5c; }
+  .chip--orphans   { background: #f4ecf6; border-color: #e5d3ea; color: #6b2f7d; }
+  .chip--israel    { background: #e9eff7; border-color: #cfdceb; color: #1a4d8f; }
+  .chip--education { background: #fdf3d8; border-color: #f0e0b3; color: #6d5410; }
+
+  .filters__title { font-size: 1rem; margin: 0; }
+  .filters__count { color: #777; font-size: 0.8125rem; }
+  .filters__head-actions { align-items: center; display: flex; gap: 0.5rem; margin-left: auto; }
+
+  .filters__group {
+    border-top: 1px solid #e7e7e7;
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+  }
+  /* Tree rows. The marker is the group's own triangle, so a closed group still
+     reads as something that opens; the marker element is suppressed and drawn
+     as a character that turns with the group. */
+  .filters__summary {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    gap: 0.4375rem;
+    list-style: none;
+    padding: 0.3125rem 0;
+  }
+  .filters__summary::-webkit-details-marker { display: none; }
+  .filters__summary::before {
+    color: #555;
+    content: "\25B8"; /* ▸ closed */
+    flex: 0 0 auto;
+    font-size: 0.6875rem;
+    line-height: 1;
+  }
+  .filters__group[open] > .filters__summary::before {
+    content: "\25BE"; /* ▾ open */
+  }
+  .filters__summary:hover { color: var(--brand-blue); }
+
+  /* A ticked value inside a closed group must not vanish. The page adds a
+     count beside the legend; the elements sit here so the marker cannot be
+     forgotten when the groups are closed (see filters.html). */
+  .filters__badge {
+    background: #eef2f7;
+    border-radius: 999px;
+    color: var(--brand-blue);
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-left: auto;
+    padding: 0 0.4375rem;
+  }
+
+  /* The whole panel, open or shut, in one control. */
+  .filters__all {
+    background: none;
+    border: 0;
+    color: var(--brand-blue);
+    cursor: pointer;
+    flex: 1 0 100%;
+    font: inherit;
+    font-size: 0.8125rem;
+    padding: 0;
+    text-align: left;
+    text-decoration: underline;
+  }
+  .filters__all:hover { color: #0f3a6f; }
+
+  /* Groups closed by default: the option list is indented under its row. */
+  .filters__group .filters__options { padding-left: 1.125rem; }
+  .filters__options { padding-right: 0.25rem; }
+  .filters__options:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+  .filters__option {
+    align-items: baseline; color: #333; display: flex; font-size: 0.875rem;
+    gap: 0.5rem; padding: 0.1875rem 0;
+  }
+  .filters__option input[type="checkbox"] { flex: 0 0 auto; margin: 0; }
+  .filters__option input[type="number"] {
+    border: 1px solid #ccc; border-radius: 0.25rem; font: inherit;
+    padding: 0.1875rem 0.375rem; width: 4.5rem;
+  }
+  .filters__option-label { min-width: 0; }
+  .filters__none { color: #777; font-size: 0.8125rem; margin: 0.25rem 0 0.5rem; }
+
+  .filters__apply {
+    background: var(--brand-blue); border: 1px solid var(--brand-blue);
+    border-radius: 0.25rem; color: #fff; cursor: pointer; font: inherit;
+    padding: 0.3125rem 0.75rem;
+  }
+  .filters__apply:hover { background: #16427a; }
+  .filters__clear { color: var(--brand-blue); font-size: 0.875rem; }
+
+  /* ---- results column, as in site.css ---- */
+  .listing__results { min-width: 0; }
+  .listing__header {
+    align-items: baseline; display: flex; flex-wrap: wrap; gap: 1rem;
+    justify-content: space-between; margin-bottom: 1.75rem;
+  }
+  .listing__header h1 { font-size: 1.75rem; margin: 0; }
+  .listing__controls { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem; margin-left: auto; }
+  .listing__title-row {
+    align-items: center; display: flex; flex-basis: 100%; gap: 1rem;
+    justify-content: space-between;
+  }
+  .listing__request { display: inline-block; text-decoration: none; }
+
+  .sort { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .sort__label { color: #555; font-size: 0.875rem; }
+  .sort__select {
+    background: #fff; border: 1px solid #ccc; border-radius: 0.25rem;
+    font: inherit; padding: 0.25rem 0.375rem;
+  }
+  .sort__direction {
+    background: #fff; border: 1px solid #ccc; border-radius: 0.25rem;
+    cursor: pointer; font: inherit; font-size: 0.8125rem; padding: 0.25rem 0.5rem;
+  }
+  .sort__direction:hover { background: #f2f2f2; }
+  .sort__direction--current, .sort__direction--current:hover {
+    background: var(--brand-blue); border-color: var(--brand-blue); color: #fff;
+  }
+
+  .page-size { align-items: center; display: flex; gap: 0.5rem; }
+  .page-size__label { color: #555; font-size: 0.875rem; }
+  .page-size__input, .jump__input {
+    border: 1px solid #ccc; border-radius: 0.25rem; font: inherit;
+    padding: 0.25rem 0.375rem; width: 4rem;
+  }
+  .page-size__submit, .jump__submit {
+    background: #fff; border: 1px solid #ccc; border-radius: 0.25rem;
+    cursor: pointer; font: inherit; font-size: 0.875rem; padding: 0.25rem 0.625rem;
+  }
+  .page-size__submit:hover, .jump__submit:hover { background: #f2f2f2; }
+
+  .listing__total { color: #555; font-size: 0.875rem; margin: 0 0 0.75rem; }
+
+  .charity-list { display: grid; gap: 0.75rem; list-style: none; margin: 0; padding: 0; }
+  .charity-card {
+    align-items: flex-start; border: 1px solid #ddd; border-radius: 0.5rem;
+    color: inherit; display: flex; gap: 1rem; padding: 0.75rem; text-decoration: none;
+  }
+  .charity-card:hover, .charity-card:focus-visible { background: #f7f7f7; border-color: #bbb; }
+  .charity-card__image {
+    border-radius: 0.375rem; flex: 0 0 6rem; height: 6rem;
+    object-fit: cover; width: 6rem;
+  }
+  .charity-card__image--empty {
+    background: #eee; color: #999; display: grid; place-items: center;
+    font-size: 1.25rem; font-weight: 600;
+  }
+  .charity-card__body { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+  .charity-card__name { font-size: 1.125rem; font-weight: 600; }
+  .charity-card__tagline { color: #444; }
+  .charity-card__rating { color: #444; display: flex; flex-wrap: wrap; font-size: 0.875rem; gap: 0.25rem; }
+  .charity-card__rating--empty, .rating__count { color: #777; }
+  .rating__value { font-weight: 600; }
+  .charity-card__meta { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.25rem; }
+  .charity-card__activity {
+    color: #555; display: flex; flex-wrap: wrap; font-size: 0.8125rem;
+    gap: 0.25rem 0.75rem; margin-top: 0.25rem;
+  }
+  .chip { background: #eef2f7; border-radius: 999px; font-size: 0.8125rem; padding: 0.125rem 0.625rem; }
+  .chip--location { background: #f2f0e6; }
+  .chip-divider {
+    align-self: center; border-left: 1px solid #ccc; display: inline-block;
+    flex: 0 0 auto; height: 1rem; margin: 0 0.375rem;
+  }
+
+  .pagination {
+    align-items: center; display: flex; flex-wrap: wrap; gap: 0.75rem;
+    justify-content: center; margin-top: 2.5rem;
+  }
+  .pagination__pages { display: flex; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+  .pagination__item { display: block; }
+  .pagination__page, .pagination__step {
+    border-radius: 0.25rem; color: var(--brand-blue); display: inline-block;
+    padding: 0.375rem 0.75rem; text-decoration: none;
+  }
+  .pagination__page { min-width: 2.25rem; text-align: center; }
+  .pagination__page:hover, .pagination__step:hover { background: #f2f2f2; }
+  .pagination__page--current { background: var(--brand-blue); color: #fff; font-weight: 600; }
+  .pagination__step--disabled { color: #bbb; }
+  .jump { align-items: center; display: flex; gap: 0.5rem; }
+  .jump__label { color: #555; font-size: 0.875rem; }
+
+  /* ---- narrow screens: the prototype's three changes switch off, exactly as
+     the real sidebar does below 48rem, so nothing traps the page. ---- */
+  @media (max-width: 48rem) {
+    .listing { grid-template-columns: minmax(0, 1fr); }
+    .search { position: static; transform: none !important; }
+    .filters__head { position: static; }
+  }
+
+  /* ---- 09: sand and sapphire ---- */
+  body { background: #fbf7ef; }
+  .nav { background: #fffdf8; border-bottom: 1px solid #e7dcc6; box-shadow: none; }
+  .search { background: #fffdf8; border-color: #e7dcc6; box-shadow: 0 1px 0 #f0e6d2; }
+  .search__input { background: #fff; border-color: #dcccae; }
+  .search__submit { background: #1a4d8f; border-color: #163f75; }
+  .search__label, .sort__label, .page-size__label, .jump__label, .listing__total { color: #6b5a3e; }
+  .filters { background: #fffdf8; border-color: #e7dcc6; }
+  .filters__head { background: #fff8ec; border-bottom: 1px solid #e7dcc6; }
+  .filters__group { border-top: 1px solid #efe4cf; }
+  .filters__summary { color: #2c2418; }
+  .filters__summary::before { color: #b9791f; }
+  .filters__summary:hover { color: #1a4d8f; }
+  .filters__apply { background: #14624f; border-color: #11523f; }
+  .filters__apply:hover { background: #0f4d3e; }
+  .filters__clear, .filters__all { color: #8a5a10; }
+  .filters__clear:hover, .filters__all:hover { color: #6b4409; }
+  .filters__option { color: #3b3125; }
+  .filters__option input[type="number"] { border-color: #dcccae; background: #fff; }
+  .charity-card { background: #fffdf8; border-color: #e7dcc6; }
+  .charity-card:hover, .charity-card:focus-visible { background: #fff8ec; border-color: #c9b795; }
+  .charity-card__name { color: #1c3f6e; }
+  .charity-card__tagline { color: #5b5145; }
+  .sort__direction--current, .sort__direction--current:hover { background: #14624f; border-color: #11523f; }
+  .pagination__page--current { background: #14624f; }
+  .filters__group:nth-of-type(1) .filters__summary::before { color: #b9791f; }
+  .filters__group:nth-of-type(2) .filters__summary::before { color: #1a6b52; }
+  .filters__group:nth-of-type(3) .filters__summary::before { color: #7b3fa0; }
+  .filters__group:nth-of-type(4) .filters__summary::before { color: #a35a00; }
+  .filters__group:nth-of-type(5) .filters__summary::before { color: #0f6f86; }
+  .filters__group:nth-of-type(6) .filters__summary::before { color: #2f6d2f; }
+  .filters__group:nth-of-type(7) .filters__summary::before { color: #9b2c44; }
+
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Main">
+  <ul class="nav__list">
+    <li><a href="#">Charities</a></li>
+    <li><a href="#">Dashboard</a></li>
+    <li><a href="#">Add a role</a></li>
+    <li><a href="#">Help</a></li>
+    <li><a href="#">Chana W.</a></li>
+    <li><form method="post"><button type="submit">Log out</button></form></li>
+  </ul>
+</nav>
+
+<div class="listing">
+
+  <!-- §6.2.6 search: same bar, now pinned. -->
+  <form class="search" method="get" role="search">
+    <div class="search__bar">
+      <label class="search__label" for="q">Search</label>
+      <input class="search__input" id="q" name="q" type="search" placeholder="Charity name" autocomplete="off">
+      <button class="search__submit" type="submit">Search</button>
+    </div>
+    <details class="search__advanced">
+      <summary class="search__toggle">Advanced search</summary>
+      <div class="search__options">
+        <label class="search__option"><input type="checkbox" name="whole_words" value="1"> Full words only</label>
+        <span class="search__note">Off matches part of a word.</span>
+        <label class="search__option"><input type="checkbox" name="tagline" value="1"> Search the tagline too</label>
+        <span class="search__note">Off matches the name only.</span>
+      </div>
+    </details>
+  </form>
+
+  <!-- §6.2.4 filter: same seven groups, same order, Go moved to the top. -->
+  <aside class="listing__sidebar">
+    <form class="filters" method="get">
+      <div class="filters__head">
+        <h2 class="filters__title">Filters</h2>
+        <a class="filters__clear" href="#">Clear</a>
+        <button class="filters__apply" type="submit">Apply filters</button>
+        <button class="filters__all" type="button" data-toggle-all>Expand all</button>
+      </div>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Domains</summary>
+        <div class="filters__options" tabindex="0" role="group" aria-label="Domains">
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Education</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Torah Study</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Hachnasas Kallah</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Medical</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Bikur Cholim</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Food Security</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Poverty Relief</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Orphans and Widows</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Israel</span></label>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Locations</summary>
+        <div class="filters__options" tabindex="0" role="group" aria-label="Locations">
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Brooklyn, New York, USA</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Lakewood, New Jersey, USA</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Monsey, New York, USA</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Jackson, New Jersey, USA</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Toronto, Ontario, Canada</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Jerusalem, Jerusalem District, Israel</span></label>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Haskamos</summary>
+        <div class="filters__options" tabindex="0" role="group" aria-label="Haskamos">
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Rabbi Moshe Feldman</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Rabbi Yitzchok Schwartz</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Rabbi Avrohom Klein</span></label>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Rating</summary>
+        <div class="filters__option">
+          <input id="min-rating" type="number" inputmode="numeric" min="1" max="5">
+          <span class="filters__option-label">stars or more</span>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Reviews</summary>
+        <div class="filters__option">
+          <input id="min-reviews" type="number" inputmode="numeric" min="0">
+          <span class="filters__option-label">reviews or more</span>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Approving haskamos</summary>
+        <div class="filters__option">
+          <input id="min-approving" type="number" inputmode="numeric" min="0">
+          <span class="filters__option-label">at least</span>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Disapproving haskamos</summary>
+        <div class="filters__option">
+          <input id="max-disapproving" type="number" inputmode="numeric" min="0">
+          <span class="filters__option-label">at most</span>
+        </div>
+        <p class="filters__none">Leave blank for no limit.</p>
+      </details>
+    </form>
+  </aside>
+
+  <div class="listing__results">
+    <div class="listing__header">
+      <div class="listing__title-row">
+        <h1>Charities</h1>
+        <a class="filters__apply listing__request" href="#">Request a charity +</a>
+      </div>
+
+      <div class="listing__controls">
+        <form class="sort" method="get">
+          <label class="sort__label" for="sort">Sort</label>
+          <select class="sort__select" id="sort" name="sort">
+            <option value="alphabetical">Name</option>
+            <option value="trending" selected>Trending</option>
+            <option value="popular">Most popular</option>
+            <option value="rating">Highest rated</option>
+            <option value="haskamos">Most haskamos</option>
+            <option value="newest">Most recently added</option>
+            <option value="updated">Most recently updated</option>
+          </select>
+          <button class="sort__direction" type="submit" name="direction" value="asc">A to Z</button>
+          <button class="sort__direction sort__direction--current" type="submit" name="direction" value="desc" aria-current="true">Z to A</button>
+        </form>
+
+        <form class="page-size" method="get">
+          <label class="page-size__label" for="page-size">Page size</label>
+          <input class="page-size__input" id="page-size" name="page_size" type="number" inputmode="numeric" min="1" max="100" value="20">
+          <button class="page-size__submit" type="submit">Go</button>
+        </form>
+      </div>
+    </div>
+
+    <p class="listing__total">128 charities</p>
+
+    <ul class="charity-list">
+      <li>
+        <a class="charity-card" href="#">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">CC</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Colel Chabad</span>
+            <span class="charity-card__tagline">Israel’s oldest continuous charity, serving the needy since 1788.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.8 out of 5</span>
+              <span class="rating__count">(12 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip chip--food">Food Security</span>
+              <span class="chip chip--israel">Israel</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Brooklyn, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>3 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 22 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="#">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">TS</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Tomchei Shabbos</span>
+            <span class="charity-card__tagline">Kosher pantry staples for thousands of families in New Jersey.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.9 out of 5</span>
+              <span class="rating__count">(31 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip chip--food">Food Security</span>
+              <span class="chip chip--poverty">Poverty Relief</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Lakewood, New Jersey, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>11 interactions</span>
+              <span>2 haskamos</span>
+              <span>Last changed 2 Dec 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="#">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">YE</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">American Friends of Yad Eliezer</span>
+            <span class="charity-card__tagline">Food, clothing and relief for families across Israel.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.6 out of 5</span>
+              <span class="rating__count">(9 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip chip--food">Food Security</span>
+              <span class="chip chip--poverty">Poverty Relief</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Jackson, New Jersey, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>4 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 18 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="#">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">RM</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Rabbi Meir Baal Haness Charities</span>
+            <span class="charity-card__tagline">Aid for scholars, brides, widows and orphans in Jerusalem.</span>
+            <span class="charity-card__rating charity-card__rating--empty">No reviews yet</span>
+            <span class="charity-card__meta">
+              <span class="chip chip--kallah">Hachnasas Kallah</span>
+              <span class="chip chip--torah">Torah Study</span>
+              <span class="chip chip--orphans">Orphans and Widows</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Brooklyn, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>1 interaction</span>
+              <span>0 haskamos</span>
+              <span>Last changed 9 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="#">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">BC</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Bikur Cholim of Monsey</span>
+            <span class="charity-card__tagline">Meals, rides and visitors for families in hospital.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.4 out of 5</span>
+              <span class="rating__count">(11 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip chip--bikur">Bikur Cholim</span>
+              <span class="chip chip--medical">Medical</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Monsey, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>6 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 27 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="#">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">TT</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Tomchei Shabbos of Toronto</span>
+            <span class="charity-card__tagline">Shabbos food boxes for families across the Toronto area.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.4 out of 5</span>
+              <span class="rating__count">(6 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip chip--food">Food Security</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Toronto, Ontario, Canada</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>2 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 3 Dec 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a class="charity-card" href="#">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">TF</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Tomchei Shabbos of the Five Towns and Far Rockaway</span>
+            <span class="charity-card__tagline">Weekly food packages for families in the Five Towns and Rockaways.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.7 out of 5</span>
+              <span class="rating__count">(14 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip chip--food">Food Security</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Far Rockaway, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>7 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 30 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="#">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">BL</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Bikur Cholim of Los Angeles</span>
+            <span class="charity-card__tagline">Medical crisis funds, therapy and housing for patients and families.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.6 out of 5</span>
+              <span class="rating__count">(8 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip chip--bikur">Bikur Cholim</span>
+              <span class="chip chip--medical">Medical</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Los Angeles, California, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>5 interactions</span>
+              <span>2 haskamos</span>
+              <span>Last changed 21 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="#">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">BC</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Bikur Cholim Chesed Organization</span>
+            <span class="charity-card__tagline">Patient advocacy, food pantries and medical equipment loans in Brooklyn.</span>
+            <span class="charity-card__rating charity-card__rating--empty">No reviews yet</span>
+            <span class="charity-card__meta">
+              <span class="chip chip--bikur">Bikur Cholim</span>
+              <span class="chip chip--food">Food Security</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Brooklyn, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>2 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 12 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+    </ul>
+
+    <nav class="pagination" aria-label="Pagination">
+      <span class="pagination__step pagination__step--disabled">← Prev</span>
+      <ul class="pagination__pages">
+        <li class="pagination__item"><span class="pagination__page pagination__page--current" aria-current="page">1</span></li>
+        <li class="pagination__item"><a class="pagination__page" href="#">2</a></li>
+        <li class="pagination__item"><a class="pagination__page" href="#">3</a></li>
+        <li class="pagination__item"><a class="pagination__page" href="#">26</a></li>
+      </ul>
+      <a class="pagination__step" href="#">Next →</a>
+      <form class="jump" method="get">
+        <label class="jump__label" for="jump-page">Go to</label>
+        <input class="jump__input" id="jump-page" name="page" type="number" inputmode="numeric" min="1" max="26" placeholder="1">
+        <button class="jump__submit" type="submit">Go</button>
+      </form>
+    </nav>
+  </div>
+</div>
+
+<script>
+  /* Behaviour only. On the real site this moves to static/js/listing.js and
+     loads with defer, because the CSP allows no inline script (D-YOSEF-csp-widgets). */
+  (function () {
+    var bar = document.querySelector('.search');
+    var nav = document.querySelector('.nav');
+    var root = document.documentElement;
+    var last = window.scrollY;
+    var queued = false;
+
+    /* Both offsets are measured, not guessed: the nav wraps to a second line on
+       a narrow window, and the search bar grows when Advanced search is open. */
+    function measure() {
+      var hidden = bar.classList.contains('is-hidden');
+      root.style.setProperty('--nav-h', nav.offsetHeight + 'px');
+      root.style.setProperty('--search-h', hidden ? '0px' : bar.offsetHeight + 'px');
+    }
+
+    function update() {
+      var y = window.scrollY;
+      if (y < 120) {
+        bar.classList.remove('is-hidden');
+      } else if (y > last + 4) {
+        bar.classList.add('is-hidden');
+      } else if (y < last - 4) {
+        bar.classList.remove('is-hidden');
+      }
+      bar.classList.toggle('is-stuck', y > 120);
+      measure();
+      last = y;
+      queued = false;
+    }
+
+    window.addEventListener('scroll', function () {
+      if (!queued) { queued = true; window.requestAnimationFrame(update); }
+    }, { passive: true });
+
+    window.addEventListener('resize', measure);
+    measure();
+
+    /* Collapse all / Expand all. Each group keeps its own triangle; the master
+       button says what it will do next, and follows a group you open by hand. */
+    var groups = Array.prototype.slice.call(document.querySelectorAll('.filters__group'));
+    var master = document.querySelector('[data-toggle-all]');
+
+    function syncMaster() {
+      var everyOpen = groups.every(function (g) { return g.open; });
+      master.textContent = everyOpen ? 'Collapse all' : 'Expand all';
+    }
+
+    master.addEventListener('click', function () {
+      var openThem = !groups.every(function (g) { return g.open; });
+      groups.forEach(function (g) { g.open = openThem; });
+      syncMaster();
+      measure();
+    });
+
+    groups.forEach(function (g) {
+      g.addEventListener('toggle', function () { syncMaster(); measure(); });
+    });
+    syncMaster();
+  })();
+</script>
+</body>
+</html>
