@@ -20,7 +20,9 @@
           pinned column, no clipped option lists — the page is the only thing
           that scrolls, and the panel goes past with it;
        3. the filter panel's Go ("Apply filters") sits at the top and stays in
-          view while the panel passes, so it is reachable at any point. */
+          view while the panel passes, so it is reachable at any point;
+       4. the seven groups are a tree, closed by default, with one control
+          that opens or closes all of them. */
 
   :root {
     --brand-blue: #1a4d8f;
@@ -157,7 +159,62 @@
     margin-top: 0.75rem;
     padding-top: 0.5rem;
   }
-  .filters__summary { cursor: pointer; font-size: 0.9375rem; font-weight: 600; padding: 0.25rem 0; }
+  /* Tree rows. The marker is the group's own triangle, so a closed group still
+     reads as something that opens; the marker element is suppressed and drawn
+     as a character that turns with the group. */
+  .filters__summary {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    gap: 0.4375rem;
+    list-style: none;
+    padding: 0.3125rem 0;
+  }
+  .filters__summary::-webkit-details-marker { display: none; }
+  .filters__summary::before {
+    color: #555;
+    content: "\25B8"; /* ▸ closed */
+    flex: 0 0 auto;
+    font-size: 0.6875rem;
+    line-height: 1;
+  }
+  .filters__group[open] > .filters__summary::before {
+    content: "\25BE"; /* ▾ open */
+  }
+  .filters__summary:hover { color: var(--brand-blue); }
+
+  /* A ticked value inside a closed group must not vanish. The page adds a
+     count beside the legend; the elements sit here so the marker cannot be
+     forgotten when the groups are closed (see filters.html). */
+  .filters__badge {
+    background: #eef2f7;
+    border-radius: 999px;
+    color: var(--brand-blue);
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-left: auto;
+    padding: 0 0.4375rem;
+  }
+
+  /* The whole panel, open or shut, in one control. */
+  .filters__all {
+    background: none;
+    border: 0;
+    color: var(--brand-blue);
+    cursor: pointer;
+    flex: 1 0 100%;
+    font: inherit;
+    font-size: 0.8125rem;
+    padding: 0;
+    text-align: left;
+    text-decoration: underline;
+  }
+  .filters__all:hover { color: #0f3a6f; }
+
+  /* Groups closed by default: the option list is indented under its row. */
+  .filters__group .filters__options { padding-left: 1.125rem; }
   .filters__options { padding-right: 0.25rem; }
   .filters__options:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
   .filters__option {
@@ -321,9 +378,10 @@
         <h2 class="filters__title">Filters</h2>
         <a class="filters__clear" href="#">Clear</a>
         <button class="filters__apply" type="submit">Apply filters</button>
+        <button class="filters__all" type="button" data-toggle-all>Expand all</button>
       </div>
 
-      <details class="filters__group" open>
+      <details class="filters__group">
         <summary class="filters__summary">Domains</summary>
         <div class="filters__options" tabindex="0" role="group" aria-label="Domains">
           <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Education</span></label>
@@ -338,7 +396,7 @@
         </div>
       </details>
 
-      <details class="filters__group" open>
+      <details class="filters__group">
         <summary class="filters__summary">Locations</summary>
         <div class="filters__options" tabindex="0" role="group" aria-label="Locations">
           <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Brooklyn, New York, USA</span></label>
@@ -350,7 +408,7 @@
         </div>
       </details>
 
-      <details class="filters__group" open>
+      <details class="filters__group">
         <summary class="filters__summary">Haskamos</summary>
         <div class="filters__options" tabindex="0" role="group" aria-label="Haskamos">
           <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Rabbi Moshe Feldman</span></label>
@@ -359,7 +417,7 @@
         </div>
       </details>
 
-      <details class="filters__group" open>
+      <details class="filters__group">
         <summary class="filters__summary">Rating</summary>
         <div class="filters__option">
           <input id="min-rating" type="number" inputmode="numeric" min="1" max="5">
@@ -367,7 +425,7 @@
         </div>
       </details>
 
-      <details class="filters__group" open>
+      <details class="filters__group">
         <summary class="filters__summary">Reviews</summary>
         <div class="filters__option">
           <input id="min-reviews" type="number" inputmode="numeric" min="0">
@@ -375,7 +433,7 @@
         </div>
       </details>
 
-      <details class="filters__group" open>
+      <details class="filters__group">
         <summary class="filters__summary">Approving haskamos</summary>
         <div class="filters__option">
           <input id="min-approving" type="number" inputmode="numeric" min="0">
@@ -383,7 +441,7 @@
         </div>
       </details>
 
-      <details class="filters__group" open>
+      <details class="filters__group">
         <summary class="filters__summary">Disapproving haskamos</summary>
         <div class="filters__option">
           <input id="max-disapproving" type="number" inputmode="numeric" min="0">
@@ -704,6 +762,28 @@
 
     window.addEventListener('resize', measure);
     measure();
+
+    /* Collapse all / Expand all. Each group keeps its own triangle; the master
+       button says what it will do next, and follows a group you open by hand. */
+    var groups = Array.prototype.slice.call(document.querySelectorAll('.filters__group'));
+    var master = document.querySelector('[data-toggle-all]');
+
+    function syncMaster() {
+      var everyOpen = groups.every(function (g) { return g.open; });
+      master.textContent = everyOpen ? 'Collapse all' : 'Expand all';
+    }
+
+    master.addEventListener('click', function () {
+      var openThem = !groups.every(function (g) { return g.open; });
+      groups.forEach(function (g) { g.open = openThem; });
+      syncMaster();
+      measure();
+    });
+
+    groups.forEach(function (g) {
+      g.addEventListener('toggle', function () { syncMaster(); measure(); });
+    });
+    syncMaster();
   })();
 </script>
 </body>
