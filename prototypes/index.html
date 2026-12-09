@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MaaserMart — five UI directions</title>
+<title>MaaserMart — UI prototypes</title>
 <style>
-  :root { --ink: #101828; --body: #475467; --line: #e4e7ec; --bg: #f9fafb; color-scheme: light; }
+  :root { --ink: #101828; --body: #475467; --line: #e4e7ec; --bg: #f9fafb; --accent: #131921; color-scheme: light; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .wrap { max-width: 60rem; margin: 0 auto; padding: 48px 24px 80px; }
+  .wrap { max-width: 60rem; margin: 0 auto; padding: 44px 24px 80px; }
   h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 8px; }
-  .lede { color: var(--body); margin: 0 0 32px; max-width: 42rem; }
+  h2 { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--body); margin: 40px 0 12px; font-weight: 700; }
+  .lede { color: var(--body); margin: 0 0 8px; max-width: 42rem; }
   .grid { display: grid; gap: 14px; }
   a.card {
     display: grid; grid-template-columns: 2.5rem 1fr auto; gap: 16px; align-items: center;
@@ -18,19 +19,35 @@
     padding: 18px 20px; text-decoration: none; color: inherit;
   }
   a.card:hover { border-color: #b9c4d4; box-shadow: 0 1px 6px rgb(16 24 40 / 6%); }
+  a.card.lead { border-width: 2px; border-color: var(--accent); }
   .no { font-size: 13px; font-weight: 700; color: var(--body); }
   .card b { display: block; font-size: 17px; letter-spacing: -0.01em; }
   .card span { color: var(--body); font-size: 14.5px; }
   .go { color: var(--body); font-size: 14px; }
-  .foot { margin-top: 28px; color: var(--body); font-size: 14px; }
+  .foot { margin-top: 34px; color: var(--body); font-size: 14px; }
   code { background: #eef1f5; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Five UI directions</h1>
-  <p class="lede">Same four charities, same fields, five different treatments. Open each and judge the register page as a whole: does it look like something a donor trusts, and can you scan it quickly?</p>
+  <h1>MaaserMart UI prototypes</h1>
+  <p class="lede">Same charities, same fields, different grammars. Judge each one on a register page: does it look trustworthy, and can you scan it fast?</p>
 
+  <h2>Current direction — marketplace grammar</h2>
+  <div class="grid">
+    <a class="card lead" href="06-amazon-register.html">
+      <span class="no">06</span>
+      <span><b>Register page</b><span>Search owns the header, dark category strip, faceted sidebar with counts, blue links, yellow buttons, dense result rows.</span></span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="07-amazon-charity.html">
+      <span class="no">07</span>
+      <span><b>Charity page</b><span>Gallery, fact column and a giving panel built like a buy box: amount presets, balance, reassurance. Reviews and “also gave to” below.</span></span>
+      <span class="go">Open →</span>
+    </a>
+  </div>
+
+  <h2>Earlier directions — not chosen</h2>
   <div class="grid">
     <a class="card" href="01-directory.html">
       <span class="no">01</span>
@@ -39,27 +56,27 @@
     </a>
     <a class="card" href="02-warm-community.html">
       <span class="no">02</span>
-      <span><b>Warm community</b><span>Cream paper, serif headings, roomy cards. Feels like a bulletin, not a database.</span></span>
+      <span><b>Warm community</b><span>Cream paper, serif headings, roomy cards. A bulletin, not a database.</span></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="03-editorial.html">
       <span class="no">03</span>
-      <span><b>Editorial</b><span>Masthead, hairlines, numbered entries, big numbers. Takes the subject seriously.</span></span>
+      <span><b>Editorial</b><span>Masthead, hairlines, numbered entries, big numbers.</span></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="04-app-shell.html">
       <span class="no">04</span>
-      <span><b>App shell</b><span>Left rail, toolbar, summary tiles. The one that scales to dashboards, tools and admin.</span></span>
+      <span><b>App shell</b><span>Left rail, toolbar, summary tiles. The one that scales to dashboards and admin.</span></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="05-bold-legible.html">
       <span class="no">05</span>
-      <span><b>Bold and legible</b><span>Heavy type, 2px borders, yellow buttons. Built to be read by anyone on a phone.</span></span>
+      <span><b>Bold and legible</b><span>Heavy type, 2px borders, yellow buttons. Readable by anyone on a phone.</span></span>
       <span class="go">Open →</span>
     </a>
   </div>
 
-  <p class="foot">Static prototypes: plain HTML, no build, no fonts to download, no Django. Nothing here is wired into the site. They live in <code>prototypes/</code> on the <code>prototypes</code> branch.</p>
+  <p class="foot">Static prototypes: plain HTML, no build, no fonts to download, no Django. They live in <code>prototypes/</code> on the <code>prototypes</code> branch and nothing in the app references them.</p>
 </div>
 </body>
 </html>

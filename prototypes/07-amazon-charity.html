@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 7 — Amazon grammar, charity page · MaaserMart</title>
+<style>
+  /* 07 — THE SAME GRAMMAR, ONE PAGE DEEPER. Gallery, fact column, and a
+     giving panel that behaves like a buy box: amount, button, reassurance.
+     If the register sold the idea, this page is what proves it holds. */
+  :root {
+    --nav-top: #131921;
+    --nav-sub: #232f3e;
+    --nav-hover: #37475a;
+    --link: #007185;
+    --link-hover: #c7511f;
+    --star: #ffa41c;
+    --btn: #ffd814;
+    --btn-border: #fcd200;
+    --btn-hover: #f7ca00;
+    --orange: #ff9900;
+    --ink: #0f1111;
+    --muted: #565959;
+    --divider: #d5d9d9;
+    --panel: #f7f7f7;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #fff; color: var(--ink);
+    font: 14px/1.45 Arial, "Helvetica Neue", Helvetica, sans-serif;
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { color: var(--link-hover); text-decoration: underline; }
+  button { font: inherit; }
+
+  .hdr { background: var(--nav-top); display: flex; align-items: center; gap: 10px; padding: 6px 14px; min-height: 60px; }
+  .logo { display: flex; flex-direction: column; align-items: center; padding: 4px 10px 8px; }
+  .logo span { font-size: 21px; font-weight: 700; letter-spacing: -0.03em; color: #fff; }
+  .logo i { display: block; width: 100%; height: 6px; margin-top: -2px; border-bottom: 3px solid var(--orange); border-radius: 0 0 60% 60% / 0 0 100% 100%; }
+  .search { flex: 1; display: flex; height: 40px; border-radius: 4px; overflow: hidden; }
+  .search__scope { background: #e6e6e6; border: 0; color: #555; font-size: 12px; padding: 0 8px; }
+  .search input { flex: 1; border: 0; padding: 0 12px; font-size: 15px; outline: none; }
+  .search__go { width: 46px; border: 0; background: #febd69; cursor: pointer; font-size: 17px; color: #333; }
+  .hdr .slot { border: 1px solid transparent; border-radius: 2px; padding: 6px 8px; color: #fff; }
+  .hdr .slot:hover { border-color: #fff; }
+  .hdr .slot small { display: block; font-size: 11px; color: #ccc; }
+  .hdr .slot b { display: block; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 0 18px 40px; }
+  .crumb { padding: 10px 0; font-size: 12.5px; color: var(--muted); }
+  .crumb a { color: var(--muted); }
+
+  .buy { display: grid; grid-template-columns: minmax(300px, 40%) 1fr 250px; gap: 28px; padding-top: 8px; }
+
+  /* --- gallery --- */
+  .gallery { min-width: 0; }
+  .gallery__stage {
+    background: var(--panel); border-radius: 6px; height: 340px;
+    display: grid; place-items: center; color: #a6a6a6; font-size: 64px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  .thumbs { display: flex; gap: 8px; margin-top: 10px; }
+  .thumbs span {
+    width: 52px; height: 52px; border: 1px solid #d5d9d9; border-radius: 4px;
+    display: grid; place-items: center; font-size: 13px; color: #777; background: #fff; cursor: pointer;
+  }
+  .thumbs span[aria-current] { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange); }
+
+  /* --- middle column --- */
+  .mid h1 { font-size: 24px; line-height: 1.25; font-weight: 400; margin: 0 0 4px; }
+  .byline { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .byline a { font-size: 13px; }
+  .rating { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--divider); font-size: 13px; }
+  .stars { color: var(--star); font-size: 15px; letter-spacing: 1px; }
+  .rating b { font-size: 14px; }
+
+  .priceblock { padding: 12px 0; border-bottom: 1px solid var(--divider); }
+  .priceblock .lead { font-size: 12.5px; color: var(--muted); }
+  .priceblock .amount { font-size: 26px; letter-spacing: -0.01em; }
+  .priceblock .amount sup { font-size: 14px; top: -0.4em; }
+  .priceblock .meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  .haskama {
+    border: 1px solid #c3e2cd; background: #f4fbf6; border-radius: 6px;
+    padding: 12px 14px; margin: 14px 0; font-size: 13px;
+  }
+  .haskama b { display: block; font-size: 14px; margin-bottom: 3px; color: #14502a; }
+  .haskama .who { color: #333; }
+  .haskama a { font-size: 12.5px; }
+
+  .mid h3 { font-size: 16px; margin: 18px 0 6px; }
+  .mid p { margin: 0 0 10px; font-size: 14px; color: #0f1111; }
+  .facts { border-collapse: collapse; font-size: 13px; width: 100%; max-width: 34rem; }
+  .facts th { text-align: left; font-weight: 700; padding: 4px 12px 4px 0; white-space: nowrap; vertical-align: top; }
+  .facts td { padding: 4px 0; color: #333; }
+  .bullets { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  .bullets li { margin-bottom: 4px; }
+
+  /* --- giving panel --- */
+  .panel {
+    border: 1px solid var(--divider); border-radius: 8px; padding: 16px;
+    font-size: 13px; align-self: start; position: sticky; top: 12px;
+  }
+  .panel .rowline { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .panel .total { font-size: 20px; }
+  .panel .stock { color: #007600; font-size: 15px; margin: 4px 0 10px; }
+  .panel label.lbl { display: block; font-size: 12.5px; color: #333; margin: 8px 0 4px; }
+  .panel select, .panel input[type="number"] {
+    width: 100%; padding: 5px 8px; border: 1px solid #888c8c; border-radius: 8px;
+    background: #f0f2f2; font: inherit; color: var(--ink);
+  }
+  .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .presets button {
+    padding: 6px 0; border: 1px solid #d5d9d9; border-radius: 6px; background: #fff;
+    cursor: pointer; font-size: 13px;
+  }
+  .presets button[aria-pressed="true"] { background: #e7f4f5; border-color: var(--link); color: var(--link); font-weight: 700; }
+  .btn {
+    width: 100%; background: var(--btn); border: 1px solid var(--btn-border); border-radius: 100px;
+    padding: 9px 0; font-size: 14px; font-weight: 500; cursor: pointer; margin-top: 8px;
+    box-shadow: 0 2px 5px rgb(213 217 217 / 50%);
+  }
+  .btn:hover { background: var(--btn-hover); }
+  .btn--orange { background: var(--orange); border-color: #e88a00; }
+  .btn--orange:hover { background: #f59300; }
+  .btn--plain { background: #fff; border-color: #d5d9d9; box-shadow: none; font-weight: 400; }
+  .panel .note { margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .panel .secure { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--link); }
+
+  /* --- reviews --- */
+  .reviews { display: grid; grid-template-columns: 260px 1fr; gap: 32px; border-top: 1px solid var(--divider); margin-top: 34px; padding-top: 22px; }
+  .reviews h2 { font-size: 21px; margin: 0 0 4px; font-weight: 400; }
+  .hist { font-size: 13px; margin-top: 10px; }
+  .hist div { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+  .hist .bar { flex: 1; height: 14px; background: #f0f2f2; border: 1px solid #e3e6e6; border-radius: 3px; overflow: hidden; }
+  .hist .bar i { display: block; height: 100%; background: var(--star); }
+  .review { padding: 14px 0; border-bottom: 1px solid #eee; }
+  .review .who { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+  .review .date { font-size: 12.5px; color: var(--muted); margin-left: 4px; font-weight: 400; }
+  .review .body { margin: 6px 0 0; font-size: 13.5px; }
+  .verified { font-size: 11.5px; color: #c45500; font-weight: 700; margin-top: 4px; }
+
+  /* --- also considered --- */
+  .also { border-top: 1px solid var(--divider); margin-top: 30px; padding-top: 20px; }
+  .also h2 { font-size: 18px; font-weight: 400; margin: 0 0 14px; }
+  .also__row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+  .mini { border: 1px solid #eee; border-radius: 6px; padding: 10px; }
+  .mini .plate { background: var(--panel); border-radius: 4px; height: 92px; display: grid; place-items: center; color: #a6a6a6; font-size: 24px; font-weight: 700; }
+  .mini h4 { font-size: 13.5px; font-weight: 400; margin: 8px 0 4px; line-height: 1.3; }
+  .mini .stars { font-size: 13px; }
+  .mini .amt { font-size: 13px; color: var(--muted); }
+  .mini button { width: 100%; margin-top: 6px; background: var(--btn); border: 1px solid var(--btn-border); border-radius: 100px; padding: 5px 0; font-size: 12.5px; cursor: pointer; }
+
+  @media (max-width: 1000px) {
+    .buy { grid-template-columns: 1fr; }
+    .panel { order: 3; position: static; }
+    .reviews { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="logo"><span>MaaserMart</span><i></i></div>
+  <form class="search">
+    <select class="search__scope"><option>All</option><option>Charities</option></select>
+    <input type="search" value="colel chabad">
+    <button class="search__go" type="submit" aria-label="Search">⌕</button>
+  </form>
+  <div class="slot"><small>Hello, Chana</small><b>Account &amp; Lists ▾</b></div>
+  <div class="slot"><small>Maaser balance</small><b style="color:var(--orange)">$1,320</b></div>
+</div>
+
+<div class="page">
+  <div class="crumb"><a href="#">All charities</a> › <a href="#">Food Security</a> › <b>Colel Chabad</b></div>
+
+  <div class="buy">
+    <div class="gallery">
+      <div class="gallery__stage">CC</div>
+      <div class="thumbs">
+        <span aria-current="true">CC</span>
+        <span>Food</span>
+        <span>Team</span>
+        <span>1788</span>
+      </div>
+    </div>
+
+    <div class="mid">
+      <h1>Colel Chabad</h1>
+      <div class="byline">Listed since 2019 · Added by <a href="#">Rabbi M. Feldman</a></div>
+
+      <div class="rating">
+        <span class="stars">★★★★★</span>
+        <b>4.8</b>
+        <a href="#reviews">12 reviews</a>
+      </div>
+
+      <div class="priceblock">
+        <div class="lead">Members gave last month</div>
+        <div class="amount"><sup>$</sup>182,450</div>
+        <div class="meta">2,140 members · typical gift $36 · any amount, from $1</div>
+      </div>
+
+      <div class="haskama">
+        <b>✓ Haskama approved</b>
+        <div class="who">Reviewed by Rabbi Moshe Feldman, Brooklyn · 14 Nov 2026, valid to Nov 2027.</div>
+        <a href="#">Read the full haskama</a>
+      </div>
+
+      <h3>About this charity</h3>
+      <p>Colel Chabad is the oldest continuous charity in Israel, founded in 1788. It runs soup kitchens, food cards, medical equipment loans and stipends for widows and orphans, with published audited accounts.</p>
+
+      <h3>What your gift pays for</h3>
+      <ul class="bullets">
+        <li>$18 — a week of pantry staples for one family</li>
+        <li>$180 — a month of food cards for a family of six</li>
+        <li>Undesignated gifts go to the general fund, as the rabbi's haskama requires</li>
+      </ul>
+
+      <h3>Details</h3>
+      <table class="facts">
+        <tr><th>Where</th><td>Brooklyn, NY · operates in Israel</td></tr>
+        <tr><th>Causes</th><td><a href="#">Food Security</a>, <a href="#">Orphans &amp; Widows</a>, <a href="#">Israel</a></td></tr>
+        <tr><th>Founded</th><td>1788</td></tr>
+        <tr><th>Registration</th><td>EIN 13-5602319 · valid 501(c)(3)</td></tr>
+        <tr><th>Donation link</th><td><a href="#">colelchabad.org/donate</a> · checked 22 Nov 2026</td></tr>
+        <tr><th>Reviewed</th><td>Every 12 months, by the reviewing rabbi</td></tr>
+      </table>
+    </div>
+
+    <aside class="panel">
+      <div class="rowline"><b>Give from your maaser</b></div>
+      <div class="rowline"><span class="total">$36.00</span></div>
+      <div class="stock">✓ You have $1,320 left</div>
+
+      <label class="lbl" for="amt">Amount</label>
+      <div class="presets">
+        <button aria-pressed="false">$18</button>
+        <button aria-pressed="true">$36</button>
+        <button aria-pressed="false">$100</button>
+        <button aria-pressed="false">$180</button>
+      </div>
+      <input id="amt" type="number" value="36" min="1" step="1">
+
+      <button class="btn">Give now</button>
+      <button class="btn btn--orange">Give once, by card</button>
+      <button class="btn btn--plain">Add to my giving list</button>
+
+      <div class="note">
+        Recorded against your maaser balance. Nothing is sent to the charity until you confirm on their own donation page.
+      </div>
+      <div class="secure">🔒 Secure · you can cancel before confirming</div>
+    </aside>
+  </div>
+
+  <section class="reviews" id="reviews">
+    <div>
+      <h2>Member reviews</h2>
+      <div class="rating" style="border:0;padding:0"><span class="stars">★★★★★</span> <b>4.8</b> <span>out of 5</span></div>
+      <div class="hist">
+        <div><a href="#">5 star</a> <span class="bar"><i style="width:78%"></i></span> <span>78%</span></div>
+        <div><a href="#">4 star</a> <span class="bar"><i style="width:14%"></i></span> <span>14%</span></div>
+        <div><a href="#">3 star</a> <span class="bar"><i style="width:5%"></i></span> <span>5%</span></div>
+        <div><a href="#">2 star</a> <span class="bar"><i style="width:2%"></i></span> <span>2%</span></div>
+        <div><a href="#">1 star</a> <span class="bar"><i style="width:1%"></i></span> <span>1%</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="review">
+        <div class="who"><span class="stars">★★★★★</span> Good value, quick receipt <span class="date">Reviewed 2 Dec 2026</span></div>
+        <p class="body">Gave through the link and had a receipt the same day. The food card programme is the reason I give here.</p>
+        <div class="verified">Verified giver</div>
+      </div>
+      <div class="review">
+        <div class="who"><span class="stars">★★★★★</span> The one I keep coming back to <span class="date">Reviewed 18 Nov 2026</span></div>
+        <p class="body">Everything is published: accounts, the haskama, what a gift buys. I do not have to guess.</p>
+        <div class="verified">Verified giver</div>
+      </div>
+      <div class="review">
+        <div class="who"><span class="stars">★★★★</span> Fine, but the site is dated <span class="date">Reviewed 3 Oct 2026</span></div>
+        <p class="body">No complaint about the charity. Their own donation page is clunky on a phone, which is why I give here instead.</p>
+        <div class="verified">Verified giver</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="also">
+    <h2>Members who gave here also gave to</h2>
+    <div class="also__row">
+      <div class="mini">
+        <div class="plate">TS</div>
+        <h4>Tomchei Shabbos</h4>
+        <span class="stars">★★★★★</span> <span class="amt">4.9 (31)</span>
+        <button>Give</button>
+      </div>
+      <div class="mini">
+        <div class="plate">YE</div>
+        <h4>American Friends of Yad Eliezer</h4>
+        <span class="stars">★★★★</span> <span class="amt">4.5 (9)</span>
+        <button>Give</button>
+      </div>
+      <div class="mini">
+        <div class="plate">BC</div>
+        <h4>Bikur Cholim of Monsey</h4>
+        <span class="stars">★★★★</span> <span class="amt">4.4 (11)</span>
+        <button>Give</button>
+      </div>
+      <div class="mini">
+        <div class="plate">RM</div>
+        <h4>Rabbi Meir Baal Haness Charities</h4>
+        <span class="stars">★★★★</span> <span class="amt">4.3 (6)</span>
+        <button>Give</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

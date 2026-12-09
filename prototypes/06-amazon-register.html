@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 6 — Amazon grammar · MaaserMart</title>
+<style>
+  /* 06 — AMAZON GRAMMAR. The register page in the shape of a marketplace:
+     search bar owns the header, categories in a dark strip, facets down the
+     left with counts, blue links, yellow action buttons, dense result rows.
+     Nothing decorative — every pixel is either a fact or a control. */
+  :root {
+    --nav-top: #131921;
+    --nav-sub: #232f3e;
+    --nav-hover: #37475a;
+    --link: #007185;
+    --link-hover: #c7511f;
+    --star: #ffa41c;
+    --btn: #ffd814;
+    --btn-border: #fcd200;
+    --btn-hover: #f7ca00;
+    --orange: #ff9900;
+    --smile: #ff9900;
+    --ink: #0f1111;
+    --muted: #565959;
+    --divider: #d5d9d9;
+    --panel: #f7f7f7;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #fff; color: var(--ink);
+    font: 14px/1.4 Arial, "Helvetica Neue", Helvetica, sans-serif;
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { color: var(--link-hover); text-decoration: underline; }
+  button { font: inherit; }
+
+  /* ---------- header ---------- */
+  .hdr { background: var(--nav-top); }
+  .hdr__row1 {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 14px; min-height: 60px;
+  }
+  .slot {
+    border: 1px solid transparent; border-radius: 2px;
+    padding: 6px 8px; color: #fff; white-space: nowrap; cursor: pointer;
+  }
+  .slot:hover { border-color: #fff; }
+  .slot small { display: block; font-size: 11px; color: #ccc; line-height: 1.2; }
+  .slot b { display: block; font-size: 13px; font-weight: 700; line-height: 1.3; }
+
+  .logo { display: flex; flex-direction: column; align-items: center; padding: 4px 10px 8px; }
+  .logo span { font-size: 21px; font-weight: 700; letter-spacing: -0.03em; color: #fff; }
+  .logo i {
+    display: block; width: 100%; height: 6px; margin-top: -2px;
+    border-bottom: 3px solid var(--smile); border-radius: 0 0 60% 60% / 0 0 100% 100%;
+  }
+
+  .search { flex: 1; display: flex; height: 40px; border-radius: 4px; overflow: hidden; min-width: 0; }
+  .search__scope {
+    background: #e6e6e6; border: 0; color: #555; font-size: 12px;
+    padding: 0 8px; max-width: 8rem; cursor: pointer;
+  }
+  .search input {
+    flex: 1; border: 0; padding: 0 12px; font-size: 15px; min-width: 0;
+    outline: none; color: var(--ink);
+  }
+  .search__go {
+    width: 46px; border: 0; background: #febd69; cursor: pointer;
+    display: grid; place-items: center; font-size: 17px; color: #333;
+  }
+  .search__go:hover { background: var(--orange); }
+  .search:focus-within { outline: 3px solid var(--orange); }
+
+  .hdr__right { display: flex; align-items: center; gap: 2px; }
+  .give { display: flex; align-items: flex-end; gap: 2px; }
+  .give b { font-size: 16px; }
+
+  .hdr__row2 {
+    background: var(--nav-sub); display: flex; align-items: center;
+    gap: 2px; padding: 3px 12px; overflow-x: auto;
+  }
+  .hdr__row2 a, .hdr__row2 .all {
+    color: #fff; font-size: 13.5px; padding: 6px 9px; border-radius: 2px;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .hdr__row2 a:hover, .hdr__row2 .all:hover { border-color: #fff; text-decoration: none; }
+  .hdr__row2 .all { font-weight: 700; }
+
+  /* ---------- layout ---------- */
+  .page { max-width: 1500px; margin: 0 auto; display: grid; grid-template-columns: 218px 1fr; gap: 22px; padding: 0 18px; }
+
+  .crumb { grid-column: 1 / -1; padding: 10px 0 4px; font-size: 12.5px; color: var(--muted); }
+  .crumb a { color: var(--muted); }
+  .crumb a:hover { color: var(--link-hover); }
+
+  .facets { font-size: 13px; padding-bottom: 30px; }
+  .facets h3 { font-size: 14px; margin: 0 0 6px; font-weight: 700; }
+  .facets .group { padding-bottom: 16px; margin-bottom: 8px; border-bottom: 1px solid #eee; }
+  .facets .group:last-child { border-bottom: 0; }
+  .facets label {
+    display: flex; align-items: baseline; gap: 6px; padding: 2px 0;
+    color: var(--ink); cursor: pointer; line-height: 1.35;
+  }
+  .facets label:hover { color: var(--link-hover); }
+  .facets label b { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+  .facets input { margin: 0; flex: none; }
+  .facets .more { font-size: 12.5px; }
+  .facets .stars-mini { color: var(--star); letter-spacing: 1px; }
+
+  /* ---------- results ---------- */
+  .results { min-width: 0; padding-bottom: 40px; }
+  .toolbar {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--divider); padding: 4px 0 10px;
+  }
+  .toolbar h1 { font-size: 20px; margin: 0; font-weight: 400; line-height: 1.3; }
+  .toolbar h1 b { font-weight: 700; }
+  .toolbar .spacer { margin-left: auto; }
+  .sort { background: var(--panel); border: 1px solid #888c8c; border-radius: 8px; padding: 4px 8px; font-size: 13px; cursor: pointer; }
+  .viewtoggle { display: flex; gap: 8px; font-size: 12.5px; color: var(--muted); }
+  .viewtoggle b { color: var(--ink); }
+
+  .row {
+    display: grid; grid-template-columns: 178px 1fr; gap: 18px;
+    padding: 18px 0; border-bottom: 1px solid var(--divider);
+  }
+  .plate {
+    background: var(--panel); border-radius: 4px; height: 140px;
+    display: grid; place-items: center; color: #9a9a9a;
+    font-size: 34px; font-weight: 700; letter-spacing: 0.05em;
+  }
+  .body { min-width: 0; }
+  .title { font-size: 18px; line-height: 1.25; font-weight: 400; margin: 0 0 4px; }
+  .title a { color: #0f1111; }
+  .title a:hover { color: var(--link-hover); text-decoration: underline; }
+  .tagline { color: var(--muted); margin: 0 0 6px; max-width: 52rem; }
+
+  .rating { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px; }
+  .stars { color: var(--star); font-size: 15px; letter-spacing: 1px; line-height: 1; }
+  .rating .num { color: var(--link); }
+  .rating .count { color: var(--link); }
+  .rating .sep { color: var(--divider); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
+    font-weight: 700; color: #1c4a2a; background: #e8f5ec;
+    border: 1px solid #c3e2cd; border-radius: 3px; padding: 1px 6px;
+    margin-bottom: 8px;
+  }
+  .badge--wait { color: #6b4c00; background: #fff4d6; border-color: #f0d9a0; }
+
+  .facts { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .facts b { color: var(--ink); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+  .chips span { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #f0f2f2; color: #333; }
+
+  .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .btn {
+    background: var(--btn); border: 1px solid var(--btn-border); border-radius: 100px;
+    padding: 7px 18px; font-size: 13.5px; font-weight: 500; color: var(--ink);
+    cursor: pointer; box-shadow: 0 2px 5px rgb(213 217 217 / 50%);
+  }
+  .btn:hover { background: var(--btn-hover); }
+  .btn--ghost { background: #fff; border: 1px solid #d5d9d9; box-shadow: none; font-weight: 400; }
+  .btn--ghost:hover { background: #f7fafa; }
+  .actions .link { font-size: 13px; }
+
+  .pager { padding: 20px 0; text-align: center; font-size: 13px; color: var(--muted); }
+  .pager a, .pager b { display: inline-block; padding: 6px 10px; border: 1px solid var(--divider); border-radius: 8px; margin: 0 2px; }
+  .pager b { background: var(--panel); color: var(--ink); }
+
+  /* ---------- footer ---------- */
+  .backtotop { background: var(--nav-hover); color: #fff; text-align: center; padding: 13px; font-size: 13px; display: block; }
+  .backtotop:hover { background: #485769; text-decoration: none; }
+  .foot { background: var(--nav-sub); color: #ddd; padding: 30px 18px 40px; }
+  .foot__in { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; font-size: 13px; }
+  .foot h4 { color: #fff; font-size: 15px; margin: 0 0 8px; }
+  .foot a { display: block; color: #ddd; padding: 2px 0; font-size: 13px; }
+  .foot a:hover { text-decoration: underline; }
+
+  @media (max-width: 900px) {
+    .page { grid-template-columns: 1fr; }
+    .facets { order: 2; border-top: 1px solid var(--divider); padding-top: 14px; }
+    .row { grid-template-columns: 110px 1fr; }
+    .plate { height: 100px; font-size: 24px; }
+    .hdr__row1 { flex-wrap: wrap; }
+    .search { order: 3; flex-basis: 100%; }
+    .foot__in { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr__row1">
+    <div class="logo"><span>MaaserMart</span><i></i></div>
+
+    <div class="slot">
+      <small>Give in</small>
+      <b>Brooklyn 11213 ▾</b>
+    </div>
+
+    <form class="search">
+      <select class="search__scope" aria-label="Search in">
+        <option>All</option>
+        <option>Charities</option>
+        <option>Causes</option>
+        <option>Rabbis</option>
+      </select>
+      <input type="search" value="food security" aria-label="Search MaaserMart">
+      <button class="search__go" type="submit" aria-label="Search">⌕</button>
+    </form>
+
+    <div class="hdr__right">
+      <div class="slot">
+        <small>Hello, Chana</small>
+        <b>Account &amp; Lists ▾</b>
+      </div>
+      <div class="slot">
+        <small>Recorded</small>
+        <b>My giving ▾</b>
+      </div>
+      <div class="slot give">
+        <div>
+          <b style="color:var(--orange)">$1,320</b>
+          <small>maaser balance</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hdr__row2">
+    <span class="all">☰ All</span>
+    <a href="#">Food Security</a>
+    <a href="#">Torah Study</a>
+    <a href="#">Hachnasas Kallah</a>
+    <a href="#">Bikur Cholim</a>
+    <a href="#">Poverty Relief</a>
+    <a href="#">Orphans &amp; Widows</a>
+    <a href="#">Medical</a>
+    <a href="#">New this week</a>
+    <a href="#">Recently reviewed</a>
+  </div>
+</div>
+
+<div class="page">
+  <div class="crumb">
+    <a href="#">All charities</a> › <a href="#">Causes</a> › <b>Food Security</b> › &nbsp;Showing 5 of 128
+  </div>
+
+  <aside class="facets">
+    <div class="group">
+      <h3>Cause</h3>
+      <label><input type="checkbox" checked> Food Security <b>(34)</b></label>
+      <label><input type="checkbox"> Poverty Relief <b>(28)</b></label>
+      <label><input type="checkbox"> Torah Study <b>(22)</b></label>
+      <label><input type="checkbox"> Hachnasas Kallah <b>(19)</b></label>
+      <label><input type="checkbox"> Bikur Cholim <b>(14)</b></label>
+      <label><input type="checkbox"> Orphans &amp; Widows <b>(11)</b></label>
+      <a class="more" href="#">See all 31 causes</a>
+    </div>
+
+    <div class="group">
+      <h3>Location</h3>
+      <label><input type="checkbox" checked> Brooklyn, NY <b>(41)</b></label>
+      <label><input type="checkbox"> Lakewood, NJ <b>(18)</b></label>
+      <label><input type="checkbox"> Monsey, NY <b>(16)</b></label>
+      <label><input type="checkbox"> Jackson, NJ <b>(9)</b></label>
+      <label><input type="checkbox"> Israel <b>(37)</b></label>
+      <a class="more" href="#">See all 24 locations</a>
+    </div>
+
+    <div class="group">
+      <h3>Haskama</h3>
+      <label><input type="checkbox" checked> Approved by a rabbi <b>(112)</b></label>
+      <label><input type="checkbox"> Awaiting review <b>(16)</b></label>
+    </div>
+
+    <div class="group">
+      <h3>Average review</h3>
+      <label><span class="stars-mini">★★★★</span> &amp; up <b>(58)</b></label>
+      <label><span class="stars-mini">★★★</span> &amp; up <b>(96)</b></label>
+    </div>
+
+    <div class="group">
+      <h3>Your giving</h3>
+      <label><input type="checkbox"> Supported before <b>(7)</b></label>
+      <label><input type="checkbox"> Not supported yet <b>(121)</b></label>
+    </div>
+  </aside>
+
+  <main class="results">
+    <div class="toolbar">
+      <h1><b>1–5</b> of 128 results for <b>“food security”</b></h1>
+      <div class="spacer"></div>
+      <span class="viewtoggle"><b>List</b> · <a href="#">Grid</a></span>
+      <select class="sort" aria-label="Sort by">
+        <option>Sort by: Most given last month</option>
+        <option>Sort by: Highest rated</option>
+        <option>Sort by: Recently reviewed</option>
+        <option>Sort by: Name A–Z</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <div class="plate">CC</div>
+      <div class="body">
+        <h2 class="title"><a href="#">Colel Chabad</a></h2>
+        <p class="tagline">Israel’s oldest continuous charity, serving the needy since 1788. Food, medicine and stipends, with audited accounts.</p>
+        <div class="rating">
+          <span class="stars">★★★★★</span>
+          <a class="num" href="#">4.8</a>
+          <a class="count" href="#">12 reviews</a>
+          <span class="sep">|</span>
+          <span>2,140 members gave</span>
+        </div>
+        <div class="badge">✓ Haskama approved</div>
+        <div class="facts">Where: <b>Brooklyn, NY</b> · Operating since <b>1788</b></div>
+        <div class="chips"><span>Food Security</span><span>Israel</span><span>Orphans &amp; Widows</span></div>
+        <div class="actions">
+          <button class="btn">Give now</button>
+          <button class="btn btn--ghost">Add to my giving list</button>
+          <a class="link" href="#">Read the haskama</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="plate">TS</div>
+      <div class="body">
+        <h2 class="title"><a href="#">Tomchei Shabbos</a></h2>
+        <p class="tagline">Kosher pantry staples for thousands of families in New Jersey. Delivered weekly by volunteers.</p>
+        <div class="rating">
+          <span class="stars">★★★★★</span>
+          <a class="num" href="#">4.9</a>
+          <a class="count" href="#">31 reviews</a>
+          <span class="sep">|</span>
+          <span>1,876 members gave</span>
+        </div>
+        <div class="badge">✓ Haskama approved</div>
+        <div class="facts">Where: <b>Lakewood, NJ</b> · Serves <b>4,200 families</b></div>
+        <div class="chips"><span>Food Security</span><span>Poverty Relief</span></div>
+        <div class="actions">
+          <button class="btn">Give now</button>
+          <button class="btn btn--ghost">Add to my giving list</button>
+          <a class="link" href="#">Read the haskama</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="plate">YE</div>
+      <div class="body">
+        <h2 class="title"><a href="#">American Friends of Yad Eliezer</a></h2>
+        <p class="tagline">Food, clothing and relief for families across Israel, delivered through local coordinators.</p>
+        <div class="rating">
+          <span class="stars">★★★★</span>
+          <a class="num" href="#">4.5</a>
+          <a class="count" href="#">9 reviews</a>
+          <span class="sep">|</span>
+          <span>940 members gave</span>
+        </div>
+        <div class="badge">✓ Haskama approved</div>
+        <div class="facts">Where: <b>Jackson, NJ</b> · Works in <b>Israel</b></div>
+        <div class="chips"><span>Food Security</span><span>Poverty Relief</span><span>Israel</span></div>
+        <div class="actions">
+          <button class="btn">Give now</button>
+          <button class="btn btn--ghost">Add to my giving list</button>
+          <a class="link" href="#">Read the haskama</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="plate">RM</div>
+      <div class="body">
+        <h2 class="title"><a href="#">Rabbi Meir Baal Haness Charities</a></h2>
+        <p class="tagline">Kollel Ahavas Yisroel Vyerushalaim: aid for scholars, brides, widows and orphans.</p>
+        <div class="rating">
+          <span class="stars">★★★★</span>
+          <a class="num" href="#">4.3</a>
+          <a class="count" href="#">6 reviews</a>
+          <span class="sep">|</span>
+          <span>612 members gave</span>
+        </div>
+        <div class="badge badge--wait">◷ Haskama awaiting review</div>
+        <div class="facts">Where: <b>Brooklyn, NY</b> · Five funds</div>
+        <div class="chips"><span>Hachnasas Kallah</span><span>Torah Study</span><span>Orphans &amp; Widows</span></div>
+        <div class="actions">
+          <button class="btn">Give now</button>
+          <button class="btn btn--ghost">Add to my giving list</button>
+          <a class="link" href="#">Read the haskama</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="plate">TT</div>
+      <div class="body">
+        <h2 class="title"><a href="#">Tomchei Shabbos of Toronto</a></h2>
+        <p class="tagline">Shabbos food boxes for families across the Toronto area, packed on Thursdays.</p>
+        <div class="rating">
+          <span class="stars">★★★★</span>
+          <a class="num" href="#">4.4</a>
+          <a class="count" href="#">6 reviews</a>
+          <span class="sep">|</span>
+          <span>288 members gave</span>
+        </div>
+        <div class="badge">✓ Haskama approved</div>
+        <div class="facts">Where: <b>Toronto, ON</b> · Serves <b>800 families</b></div>
+        <div class="chips"><span>Food Security</span></div>
+        <div class="actions">
+          <button class="btn">Give now</button>
+          <button class="btn btn--ghost">Add to my giving list</button>
+          <a class="link" href="#">Read the haskama</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="pager">
+      <b>1</b> <a href="#">2</a> <a href="#">3</a> … <a href="#">26</a> <a href="#">Next ›</a>
+    </div>
+  </main>
+</div>
+
+<a class="backtotop" href="#">Back to top</a>
+
+<footer class="foot">
+  <div class="foot__in">
+    <div>
+      <h4>Give</h4>
+      <a href="#">All charities</a>
+      <a href="#">By cause</a>
+      <a href="#">By city</a>
+      <a href="#">New this week</a>
+    </div>
+    <div>
+      <h4>Work it out</h4>
+      <a href="#">Income tool</a>
+      <a href="#">Donation log</a>
+      <a href="#">Maaser balance</a>
+    </div>
+    <div>
+      <h4>Your account</h4>
+      <a href="#">Dashboard</a>
+      <a href="#">Roles</a>
+      <a href="#">Support</a>
+    </div>
+    <div>
+      <h4>About</h4>
+      <a href="#">How haskama works</a>
+      <a href="#">Add a charity</a>
+      <a href="#">Report a problem</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
