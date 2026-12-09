@@ -16,7 +16,7 @@
             {# §7.1.6: one submission is one group, not one row per part. #}
             <tr>
               <th scope="colgroup" colspan="5">
-                Batch {{ batch.label }} &middot; {{ batch.items|length }} request{{ batch.items|length|pluralize }}
+                One submission &middot; {{ batch.items|length }} request{{ batch.items|length|pluralize }}
               </th>
             </tr>
             <tr>
@@ -42,7 +42,7 @@
                       <button type="submit" class="button" name="decision" value="reject">Reject</button>
                     </form>
                   {% else %}
-                    <span class="quiet">Not built yet</span>
+                    <span class="quiet">Shown for information</span>
                   {% endif %}
                 </td>
               </tr>

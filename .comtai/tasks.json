@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 52,
+  "next_id": 53,
   "tasks": [
     {
       "id": 1,
@@ -737,6 +737,17 @@
       },
       "created": "2026-12-09T11:32:58.606458947Z",
       "updated": "2026-12-09T11:33:30.352386418Z"
+    },
+    {
+      "id": 52,
+      "title": "Take developer language out of the pages a user reads (section refs, event, Django admin, batch ids, Not built yet) and say plainly what the waking-up page means",
+      "state": "done",
+      "branch": "finish",
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-09T11:44:52.103821293Z",
+      "updated": "2026-12-09T11:44:59.103052852Z"
     }
   ],
   "last_commit": "5bb50f14835910f1a28f636ca96b6a2acaa0d665"

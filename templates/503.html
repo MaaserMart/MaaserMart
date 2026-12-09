@@ -1,20 +1,26 @@
 {% extends "base.html" %}
 
-{% block title %}The database is waking up{% endblock %}
+{% block title %}MaaserMart is waking up{% endblock %}
 
 {# The instance comes up on its own schedule, minutes after the request that
    started it ended, so the page asks to be reloaded instead of holding the
-   connection open (D-070). #}
+   connection open (D-070). It says plainly where the visitor is, because a page
+   that only says "try later" reads like a fault. #}
 {% block extra_head %}<meta http-equiv="refresh" content="{{ retry_after }}">{% endblock %}
 
 {% block content %}
-  <h1>The database is waking up</h1>
+  <h1>MaaserMart is waking up</h1>
   <p>
-    MaaserMart's database was stopped because nobody had used it for a while.
-    It is starting now, which usually takes a few minutes.
+    MaaserMart goes to sleep when nobody has used it for a while. Your visit woke
+    it, and it is starting now. That usually takes a few minutes.
   </p>
   <p>
-    This page reloads itself every {{ retry_after }} seconds. If it stops doing
-    that, reload it yourself in a minute.
+    <strong>Leave this page open.</strong> It reloads itself every
+    {{ retry_after }} seconds and shows what you asked for as soon as MaaserMart
+    is awake.
+  </p>
+  <p>
+    Still here after five minutes? Reload the page yourself, or come back a
+    little later. Nothing is broken: MaaserMart was simply asleep.
   </p>
 {% endblock %}

@@ -118,7 +118,7 @@ class ListingTemplateContractTest(TestCase):
 
         body = self._render_single_charity()
 
-        self.assertIn("2 events", body)
+        self.assertIn("2 interactions", body)
         self.assertIn("1 haskama", body)
         self.assertIn("Last changed", body)
 

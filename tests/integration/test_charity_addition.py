@@ -281,7 +281,7 @@ def test_the_queue_groups_one_submission_into_one_batch(client):
 
     client.force_login(admin())
     html = client.get("/admin/approvals/").content.decode()
-    assert f"Batch {batches[0].label}" in html
+    assert "One submission" in html
     assert "2 requests" in html
 
 
