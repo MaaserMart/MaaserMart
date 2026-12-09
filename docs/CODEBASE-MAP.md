@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (729 lines)
+│   └── tasks.json  (743 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -674,7 +674,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2928 lines)
+│   ├── CODEBASE-MAP.md  (2930 lines)
 │   ├── DECISIONS.md  (1582 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -740,6 +740,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_member_role_check.py  (99 lines)
 │   │   ├── test_multi_role_signup.py  (148 lines)
 │   │   ├── test_owner_signup.py  (333 lines)
+│   │   ├── test_owner_stats.py  (123 lines)
 │   │   ├── test_password_reset.py  (99 lines)
 │   │   ├── test_rabbi_haskama.py  (303 lines)
 │   │   ├── test_rabbi_request.py  (593 lines)
@@ -837,7 +838,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 729 |  |
+| `.comtai/tasks.json` | json | 743 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 72 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
@@ -2727,6 +2728,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/integration/test_member_role_check.py` | python | 99 | The member dashboard and its actions are for the member role (D-YOSEF-member-check). |
 | `tests/integration/test_multi_role_signup.py` | python | 148 | One signup may ask for several roles at once (D-100). |
 | `tests/integration/test_owner_signup.py` | python | 333 | Charity owner signup: claiming a charity and the admin deciding it (D-YOSEF-owner-signup). |
+| `tests/integration/test_owner_stats.py` | python | 123 | The numbers on the charity owner dashboard (§6.2.12, FR 10, UC-09). |
 | `tests/integration/test_password_reset.py` | python | 99 | Password reset by email (SRS FR 14-16, D-088). |
 | `tests/integration/test_rabbi_haskama.py` | python | 303 | The rabbi dashboard and writing a haskama (§6.2.9, UC-06). |
 | `tests/integration/test_rabbi_request.py` | python | 593 | Rabbi signup, the application, its status page and the admin queue (D-YOSEF-rabbi-signup). |
@@ -2801,7 +2803,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2918 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2928 |  |
 | `docs/DECISIONS.md` | markdown | 1582 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |

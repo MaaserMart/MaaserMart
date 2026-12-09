@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 51,
+  "next_id": 52,
   "tasks": [
     {
       "id": 1,
@@ -663,8 +663,8 @@
     {
       "id": 47,
       "title": "Decide why the rate limiter's counter rows survive the test transaction, which is what makes --reuse-db unusable",
-      "note": "Evidence from the walk-through (D-102): the limiter's counters live in the login/ratelimit cache tables in the database, so a developer's sixth signup from one machine answers 429 and survives a restart. Clearing the two caches is the only way out today; decide whether dev should keep counting across runs.",
-      "state": "todo",
+      "note": "Done as D-104: manage.py reset_caches (local-only guard) run by ./dev.sh on every start; --keep-limits reproduces a lockout across restarts. Verified on the app: signup 6 answers 429, a normal restart serves again. Caps unchanged.",
+      "state": "done",
       "branch": "finish",
       "location": {
         "file": "apps/accounts/ratelimit.py"
@@ -674,7 +674,7 @@
         "kind": "manual"
       },
       "created": "2026-12-07T22:52:37.124731369Z",
-      "updated": "2026-12-08T01:43:27.014499580Z"
+      "updated": "2026-12-08T03:02:23.961705977Z"
     },
     {
       "id": 48,
@@ -723,7 +723,21 @@
       },
       "created": "2026-12-08T02:04:55.355089376Z",
       "updated": "2026-12-08T02:24:02.806535950Z"
+    },
+    {
+      "id": 51,
+      "title": "Test the numbers the charity owner dashboard shows (views, clicks per link, reviews, haskamas, single charity page)",
+      "state": "done",
+      "branch": "finish",
+      "location": {
+        "file": "tests/integration/test_owner_stats.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-09T11:32:58.606458947Z",
+      "updated": "2026-12-09T11:33:30.352386418Z"
     }
   ],
-  "last_commit": "5836a5113e342de0f70b7f6052f8bd94f52bd7e8"
+  "last_commit": "5bb50f14835910f1a28f636ca96b6a2acaa0d665"
 }
