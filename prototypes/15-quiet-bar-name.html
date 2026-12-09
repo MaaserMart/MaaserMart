@@ -3,30 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prototype 15 — Quiet bar, name only · MaaserMart</title>
+<title>Charities · MaaserMart</title>
 <style>
-/* 15 — QUIET BAR, NAME ONLY. 08, plus the name and the balance and nothing
-     else: the smallest change that gives the top bar an identity. Same white
-     bar, same 1px rule, same brand blue, same type, same height.
+/* THE BASE — prototype 15.
 
-  /* 08's behaviour, unchanged:
+   Prototype 08's listing, with one change to the top bar: it carries the name.
+   No balance, no badge, no second bar, no new colour. Same white, same 1px
+   rule, same brand blue, same type sizes, same height.
 
-     Everything you see is copied from static/css/site.css and the templates:
-     same nav, same search bar, same seven filter groups in the same order,
-     same sort dropdown and direction buttons, same page size and Go, same
-     cards, chips, activity line and pagination. No new filter, no new sort,
-     no new vocabulary, no marketplace styling.
+   Everything else is copied from the templates and static/css/site.css:
+   base.html's skip link and nav, the listing's search bar, the seven filter
+   groups in §6.2.4's order, the sort control with its two direction buttons,
+   the page size and its Go, the cards, the pagination — a ±2 window, the
+   "last page" jump link and the Go-to form, which is what listing.html
+   renders, there is no ellipsis in it — and the "128 charities" total.
 
-     What changed is where things sit while you scroll:
-       1. the search bar hides when you scroll down and comes back when you
-          scroll up (Amazon's move, in your own bar);
-       2. the filter panel has no scroll of its own: no inner scrollbar, no
-          pinned column, no clipped option lists — the page is the only thing
-          that scrolls, and the panel goes past with it;
-       3. the filter panel's Go ("Apply filters") sits at the top and stays in
-          view while the panel passes, so it is reachable at any point;
-       4. the seven groups are a tree, closed by default, with one control
-          that opens or closes all of them. */
+   The nav's links are the ones the app renders for a signed-in member: the
+   four NAV_DESTINATIONS, "Add a role", and log out. No name, because no
+   template prints one.
+
+   Behaviour, all of it prototype 08's:
+     1. the search bar hides when you scroll down and comes back on scroll up;
+     2. the filter panel has no scroll of its own, so the page is the only
+        thing that scrolls and the panel goes past with it;
+     3. the panel's Go stays in view while the panel passes;
+     4. the seven groups are a tree, closed by default, and one control opens
+        or closes all of them. */
 
   :root {
     --brand-blue: #1a4d8f;
@@ -344,6 +346,18 @@
   /* ---- 14/15: the bar gains only what the site was missing ---- */
   /* The rail was 56rem wide while the listing is 72rem, so nothing lined up
      down the page. One width for both (this is the only layout change). */
+  .skip-link {
+    background: #fff;
+    border: 1px solid var(--brand-blue);
+    border-radius: 0.25rem;
+    color: var(--brand-blue);
+    left: 1rem;
+    padding: 0.375rem 0.75rem;
+    position: absolute;
+    top: -3rem;
+    z-index: 30;
+  }
+  .skip-link:focus { top: 0.5rem; }
   .nav__in {
     align-items: center;
     display: flex;
@@ -367,59 +381,24 @@
     text-decoration: none;
   }
   .nav__brand:hover { text-decoration: underline; }
-  .nav__balance { color: #666; font-size: 0.875rem; margin-left: auto; }
-  .nav__balance b { color: #1a1a1a; font-weight: 600; }
-  .nav__search {
-    border: 1px solid #ccc;
-    border-radius: 0.25rem;
-    display: flex;
-    margin-left: auto;
-    overflow: hidden;
-  }
-  .nav__search input {
-    border: 0;
-    font: inherit;
-    font-size: 0.875rem;
-    padding: 0.3125rem 0.5rem;
-    width: 11rem;
-  }
-  .nav__search input:focus { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
-  .nav__search button {
-    background: #f2f2f2;
-    border: 0;
-    border-left: 1px solid #ccc;
-    cursor: pointer;
-    font: inherit;
-    font-size: 0.875rem;
-    padding: 0 0.75rem;
-  }
-  .nav__search button:hover { background: #e8e8e8; }
-  /* Two margins compete for the right edge; with a search in the bar the
-     balance follows it instead of pushing. */
-  .nav__search + .nav__balance { margin-left: 0; }
-
-  @media (max-width: 40rem) {
-    .nav__in { gap: 0.5rem 1rem; }
-    .nav__search input { width: 6.5rem; }
-    .nav__balance { flex-basis: 100%; margin-left: 0; }
-  }
 
 </style>
 </head>
 <body>
+
+<a class="skip-link" href="#main">Skip to content</a>
 
 <nav class="nav" aria-label="Main">
   <div class="nav__in">
     <a class="nav__brand" href="#">MaaserMart</a>
     <ul class="nav__list">
       <li><a href="#" aria-current="page">Charities</a></li>
+      <li><a href="#">Maaser tools</a></li>
       <li><a href="#">Dashboard</a></li>
-      <li><a href="#">Add a role</a></li>
       <li><a href="#">Help</a></li>
-      <li><a href="#">Chana W.</a></li>
+      <li><a href="#">Add a role</a></li>
       <li><form method="post"><button type="submit">Log out</button></form></li>
     </ul>
-    <span class="nav__balance"><b>$1,320</b> maaser left</span>
   </div>
 </nav>
 
@@ -783,12 +762,12 @@
         <li class="pagination__item"><span class="pagination__page pagination__page--current" aria-current="page">1</span></li>
         <li class="pagination__item"><a class="pagination__page" href="#">2</a></li>
         <li class="pagination__item"><a class="pagination__page" href="#">3</a></li>
-        <li class="pagination__item"><a class="pagination__page" href="#">26</a></li>
       </ul>
-      <a class="pagination__step" href="#">Next →</a>
+      <a class="pagination__step" href="#" aria-label="Last page">7 &raquo;</a>
+      <a class="pagination__step" href="#">Next &rarr;</a>
       <form class="jump" method="get">
         <label class="jump__label" for="jump-page">Go to</label>
-        <input class="jump__input" id="jump-page" name="page" type="number" inputmode="numeric" min="1" max="26" placeholder="1">
+        <input class="jump__input" id="jump-page" name="page" type="number" inputmode="numeric" min="1" max="7" placeholder="1">
         <button class="jump__submit" type="submit">Go</button>
       </form>
     </nav>
