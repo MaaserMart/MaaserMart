@@ -674,7 +674,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2963 lines)
+│   ├── CODEBASE-MAP.md  (2967 lines)
 │   ├── DECISIONS.md  (1582 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -697,6 +697,8 @@ then the areas in the order the rest of this map reads them.
 │   ├── 13-split-masthead.html  (1016 lines)
 │   ├── 14-quiet-bar.html  (867 lines)
 │   ├── 15-quiet-bar-name.html  (909 lines)
+│   ├── 16-charity-page.html  (645 lines)
+│   ├── 17-charity-split.html  (727 lines)
 │   └── index.html  (148 lines)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
@@ -890,6 +892,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `prototypes/13-split-masthead.html` | template | 1016 | template |
 | `prototypes/14-quiet-bar.html` | template | 867 | template |
 | `prototypes/15-quiet-bar-name.html` | template | 909 | template |
+| `prototypes/16-charity-page.html` | template | 645 | template |
+| `prototypes/17-charity-split.html` | template | 727 | template |
 | `prototypes/index.html` | template | 148 | template |
 | `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |

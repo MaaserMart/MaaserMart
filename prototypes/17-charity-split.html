@@ -499,9 +499,14 @@
   }
   .charity-page__aside {
     align-items: start;
+    align-self: start;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    /* follows you down the page, under the bar; the offset is measured from the
+       bar by the script, so a wrapped bar cannot overlap it */
+    position: sticky;
+    top: calc(var(--nav-h, 3rem) + 1rem);
   }
   .charity-page__aside .charity-page__image { height: 8rem; width: 8rem; }
   .charity-page__aside .charity-page__meta { margin: 0; }
@@ -510,8 +515,33 @@
   .charity-page__body { min-width: 0; }
   .charity-page__body .charity-page__section:first-of-type { border-top: 0; margin-top: 1.5rem; padding-top: 0; }
 
+  /* ---- the review form behind one button ----
+     A <details> like the filter groups on the listing, so opening it needs no
+     JavaScript and the page still works with the scripts off. */
+  .review-open { margin: 0 0 1rem; }
+  .review-open > summary {
+    background: var(--brand-blue);
+    border: 1px solid var(--brand-blue);
+    border-radius: 4px;
+    color: #fff;
+    cursor: pointer;
+    display: inline-block;
+    font: inherit;
+    list-style: none;
+    padding: 0.4rem 1rem;
+  }
+  .review-open > summary::-webkit-details-marker { display: none; }
+  .review-open > summary:hover { background: #16406f; }
+  .review-open[open] > summary {
+    background: #fff;
+    border-color: var(--brand-blue);
+    color: var(--brand-blue);
+  }
+  .review-open .ticket-form { margin-top: 0.75rem; }
+
   @media (max-width: 48rem) {
     .charity-page { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .charity-page__aside { position: static; }
     .charity-page__aside .charity-page__image { height: 6rem; width: 6rem; }
   }
 </style>
@@ -601,9 +631,10 @@
       <section class="charity-page__section" aria-labelledby="reviews-heading">
         <h2 class="charity-page__heading" id="reviews-heading">Reviews</h2>
 
-        <form method="post" class="ticket-form">
-          <h3>Write a review</h3>
-          <fieldset class="review-rating">
+        <details class="review-open">
+          <summary>Write a review</summary>
+          <form method="post" class="ticket-form">
+            <fieldset class="review-rating">
             <legend>Rating (required)</legend>
             <div class="review-rating__choices">
               <label class="review-rating__choice"><input type="radio" name="rating" value="1"> <span aria-hidden="true">★</span> 1</label>
@@ -617,8 +648,9 @@
             <label for="id_body">Your review (optional)</label><br>
             <textarea name="body" id="id_body" rows="4" cols="40"></textarea>
           </div>
-          <button class="button" type="submit">Submit review</button>
-        </form>
+            <button class="button" type="submit">Submit review</button>
+          </form>
+        </details>
 
         <ul class="review-list">
           <li class="review">
@@ -646,6 +678,31 @@
     </div>
   </article>
 </main>
+
+<script>
+  /* Behaviour only, and only what this page has. On the real site this becomes
+     static/js/charity.js and loads with defer: the CSP allows no inline script. */
+  (function () {
+    var root = document.documentElement;
+    var nav = document.querySelector('.nav');
+    var review = document.querySelector('.review-open');
+
+    function measure() {
+      root.style.setProperty('--nav-h', nav.offsetHeight + 'px');
+    }
+
+    window.addEventListener('resize', measure);
+    measure();
+
+    if (review) {
+      var summary = review.querySelector('summary');
+      var label = summary.textContent;
+      review.addEventListener('toggle', function () {
+        summary.textContent = review.open ? 'Cancel' : label;
+      });
+    }
+  })();
+</script>
 
 <details class="chatbot">
   <summary class="chatbot__toggle">Ask the assistant</summary>
