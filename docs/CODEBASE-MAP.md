@@ -674,7 +674,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2955 lines)
+│   ├── CODEBASE-MAP.md  (2959 lines)
 │   ├── DECISIONS.md  (1582 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -693,7 +693,9 @@ then the areas in the order the rest of this map reads them.
 │   ├── 09-sand-sapphire.html  (840 lines)
 │   ├── 10-signal.html  (836 lines)
 │   ├── 11-midnight.html  (842 lines)
-│   └── index.html  (120 lines)
+│   ├── 12-ink-masthead.html  (1029 lines)
+│   ├── 13-split-masthead.html  (1016 lines)
+│   └── index.html  (134 lines)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
 │   ├── map_to_html.py  (443 lines)
@@ -882,7 +884,9 @@ objects, functions and tables each module defines, with the kind of each name.
 | `prototypes/09-sand-sapphire.html` | template | 840 | template |
 | `prototypes/10-signal.html` | template | 836 | template |
 | `prototypes/11-midnight.html` | template | 842 | template |
-| `prototypes/index.html` | template | 120 | template |
+| `prototypes/12-ink-masthead.html` | template | 1029 | template |
+| `prototypes/13-split-masthead.html` | template | 1016 | template |
+| `prototypes/index.html` | template | 134 | template |
 | `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |
 | `uv.lock` | lockfile | 636 |  |
@@ -2828,7 +2832,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2949 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2955 |  |
 | `docs/DECISIONS.md` | markdown | 1582 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
