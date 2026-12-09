@@ -689,7 +689,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── 05-bold-legible.html  (185 lines)
 │   ├── 06-amazon-register.html  (461 lines)
 │   ├── 07-amazon-charity.html  (320 lines)
-│   └── index.html  (82 lines)
+│   └── index.html  (87 lines)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
 │   ├── map_to_html.py  (443 lines)
@@ -874,7 +874,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `prototypes/05-bold-legible.html` | template | 185 | template |
 | `prototypes/06-amazon-register.html` | template | 461 | template |
 | `prototypes/07-amazon-charity.html` | template | 320 | template |
-| `prototypes/index.html` | template | 82 | template |
+| `prototypes/index.html` | template | 87 | template |
 | `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |
 | `uv.lock` | lockfile | 636 |  |
@@ -2820,7 +2820,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2943 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2947 |  |
 | `docs/DECISIONS.md` | markdown | 1582 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
