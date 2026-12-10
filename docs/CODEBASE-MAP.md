@@ -2840,7 +2840,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2963 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2967 |  |
 | `docs/DECISIONS.md` | markdown | 1582 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
