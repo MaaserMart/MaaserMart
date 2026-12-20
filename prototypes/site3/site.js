@@ -72,18 +72,6 @@
     });
   });
 
-  // Account menu: close on outside click or Escape.
-  var menus = document.querySelectorAll("details.menu");
-  document.addEventListener("click", function (e) {
-    menus.forEach(function (m) { if (m.open && !m.contains(e.target)) m.open = false; });
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape") return;
-    menus.forEach(function (m) {
-      if (m.open) { m.open = false; m.querySelector("summary").focus(); }
-    });
-  });
-
   // Password eye.
   document.querySelectorAll(".password").forEach(function (wrap) {
     var input = wrap.querySelector("input");
@@ -150,4 +138,48 @@
       });
     });
   });
+
+  // Charity page: the aside sticks under the bar. When it is taller than the
+  // window, a negative top lets it scroll only until its bottom shows, then
+  // it stays put while the reviews go by.
+  var aside = document.querySelector(".charity-page__aside");
+  function placeAside() {
+    if (!aside) return;
+    var gap = 32;
+    var under = (nav ? nav.offsetHeight : 0) + gap;
+    var fit = window.innerHeight - aside.offsetHeight - gap;
+    root.style.setProperty("--aside-top", Math.min(under, fit) + "px");
+  }
+  placeAside();
+  window.addEventListener("resize", placeAside);
+  window.addEventListener("load", placeAside);
+
+  // Waking up (503): count down, then reload. The app's page also carries a
+  // meta refresh, so it reloads without this too; this only shows the wait.
+  var waking = document.querySelector("[data-retry]");
+  if (waking) {
+    var total = parseInt(waking.getAttribute("data-retry"), 10) || 10;
+    var left = total;
+    var count = waking.querySelector(".waking__count");
+    var text = waking.querySelector("[data-waking-text]");
+    var bar = waking.querySelector("[data-waking-bar]");
+    var now = waking.querySelector("[data-waking-now]");
+    if (count) count.hidden = false;
+    var show = function () {
+      if (text) text.textContent = "Trying again in " + left + (left === 1 ? " second" : " seconds");
+      if (bar) bar.style.width = (left / total) * 100 + "%";
+    };
+    show();
+    var timer = setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(timer);
+        if (text) text.textContent = "Trying again\u2026";
+        location.reload();
+        return;
+      }
+      show();
+    }, 1000);
+    if (now) now.addEventListener("click", function () { location.reload(); });
+  }
 })();

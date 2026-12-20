@@ -9,14 +9,20 @@
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html" aria-current="page">Maaser tools</a><a href="dashboard-member.html">Dashboard</a></div><div class="nav__end"><details class="menu"><summary>Account</summary><div class="menu__list"><a href="support-help.html">Help</a><a href="add-role.html">Add a role</a><hr><form method="post"><button type="submit">Log out</button></form></div></details></div></div></nav>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="dashboard-member.html">Dashboard</a><a href="support-help.html">Help</a><form class="nav__out" method="post"><button type="submit">Log out</button></form></div><div class="nav__tail"><a href="tools-index.html" aria-current="page">Maaser tools</a><a href="add-role.html">Add a role</a></div></div></nav>
 <main id="main" tabindex="-1">
-<div class="page page--center">
-  <p class="say">You still owe <strong>1,250</strong>.</p><p class="say-sub"><strong>18,000</strong> earned · <strong>550</strong> given</p>
-  <nav class="choices section" aria-label="Maaser tools">
-    <a href="tools-maaser.html"><span><b>Calculator</b><span>How the figure is worked out, with every income and donation.</span></span></a>
-    <a href="tools-income.html"><span><b>Income</b><span>What you have earned: 3 entries, 18,000 in all.</span></span></a>
-    <a href="tools-donations.html"><span><b>Donations</b><span>What you have given: 2 entries, 550 in all.</span></span></a>
+<div class="page page--wide page--center">
+  <div class="hero">
+    <div class="hero__row">
+      <p class="hero__stat"><span class="hero__label">Total income</span><span class="hero__value">18,000</span></p>
+      <p class="hero__stat"><span class="hero__label">Total given</span><span class="hero__value">550</span></p>
+    </div>
+    <p class="hero__owed"><span class="hero__label">Maaser still owed</span><span class="hero__big">1,250</span></p>
+  </div>
+  <nav class="tiles" aria-label="Maaser tools">
+    <a class="tile" href="tools-maaser.html"><b>Calculator</b><span>How the figure is worked out, with every income and donation.</span></a>
+    <a class="tile" href="tools-income.html"><b>Income</b><span>What you have earned: 3 entries, 18,000 in all.</span></a>
+    <a class="tile" href="tools-donations.html"><b>Donations</b><span>What you have given: 2 entries, 550 in all.</span></a>
   </nav>
 </div>
 </main>

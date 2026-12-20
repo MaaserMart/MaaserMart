@@ -9,13 +9,21 @@
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html">Maaser tools</a><a href="login.html">Dashboard</a></div><div class="nav__end"><a href="support-help.html">Help</a><a href="login.html">Log in</a><a class="nav__signup" href="signup-choice.html">Sign up</a></div></div></nav>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="login.html">Dashboard</a><a href="support-help.html">Help</a><a href="login.html">Log in</a><a class="nav__signup" href="signup-choice.html">Sign up</a></div><div class="nav__tail"><a href="tools-index.html">Maaser tools</a></div></div></nav>
 <main id="main" tabindex="-1">
-<div class="page page--wide page--center">
-  <p class="err-code">503</p>
+<div class="page page--narrow page--center waking" data-retry="10">
+  <span class="waking__mark" aria-hidden="true"><span></span><span></span><span></span></span>
   <h1 class="title">MaaserMart is waking up</h1>
-  <div class="lede stack-p"><p>MaaserMart goes to sleep when nobody has used it for a while. Your visit woke it, and it is starting now. That usually takes a few minutes.</p><p><strong>Leave this page open.</strong> It reloads itself every 10 seconds and shows what you asked for as soon as MaaserMart is awake.</p><p>Still here after five minutes? Reload the page yourself, or come back a little later. Nothing is broken: MaaserMart was simply asleep.</p></div>
-  
+  <div class="lede stack-p">
+    <p>MaaserMart goes to sleep when nobody has used it for a while. Your visit woke it, and it is starting now. That usually takes a few minutes.</p>
+    <p><strong>Leave this page open.</strong> It reloads itself every 10 seconds and shows what you asked for as soon as MaaserMart is awake.</p>
+  </div>
+  <div class="waking__count" hidden>
+    <p aria-live="polite"><span data-waking-text>Trying again in 10 seconds</span></p>
+    <span class="waking__bar" aria-hidden="true"><span data-waking-bar></span></span>
+    <button class="btn btn--soft btn--small" type="button" data-waking-now>Try now</button>
+  </div>
+  <p class="note">Still here after five minutes? Reload the page yourself, or come back a little later. Nothing is broken: MaaserMart was simply asleep.</p>
 </div>
 </main>
 
