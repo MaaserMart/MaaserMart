@@ -16,6 +16,29 @@
   measure();
   window.addEventListener("resize", measure);
 
+  // On a phone the bar folds: the brand, the kept links and More. More opens
+  // the rest below. The button is made here, so without JS nothing folds.
+  var navIn = nav && nav.querySelector(".nav__in");
+  if (navIn && nav.querySelector(".nav__links > :not(.nav__keep), .nav__tail > *")) {
+    var more = document.createElement("button");
+    more.type = "button";
+    more.className = "nav__more";
+    more.textContent = "More";
+    more.setAttribute("aria-expanded", "false");
+    navIn.appendChild(more);
+    nav.classList.add("nav--fold");
+    measure();
+    more.addEventListener("click", function () {
+      var open = nav.classList.toggle("is-open");
+      more.setAttribute("aria-expanded", open ? "true" : "false");
+      more.textContent = open ? "Less" : "More";
+      measure();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && nav.classList.contains("is-open")) { more.click(); more.focus(); }
+    });
+  }
+
   // Listing: the search hides on scroll down and comes back on scroll up.
   if (search) {
     var last = window.scrollY;

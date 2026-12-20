@@ -820,3 +820,33 @@ textarea.in.in--body { font-size: 1.0625rem; line-height: 1.7; min-height: 8rem;
 .waking__count p { color: var(--soft); font-variant-numeric: tabular-nums; }
 .waking__bar { background: var(--blue-wash); border-radius: 2px; display: block; height: 3px; overflow: hidden; width: 12rem; }
 .waking__bar span { background: var(--blue); display: block; height: 100%; transition: width 1s linear; width: 100%; }
+
+/* ------------------------------------------------- the bar on a phone */
+/* site.js adds .nav--fold and a More button under 40rem. Closed: the brand,
+   the kept links and More in one row. Open: the links and the quiet tail drop
+   into centred rows below. Without JS the bar scrolls sideways instead. */
+.nav__more { display: none; }
+@media (max-width: 40rem) {
+  .nav--fold .nav__in { flex-wrap: wrap; gap: 0 0.4rem; overflow: visible; padding: 0 0.6rem; }
+  .nav--fold .nav__links { gap: 0; }
+  .nav--fold .nav__brand { order: 0; }
+  .nav--fold .nav__links { order: 1; }
+  .nav--fold .nav__more {
+    background: none; border: 0; border-radius: var(--r); color: var(--soft);
+    display: inline-flex; font-size: 0.9375rem; order: 2; padding: 0.35rem 0.6rem;
+  }
+  .nav--fold .nav__more:hover, .nav--fold .nav__more[aria-expanded="true"] { background: var(--blue-wash); color: var(--blue); }
+  .nav--fold .nav__tail { display: none; order: 4; }
+  .nav--fold:not(.is-open) .nav__links > :not(.nav__keep) { display: none; }
+  .nav--fold .nav__links a, .nav--fold .nav__out button, .nav--fold .nav__more { font-size: 0.875rem; padding: 0.35rem 0.4rem; }
+  .nav--fold.is-open .nav__links {
+    border-top: 1px solid var(--line); flex: 1 0 100%; flex-wrap: wrap; justify-content: center;
+    order: 3; padding: 0.5rem 0;
+  }
+  .nav--fold.is-open .nav__tail {
+    border-left: 0; display: flex; flex: 1 0 100%; justify-content: center;
+    padding: 0 0 0.6rem;
+  }
+  .nav--fold.is-open .nav__in > .nav__brand { margin-left: auto; }
+  .nav--fold.is-open .nav__in > .nav__more { margin-right: auto; }
+}
