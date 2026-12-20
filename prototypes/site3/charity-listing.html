@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charities · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html" aria-current="page">Charities</a><a href="tools-index.html">Maaser tools</a><a href="dashboard-member.html">Dashboard</a></div><div class="nav__end"><details class="menu"><summary>Account</summary><div class="menu__list"><a href="support-help.html">Help</a><a href="add-role.html">Add a role</a><hr><form method="post"><button type="submit">Log out</button></form></div></details></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="listing">
+  <form class="search" method="get" role="search">
+    <div class="search__bar">
+      <label class="visually-hidden" for="q">Search</label>
+      <input class="search__input" id="q" name="q" type="search" placeholder="Search charities by name" autocomplete="off">
+      <button class="btn btn--small search__submit" type="submit">Search</button>
+    </div>
+    <details class="search__advanced">
+      <summary>Advanced search</summary>
+      <div class="search__options">
+        <label class="check"><input type="checkbox" name="whole_words" value="1"><span>Full words only<small>Off matches part of a word.</small></span></label>
+        <label class="check"><input type="checkbox" name="tagline" value="1"><span>Search the tagline too<small>Off matches the name only.</small></span></label>
+      </div>
+    </details>
+  </form>
+
+  <aside class="listing__sidebar">
+    <form class="filters" method="get">
+      <div class="filters__head">
+        <h2 class="label filters__title">Filters</h2>
+        <button class="btn btn--small" type="submit">Apply filters</button>
+        <a class="textbtn textbtn--soft" href="#">Clear</a>
+        <button class="textbtn textbtn--soft" type="button" data-toggle-all>Expand all</button>
+      </div>
+      <details class="filters__group"><summary class="filters__summary">Domains</summary><div class="filters__options" role="group" aria-label="Domains"><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Education</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Torah Study</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Hachnasas Kallah</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Medical</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Bikur Cholim</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Food Security</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Poverty Relief</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Orphans and Widows</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Israel</span></label></div></details>
+      <details class="filters__group"><summary class="filters__summary">Locations</summary><div class="filters__options" role="group" aria-label="Locations"><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Brooklyn, New York, USA</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Lakewood, New Jersey, USA</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Monsey, New York, USA</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Jackson, New Jersey, USA</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Toronto, Ontario, Canada</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Jerusalem, Jerusalem District, Israel</span></label></div></details>
+      <details class="filters__group"><summary class="filters__summary">Haskamos</summary><div class="filters__options" role="group" aria-label="Haskamos"><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Rabbi Moshe Feldman</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Rabbi Yitzchok Schwartz</span></label><label class="filters__option"><input type="checkbox"><span class="filters__option-label">Rabbi Avrohom Klein</span></label></div></details>
+      <details class="filters__group"><summary class="filters__summary">Rating</summary><label class="filters__option" for="min-rating"><input id="min-rating" type="number" inputmode="numeric" min="1" max="5"><span class="filters__option-label">stars or more</span></label></details>
+      <details class="filters__group"><summary class="filters__summary">Reviews</summary><label class="filters__option" for="min-reviews"><input id="min-reviews" type="number" inputmode="numeric" min="0"><span class="filters__option-label">reviews or more</span></label></details>
+      <details class="filters__group"><summary class="filters__summary">Approving haskamos</summary><label class="filters__option" for="min-approving"><input id="min-approving" type="number" inputmode="numeric" min="0"><span class="filters__option-label">at least</span></label></details>
+      <details class="filters__group"><summary class="filters__summary">Disapproving haskamos</summary><label class="filters__option" for="max-disapproving"><input id="max-disapproving" type="number" inputmode="numeric" min="0"><span class="filters__option-label">at most</span></label><p class="filters__none">Leave blank for no limit.</p></details>
+    </form>
+  </aside>
+
+  <div class="listing__results">
+    <div class="listing__bar">
+      <p class="listing__total dots"><span>128 charities</span><span><a href="charity-add.html">Request a charity +</a></span></p>
+      <div class="listing__controls">
+        <form class="sort" method="get">
+          <label for="sort">Sort</label>
+          <select class="quiet-select" id="sort" name="sort"><option value="alphabetical">Name</option><option value="trending" selected>Trending</option><option value="popular">Most popular</option><option value="rating">Highest rated</option><option value="haskamos">Most haskamos</option><option value="newest">Most recently added</option><option value="updated">Most recently updated</option></select>
+          <button class="dir" type="submit" name="direction" value="asc">A to Z</button><span class="dir-sep" aria-hidden="true">/</span><button class="dir" type="submit" name="direction" value="desc" aria-current="true">Z to A</button>
+        </form>
+        <form class="page-size" method="get">
+          <label for="page-size">Page size</label>
+          <input class="quiet-num" id="page-size" name="page_size" type="number" inputmode="numeric" min="1" max="100" value="20">
+          <button class="textbtn" type="submit">Go</button>
+        </form>
+      </div>
+    </div>
+    <ul class="charity-list">
+      <li><a class="charity-card" href="charity-detail.html"><span class="mark" aria-hidden="true">CC</span><span class="charity-card__body"><span class="charity-card__name">Colel Chabad</span><span class="charity-card__tagline">Israel’s oldest continuous charity, serving the needy since 1788.</span><span class="charity-card__meta dots"><span><span class="stars" aria-hidden="true">★</span> 4.8<span class="visually-hidden"> out of 5</span><span class="soft"> · 12 reviews</span></span><span>Food Security, Israel</span><span>Brooklyn, New York, USA</span></span><span class="charity-card__meta dots"><span>3 interactions</span><span>1 haskama</span><span>Last changed 22 Nov 2026</span></span></span></a></li><li><a class="charity-card" href="charity-detail.html"><span class="mark" aria-hidden="true">TS</span><span class="charity-card__body"><span class="charity-card__name">Tomchei Shabbos</span><span class="charity-card__tagline">Kosher pantry staples for thousands of families in New Jersey.</span><span class="charity-card__meta dots"><span><span class="stars" aria-hidden="true">★</span> 4.9<span class="visually-hidden"> out of 5</span><span class="soft"> · 31 reviews</span></span><span>Food Security, Poverty Relief</span><span>Lakewood, New Jersey, USA</span></span><span class="charity-card__meta dots"><span>11 interactions</span><span>2 haskamos</span><span>Last changed 2 Dec 2026</span></span></span></a></li><li><a class="charity-card" href="charity-detail.html"><span class="mark" aria-hidden="true">YE</span><span class="charity-card__body"><span class="charity-card__name">American Friends of Yad Eliezer</span><span class="charity-card__tagline">Food, clothing and relief for families across Israel.</span><span class="charity-card__meta dots"><span><span class="stars" aria-hidden="true">★</span> 4.6<span class="visually-hidden"> out of 5</span><span class="soft"> · 9 reviews</span></span><span>Food Security, Poverty Relief</span><span>Jackson, New Jersey, USA</span></span><span class="charity-card__meta dots"><span>4 interactions</span><span>1 haskama</span><span>Last changed 18 Nov 2026</span></span></span></a></li><li><a class="charity-card" href="charity-detail.html"><span class="mark" aria-hidden="true">RM</span><span class="charity-card__body"><span class="charity-card__name">Rabbi Meir Baal Haness Charities</span><span class="charity-card__tagline">Aid for scholars, brides, widows and orphans in Jerusalem.</span><span class="charity-card__meta dots"><span><span class="soft">No reviews yet</span></span><span>Hachnasas Kallah, Torah Study, Orphans and Widows</span><span>Brooklyn, New York, USA</span></span><span class="charity-card__meta dots"><span>1 interaction</span><span>0 haskamos</span><span>Last changed 9 Nov 2026</span></span></span></a></li><li><a class="charity-card" href="charity-detail.html"><span class="mark" aria-hidden="true">BC</span><span class="charity-card__body"><span class="charity-card__name">Bikur Cholim of Monsey</span><span class="charity-card__tagline">Meals, rides and visitors for families in hospital.</span><span class="charity-card__meta dots"><span><span class="stars" aria-hidden="true">★</span> 4.4<span class="visually-hidden"> out of 5</span><span class="soft"> · 11 reviews</span></span><span>Bikur Cholim, Medical</span><span>Monsey, New York, USA</span></span><span class="charity-card__meta dots"><span>6 interactions</span><span>1 haskama</span><span>Last changed 27 Nov 2026</span></span></span></a></li><li><a class="charity-card" href="charity-detail.html"><span class="mark" aria-hidden="true">TT</span><span class="charity-card__body"><span class="charity-card__name">Tomchei Shabbos of Toronto</span><span class="charity-card__tagline">Shabbos food boxes for families across the Toronto area.</span><span class="charity-card__meta dots"><span><span class="stars" aria-hidden="true">★</span> 4.4<span class="visually-hidden"> out of 5</span><span class="soft"> · 6 reviews</span></span><span>Food Security</span><span>Toronto, Ontario, Canada</span></span><span class="charity-card__meta dots"><span>2 interactions</span><span>1 haskama</span><span>Last changed 3 Dec 2026</span></span></span></a></li><li><a class="charity-card" href="charity-detail.html"><span class="mark" aria-hidden="true">TF</span><span class="charity-card__body"><span class="charity-card__name">Tomchei Shabbos of the Five Towns and Far Rockaway</span><span class="charity-card__tagline">Weekly food packages for families in the Five Towns and Rockaways.</span><span class="charity-card__meta dots"><span><span class="stars" aria-hidden="true">★</span> 4.7<span class="visually-hidden"> out of 5</span><span class="soft"> · 14 reviews</span></span><span>Food Security</span><span>Far Rockaway, New York, USA</span></span><span class="charity-card__meta dots"><span>7 interactions</span><span>1 haskama</span><span>Last changed 30 Nov 2026</span></span></span></a></li><li><a class="charity-card" href="charity-detail.html"><span class="mark" aria-hidden="true">BL</span><span class="charity-card__body"><span class="charity-card__name">Bikur Cholim of Los Angeles</span><span class="charity-card__tagline">Medical crisis funds, therapy and housing for patients and families.</span><span class="charity-card__meta dots"><span><span class="stars" aria-hidden="true">★</span> 4.6<span class="visually-hidden"> out of 5</span><span class="soft"> · 8 reviews</span></span><span>Bikur Cholim, Medical</span><span>Los Angeles, California, USA</span></span><span class="charity-card__meta dots"><span>5 interactions</span><span>2 haskamos</span><span>Last changed 21 Nov 2026</span></span></span></a></li><li><a class="charity-card" href="charity-detail.html"><span class="mark" aria-hidden="true">BC</span><span class="charity-card__body"><span class="charity-card__name">Bikur Cholim Chesed Organization</span><span class="charity-card__tagline">Patient advocacy, food pantries and medical equipment loans in Brooklyn.</span><span class="charity-card__meta dots"><span><span class="soft">No reviews yet</span></span><span>Bikur Cholim, Food Security</span><span>Brooklyn, New York, USA</span></span><span class="charity-card__meta dots"><span>2 interactions</span><span>1 haskama</span><span>Last changed 12 Nov 2026</span></span></span></a></li>
+    </ul>
+    <nav class="pagination" aria-label="Pagination">
+      <span class="pagination__step pagination__step--disabled">← Prev</span>
+      <ul class="pagination__pages">
+        <li><span class="pagination__page pagination__page--current" aria-current="page">1</span></li>
+        <li><a class="pagination__page" href="#">2</a></li>
+        <li><a class="pagination__page" href="#">3</a></li>
+        <li><span class="pagination__gap" aria-hidden="true">…</span></li>
+        <li><a class="pagination__page" href="#">7</a></li>
+      </ul>
+      <a class="pagination__step" href="#">Next →</a>
+      <form class="jump" method="get">
+        <label for="jump-page">Go to</label>
+        <input class="quiet-num" id="jump-page" name="page" type="number" inputmode="numeric" min="1" max="7" placeholder="1">
+        <button class="textbtn" type="submit">Go</button>
+      </form>
+    </nav>
+  </div>
+</div>
+</main>
+<details class="chatbot"><summary class="chatbot__toggle">Ask the assistant</summary><div class="chatbot__body"><div class="chat" id="chat"><ol class="chat__log" id="chat-log" aria-live="polite"><li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li></ol><form class="chat__form"><label class="visually-hidden" for="chat-question">Your question</label><textarea class="in" id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea><button class="btn" type="submit">Send</button></form><div class="chat__foot"><p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p><form class="chat__clear"><button type="submit" class="textbtn textbtn--soft small chat__clear-btn">Clear conversation</button></form></div></div></div></details>
+</body>
+</html>

@@ -674,7 +674,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2967 lines)
+│   ├── CODEBASE-MAP.md  (3272 lines)
 │   ├── DECISIONS.md  (1582 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -682,6 +682,159 @@ then the areas in the order the rest of this map reads them.
 │   ├── NOTES.md  (127 lines)
 │   └── requirements.docx  (binary)
 ├── prototypes/
+│   ├── site/
+│   │   ├── add-role.html  (71 lines)
+│   │   ├── approvals-queue.html  (125 lines)
+│   │   ├── become-member.html  (64 lines)
+│   │   ├── charity-add-sent.html  (38 lines)
+│   │   ├── charity-add.html  (73 lines)
+│   │   ├── charity-detail-owner.html  (166 lines)
+│   │   ├── charity-detail-visitor.html  (125 lines)
+│   │   ├── charity-detail.html  (164 lines)
+│   │   ├── charity-edit-sent.html  (58 lines)
+│   │   ├── charity-edit.html  (86 lines)
+│   │   ├── charity-listing.html  (424 lines)
+│   │   ├── chatbot-open.html  (60 lines)
+│   │   ├── choose-dashboard.html  (61 lines)
+│   │   ├── dashboard-admin.html  (84 lines)
+│   │   ├── dashboard-member.html  (104 lines)
+│   │   ├── dashboard-owner-charity.html  (115 lines)
+│   │   ├── dashboard-owner.html  (146 lines)
+│   │   ├── dashboard-rabbi.html  (96 lines)
+│   │   ├── dashboard-supporter.html  (92 lines)
+│   │   ├── error-403.html  (38 lines)
+│   │   ├── error-404.html  (38 lines)
+│   │   ├── error-500.html  (38 lines)
+│   │   ├── error-503.html  (49 lines)
+│   │   ├── haskama-form.html  (74 lines)
+│   │   ├── index.html  (122 lines)
+│   │   ├── login.html  (55 lines)
+│   │   ├── owner-application.html  (80 lines)
+│   │   ├── owner-signup.html  (72 lines)
+│   │   ├── password-reset-confirm.html  (55 lines)
+│   │   ├── password-reset-done.html  (41 lines)
+│   │   ├── password-reset-invalid.html  (40 lines)
+│   │   ├── password-reset.html  (45 lines)
+│   │   ├── pending.html  (57 lines)
+│   │   ├── rabbi-application.html  (74 lines)
+│   │   ├── rabbi-signup.html  (72 lines)
+│   │   ├── signup-choice.html  (62 lines)
+│   │   ├── signup-member.html  (73 lines)
+│   │   ├── signup-verify.html  (48 lines)
+│   │   ├── site.css  (1555 lines)
+│   │   ├── site.js  (135 lines)
+│   │   ├── support-help.html  (70 lines)
+│   │   ├── support-report.html  (72 lines)
+│   │   ├── support-sent.html  (57 lines)
+│   │   ├── supporter-logs.html  (73 lines)
+│   │   ├── ticket-queue.html  (113 lines)
+│   │   ├── tools-donations.html  (108 lines)
+│   │   ├── tools-edit.html  (89 lines)
+│   │   ├── tools-income.html  (97 lines)
+│   │   ├── tools-index.html  (75 lines)
+│   │   └── tools-maaser.html  (108 lines)
+│   ├── site2/
+│   │   ├── add-role.html  (69 lines)
+│   │   ├── approvals-queue.html  (164 lines)
+│   │   ├── become-member.html  (64 lines)
+│   │   ├── charity-add-sent.html  (40 lines)
+│   │   ├── charity-add.html  (73 lines)
+│   │   ├── charity-detail-owner.html  (166 lines)
+│   │   ├── charity-detail-visitor.html  (125 lines)
+│   │   ├── charity-detail.html  (164 lines)
+│   │   ├── charity-edit-sent.html  (60 lines)
+│   │   ├── charity-edit.html  (86 lines)
+│   │   ├── charity-listing.html  (420 lines)
+│   │   ├── chatbot-open.html  (60 lines)
+│   │   ├── choose-dashboard.html  (61 lines)
+│   │   ├── dashboard-admin.html  (75 lines)
+│   │   ├── dashboard-member.html  (176 lines)
+│   │   ├── dashboard-owner-charity.html  (134 lines)
+│   │   ├── dashboard-owner.html  (177 lines)
+│   │   ├── dashboard-rabbi.html  (116 lines)
+│   │   ├── dashboard-supporter.html  (115 lines)
+│   │   ├── error-403.html  (41 lines)
+│   │   ├── error-404.html  (41 lines)
+│   │   ├── error-500.html  (41 lines)
+│   │   ├── error-503.html  (52 lines)
+│   │   ├── haskama-form.html  (74 lines)
+│   │   ├── index.html  (134 lines)
+│   │   ├── login.html  (55 lines)
+│   │   ├── owner-application.html  (80 lines)
+│   │   ├── owner-signup.html  (72 lines)
+│   │   ├── password-reset-confirm.html  (55 lines)
+│   │   ├── password-reset-done.html  (41 lines)
+│   │   ├── password-reset-invalid.html  (40 lines)
+│   │   ├── password-reset.html  (45 lines)
+│   │   ├── pending.html  (57 lines)
+│   │   ├── rabbi-application.html  (74 lines)
+│   │   ├── rabbi-signup.html  (72 lines)
+│   │   ├── signup-choice.html  (47 lines)
+│   │   ├── signup-member.html  (73 lines)
+│   │   ├── signup-verify.html  (48 lines)
+│   │   ├── site.css  (2039 lines)
+│   │   ├── site.js  (135 lines)
+│   │   ├── support-help.html  (69 lines)
+│   │   ├── support-report.html  (71 lines)
+│   │   ├── support-sent.html  (59 lines)
+│   │   ├── supporter-logs.html  (69 lines)
+│   │   ├── ticket-queue.html  (116 lines)
+│   │   ├── tools-donations.html  (107 lines)
+│   │   ├── tools-edit.html  (88 lines)
+│   │   ├── tools-income.html  (96 lines)
+│   │   ├── tools-index.html  (75 lines)
+│   │   └── tools-maaser.html  (116 lines)
+│   ├── site3/
+│   │   ├── add-role.html  (26 lines)
+│   │   ├── approvals-queue.html  (37 lines)
+│   │   ├── become-member.html  (23 lines)
+│   │   ├── charity-add-sent.html  (23 lines)
+│   │   ├── charity-add.html  (41 lines)
+│   │   ├── charity-detail-owner.html  (72 lines)
+│   │   ├── charity-detail-visitor.html  (59 lines)
+│   │   ├── charity-detail.html  (72 lines)
+│   │   ├── charity-edit-sent.html  (23 lines)
+│   │   ├── charity-edit.html  (39 lines)
+│   │   ├── charity-listing.html  (88 lines)
+│   │   ├── chatbot-open.html  (21 lines)
+│   │   ├── choose-dashboard.html  (26 lines)
+│   │   ├── dashboard-admin.html  (26 lines)
+│   │   ├── dashboard-member.html  (34 lines)
+│   │   ├── dashboard-owner-charity.html  (34 lines)
+│   │   ├── dashboard-owner.html  (44 lines)
+│   │   ├── dashboard-rabbi.html  (36 lines)
+│   │   ├── dashboard-supporter.html  (45 lines)
+│   │   ├── error-403.html  (23 lines)
+│   │   ├── error-404.html  (23 lines)
+│   │   ├── error-500.html  (23 lines)
+│   │   ├── error-503.html  (23 lines)
+│   │   ├── haskama-form.html  (34 lines)
+│   │   ├── index.html  (22 lines)
+│   │   ├── login.html  (30 lines)
+│   │   ├── owner-application.html  (32 lines)
+│   │   ├── owner-signup.html  (39 lines)
+│   │   ├── password-reset-confirm.html  (26 lines)
+│   │   ├── password-reset-done.html  (23 lines)
+│   │   ├── password-reset-invalid.html  (22 lines)
+│   │   ├── password-reset.html  (27 lines)
+│   │   ├── pending.html  (22 lines)
+│   │   ├── rabbi-application.html  (30 lines)
+│   │   ├── rabbi-signup.html  (39 lines)
+│   │   ├── signup-choice.html  (27 lines)
+│   │   ├── signup-member.html  (39 lines)
+│   │   ├── signup-verify.html  (27 lines)
+│   │   ├── site.css  (744 lines)
+│   │   ├── site.js  (153 lines)
+│   │   ├── support-help.html  (26 lines)
+│   │   ├── support-report.html  (30 lines)
+│   │   ├── support-sent.html  (23 lines)
+│   │   ├── supporter-logs.html  (25 lines)
+│   │   ├── ticket-queue.html  (54 lines)
+│   │   ├── tools-donations.html  (38 lines)
+│   │   ├── tools-edit.html  (30 lines)
+│   │   ├── tools-income.html  (34 lines)
+│   │   ├── tools-index.html  (25 lines)
+│   │   └── tools-maaser.html  (44 lines)
 │   ├── 01-directory.html  (217 lines)
 │   ├── 02-warm-community.html  (194 lines)
 │   ├── 03-editorial.html  (222 lines)
@@ -699,7 +852,8 @@ then the areas in the order the rest of this map reads them.
 │   ├── 15-quiet-bar-name.html  (909 lines)
 │   ├── 16-charity-page.html  (645 lines)
 │   ├── 17-charity-split.html  (727 lines)
-│   └── index.html  (148 lines)
+│   ├── CHOSEN.md  (132 lines)
+│   └── index.html  (167 lines)
 ├── scripts/
 │   ├── gen_map.py  (378 lines)
 │   ├── map_to_html.py  (443 lines)
@@ -894,7 +1048,158 @@ objects, functions and tables each module defines, with the kind of each name.
 | `prototypes/15-quiet-bar-name.html` | template | 909 | template |
 | `prototypes/16-charity-page.html` | template | 645 | template |
 | `prototypes/17-charity-split.html` | template | 727 | template |
-| `prototypes/index.html` | template | 148 | template |
+| `prototypes/CHOSEN.md` | markdown | 132 |  |
+| `prototypes/index.html` | template | 167 | template |
+| `prototypes/site/add-role.html` | template | 71 | template |
+| `prototypes/site/approvals-queue.html` | template | 125 | template |
+| `prototypes/site/become-member.html` | template | 64 | template |
+| `prototypes/site/charity-add-sent.html` | template | 38 | template |
+| `prototypes/site/charity-add.html` | template | 73 | template |
+| `prototypes/site/charity-detail-owner.html` | template | 166 | template |
+| `prototypes/site/charity-detail-visitor.html` | template | 125 | template |
+| `prototypes/site/charity-detail.html` | template | 164 | template |
+| `prototypes/site/charity-edit-sent.html` | template | 58 | template |
+| `prototypes/site/charity-edit.html` | template | 86 | template |
+| `prototypes/site/charity-listing.html` | template | 424 | template |
+| `prototypes/site/chatbot-open.html` | template | 60 | template |
+| `prototypes/site/choose-dashboard.html` | template | 61 | template |
+| `prototypes/site/dashboard-admin.html` | template | 84 | template |
+| `prototypes/site/dashboard-member.html` | template | 104 | template |
+| `prototypes/site/dashboard-owner-charity.html` | template | 115 | template |
+| `prototypes/site/dashboard-owner.html` | template | 146 | template |
+| `prototypes/site/dashboard-rabbi.html` | template | 96 | template |
+| `prototypes/site/dashboard-supporter.html` | template | 92 | template |
+| `prototypes/site/error-403.html` | template | 38 | template |
+| `prototypes/site/error-404.html` | template | 38 | template |
+| `prototypes/site/error-500.html` | template | 38 | template |
+| `prototypes/site/error-503.html` | template | 49 | template |
+| `prototypes/site/haskama-form.html` | template | 74 | template |
+| `prototypes/site/index.html` | template | 122 | template |
+| `prototypes/site/login.html` | template | 55 | template |
+| `prototypes/site/owner-application.html` | template | 80 | template |
+| `prototypes/site/owner-signup.html` | template | 72 | template |
+| `prototypes/site/password-reset-confirm.html` | template | 55 | template |
+| `prototypes/site/password-reset-done.html` | template | 41 | template |
+| `prototypes/site/password-reset-invalid.html` | template | 40 | template |
+| `prototypes/site/password-reset.html` | template | 45 | template |
+| `prototypes/site/pending.html` | template | 57 | template |
+| `prototypes/site/rabbi-application.html` | template | 74 | template |
+| `prototypes/site/rabbi-signup.html` | template | 72 | template |
+| `prototypes/site/signup-choice.html` | template | 62 | template |
+| `prototypes/site/signup-member.html` | template | 73 | template |
+| `prototypes/site/signup-verify.html` | template | 48 | template |
+| `prototypes/site/site.css` | stylesheet | 1555 |  |
+| `prototypes/site/site.js` | javascript | 135 |  |
+| `prototypes/site/support-help.html` | template | 70 | template |
+| `prototypes/site/support-report.html` | template | 72 | template |
+| `prototypes/site/support-sent.html` | template | 57 | template |
+| `prototypes/site/supporter-logs.html` | template | 73 | template |
+| `prototypes/site/ticket-queue.html` | template | 113 | template |
+| `prototypes/site/tools-donations.html` | template | 108 | template |
+| `prototypes/site/tools-edit.html` | template | 89 | template |
+| `prototypes/site/tools-income.html` | template | 97 | template |
+| `prototypes/site/tools-index.html` | template | 75 | template |
+| `prototypes/site/tools-maaser.html` | template | 108 | template |
+| `prototypes/site2/add-role.html` | template | 69 | template |
+| `prototypes/site2/approvals-queue.html` | template | 164 | template |
+| `prototypes/site2/become-member.html` | template | 64 | template |
+| `prototypes/site2/charity-add-sent.html` | template | 40 | template |
+| `prototypes/site2/charity-add.html` | template | 73 | template |
+| `prototypes/site2/charity-detail-owner.html` | template | 166 | template |
+| `prototypes/site2/charity-detail-visitor.html` | template | 125 | template |
+| `prototypes/site2/charity-detail.html` | template | 164 | template |
+| `prototypes/site2/charity-edit-sent.html` | template | 60 | template |
+| `prototypes/site2/charity-edit.html` | template | 86 | template |
+| `prototypes/site2/charity-listing.html` | template | 420 | template |
+| `prototypes/site2/chatbot-open.html` | template | 60 | template |
+| `prototypes/site2/choose-dashboard.html` | template | 61 | template |
+| `prototypes/site2/dashboard-admin.html` | template | 75 | template |
+| `prototypes/site2/dashboard-member.html` | template | 176 | template |
+| `prototypes/site2/dashboard-owner-charity.html` | template | 134 | template |
+| `prototypes/site2/dashboard-owner.html` | template | 177 | template |
+| `prototypes/site2/dashboard-rabbi.html` | template | 116 | template |
+| `prototypes/site2/dashboard-supporter.html` | template | 115 | template |
+| `prototypes/site2/error-403.html` | template | 41 | template |
+| `prototypes/site2/error-404.html` | template | 41 | template |
+| `prototypes/site2/error-500.html` | template | 41 | template |
+| `prototypes/site2/error-503.html` | template | 52 | template |
+| `prototypes/site2/haskama-form.html` | template | 74 | template |
+| `prototypes/site2/index.html` | template | 134 | template |
+| `prototypes/site2/login.html` | template | 55 | template |
+| `prototypes/site2/owner-application.html` | template | 80 | template |
+| `prototypes/site2/owner-signup.html` | template | 72 | template |
+| `prototypes/site2/password-reset-confirm.html` | template | 55 | template |
+| `prototypes/site2/password-reset-done.html` | template | 41 | template |
+| `prototypes/site2/password-reset-invalid.html` | template | 40 | template |
+| `prototypes/site2/password-reset.html` | template | 45 | template |
+| `prototypes/site2/pending.html` | template | 57 | template |
+| `prototypes/site2/rabbi-application.html` | template | 74 | template |
+| `prototypes/site2/rabbi-signup.html` | template | 72 | template |
+| `prototypes/site2/signup-choice.html` | template | 47 | template |
+| `prototypes/site2/signup-member.html` | template | 73 | template |
+| `prototypes/site2/signup-verify.html` | template | 48 | template |
+| `prototypes/site2/site.css` | stylesheet | 2039 |  |
+| `prototypes/site2/site.js` | javascript | 135 |  |
+| `prototypes/site2/support-help.html` | template | 69 | template |
+| `prototypes/site2/support-report.html` | template | 71 | template |
+| `prototypes/site2/support-sent.html` | template | 59 | template |
+| `prototypes/site2/supporter-logs.html` | template | 69 | template |
+| `prototypes/site2/ticket-queue.html` | template | 116 | template |
+| `prototypes/site2/tools-donations.html` | template | 107 | template |
+| `prototypes/site2/tools-edit.html` | template | 88 | template |
+| `prototypes/site2/tools-income.html` | template | 96 | template |
+| `prototypes/site2/tools-index.html` | template | 75 | template |
+| `prototypes/site2/tools-maaser.html` | template | 116 | template |
+| `prototypes/site3/add-role.html` | template | 26 | template |
+| `prototypes/site3/approvals-queue.html` | template | 37 | template |
+| `prototypes/site3/become-member.html` | template | 23 | template |
+| `prototypes/site3/charity-add-sent.html` | template | 23 | template |
+| `prototypes/site3/charity-add.html` | template | 41 | template |
+| `prototypes/site3/charity-detail-owner.html` | template | 72 | template |
+| `prototypes/site3/charity-detail-visitor.html` | template | 59 | template |
+| `prototypes/site3/charity-detail.html` | template | 72 | template |
+| `prototypes/site3/charity-edit-sent.html` | template | 23 | template |
+| `prototypes/site3/charity-edit.html` | template | 39 | template |
+| `prototypes/site3/charity-listing.html` | template | 88 | template |
+| `prototypes/site3/chatbot-open.html` | template | 21 | template |
+| `prototypes/site3/choose-dashboard.html` | template | 26 | template |
+| `prototypes/site3/dashboard-admin.html` | template | 26 | template |
+| `prototypes/site3/dashboard-member.html` | template | 34 | template |
+| `prototypes/site3/dashboard-owner-charity.html` | template | 34 | template |
+| `prototypes/site3/dashboard-owner.html` | template | 44 | template |
+| `prototypes/site3/dashboard-rabbi.html` | template | 36 | template |
+| `prototypes/site3/dashboard-supporter.html` | template | 45 | template |
+| `prototypes/site3/error-403.html` | template | 23 | template |
+| `prototypes/site3/error-404.html` | template | 23 | template |
+| `prototypes/site3/error-500.html` | template | 23 | template |
+| `prototypes/site3/error-503.html` | template | 23 | template |
+| `prototypes/site3/haskama-form.html` | template | 34 | template |
+| `prototypes/site3/index.html` | template | 22 | template |
+| `prototypes/site3/login.html` | template | 30 | template |
+| `prototypes/site3/owner-application.html` | template | 32 | template |
+| `prototypes/site3/owner-signup.html` | template | 39 | template |
+| `prototypes/site3/password-reset-confirm.html` | template | 26 | template |
+| `prototypes/site3/password-reset-done.html` | template | 23 | template |
+| `prototypes/site3/password-reset-invalid.html` | template | 22 | template |
+| `prototypes/site3/password-reset.html` | template | 27 | template |
+| `prototypes/site3/pending.html` | template | 22 | template |
+| `prototypes/site3/rabbi-application.html` | template | 30 | template |
+| `prototypes/site3/rabbi-signup.html` | template | 39 | template |
+| `prototypes/site3/signup-choice.html` | template | 27 | template |
+| `prototypes/site3/signup-member.html` | template | 39 | template |
+| `prototypes/site3/signup-verify.html` | template | 27 | template |
+| `prototypes/site3/site.css` | stylesheet | 744 |  |
+| `prototypes/site3/site.js` | javascript | 153 |  |
+| `prototypes/site3/support-help.html` | template | 26 | template |
+| `prototypes/site3/support-report.html` | template | 30 | template |
+| `prototypes/site3/support-sent.html` | template | 23 | template |
+| `prototypes/site3/supporter-logs.html` | template | 25 | template |
+| `prototypes/site3/ticket-queue.html` | template | 54 | template |
+| `prototypes/site3/tools-donations.html` | template | 38 | template |
+| `prototypes/site3/tools-edit.html` | template | 30 | template |
+| `prototypes/site3/tools-income.html` | template | 34 | template |
+| `prototypes/site3/tools-index.html` | template | 25 | template |
+| `prototypes/site3/tools-maaser.html` | template | 44 | template |
 | `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |
 | `uv.lock` | lockfile | 636 |  |

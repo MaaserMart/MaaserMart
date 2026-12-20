@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Donations · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Main">
+  <div class="nav__in">
+    <a class="nav__brand" href="charity-listing.html">MaaserMart</a>
+    <ul class="nav__list">
+      <li><a href="charity-listing.html">Charities</a></li>
+      <li><a href="tools-index.html" aria-current="page">Maaser tools</a></li>
+      <li><a href="dashboard-member.html">Dashboard</a></li>
+      <li><a href="support-help.html">Help</a></li>
+      <li><a href="add-role.html">Add a role</a></li>
+      <li><form method="post"><button type="submit">Log out</button></form></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1">
+<section class="tools-page">
+  <h1>Donations</h1>
+  <nav class="tools-nav" aria-label="Maaser tools">
+  <a href="tools-maaser.html">Calculator</a>
+  <a href="tools-income.html">Income</a>
+  <a href="tools-donations.html" aria-current="page">Donations</a>
+</nav>
+  <p>Record what you give. It counts against the maaser you owe.</p>
+
+  <form class="tools-form" method="post" action="tools-donations.html">
+    <label>Amount
+      <input type="text" name="amount" inputmode="decimal" required value="">
+    </label>
+    <label>Date
+      <input type="date" name="date" max="2026-12-09" value="2026-12-09">
+    </label>
+    <label class="tools-form__note">Note (optional)
+      <input type="text" name="note" maxlength="200" value="">
+    </label>
+    <fieldset class="tools-form__charity">
+      <legend>Charity (optional)</legend>
+      <p>
+        Tomchei Shabbos
+        <a class="button button--link" href="tools-donations.html">Change</a>
+      </p>
+      <input type="hidden" name="charity" value="2">
+    </fieldset>
+    <button class="button" type="submit">Add donation</button>
+  </form>
+
+  <form class="tools-form" method="get" action="tools-donations.html">
+    <label>Find a charity by name
+      <input type="search" name="q" value="">
+    </label>
+    <button class="button button--secondary" type="submit">Find</button>
+  </form>
+
+  <table class="tools-ledger">
+    <thead>
+      <tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Charity</th><th scope="col">Note</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>2026-12-05</td><td>300.00</td><td>Tomchei Shabbos</td><td>Monthly</td>
+        <td><a class="button button--link" href="tools-edit.html">Edit</a><form method="post" action="tools-donations.html"><button class="button button--link" type="submit">Remove</button></form></td>
+      </tr>
+      <tr>
+        <td>2026-11-20</td><td>250.00</td><td></td><td>Shul pushka</td>
+        <td><a class="button button--link" href="tools-edit.html">Edit</a><form method="post" action="tools-donations.html"><button class="button button--link" type="submit">Remove</button></form></td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr><th scope="row">Total</th><td>550.00</td><td colspan="3"></td></tr>
+    </tfoot>
+  </table>
+</section>
+</main>
+
+
+<details class="chatbot">
+  <summary class="chatbot__toggle">Ask the assistant</summary>
+  <div class="chatbot__body">
+    <div class="chat" id="chat">
+      <ol class="chat__log" id="chat-log" aria-live="polite">
+        <li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li>
+      </ol>
+      <form class="chat__form">
+        <label class="visually-hidden" for="chat-question">Your question</label>
+        <textarea id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea>
+        <button type="submit">Send</button>
+      </form>
+      <form class="chat__clear">
+        <button type="submit" class="chat__clear-btn">Clear conversation</button>
+      </form>
+      <p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p>
+    </div>
+  </div>
+</details>
+</body>
+</html>

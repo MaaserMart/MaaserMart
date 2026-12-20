@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Income · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html" aria-current="page">Maaser tools</a><a href="dashboard-member.html">Dashboard</a></div><div class="nav__end"><details class="menu"><summary>Account</summary><div class="menu__list"><a href="support-help.html">Help</a><a href="add-role.html">Add a role</a><hr><form method="post"><button type="submit">Log out</button></form></div></details></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--wide">
+  <nav class="seg" aria-label="Maaser tools"><a href="tools-maaser.html">Calculator</a><a href="tools-income.html" aria-current="page">Income</a><a href="tools-donations.html">Donations</a></nav>
+  <form class="section-top" method="post" action="tools-income.html">
+    <div class="sentence"><span>I earned</span><label class="visually-hidden" for="t-amount">Amount</label><input class="blank blank--money" id="t-amount" type="text" name="amount" inputmode="decimal" required value="" placeholder="0"><span>on</span><label class="visually-hidden" for="t-date">Date</label><input class="blank blank--date" id="t-date" type="date" name="date" max="2026-12-09" value="2026-12-09"><button class="btn" type="submit">Add income</button></div>
+    <details class="more sentence-extra"><summary>Add a note</summary><label class="visually-hidden" for="t-note">Note (optional)</label><input class="blank blank--note" id="t-note" type="text" name="note" maxlength="200" value="" placeholder="Note (optional)"></details>
+  </form>
+  <p class="note">Record what you earn. A tenth of it is maaser.</p>
+  <table class="ledger section">
+    <thead><tr><th scope="col">Date</th><th scope="col">Note</th><th scope="col" class="amt">Amount</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+      <tr><td class="when"><time datetime="2026-12-01">1 Dec</time></td><td>Salary &mdash; December</td><td class="amt">5,000</td><td class="acts"><a class="textbtn" href="tools-edit.html">Edit</a><form method="post" action="tools-income.html"><button class="textbtn textbtn--soft textbtn--danger" type="submit">Remove</button></form></td></tr>
+      <tr><td class="when"><time datetime="2026-11-15">15 Nov</time></td><td>Consulting invoice</td><td class="amt">8,000</td><td class="acts"><a class="textbtn" href="tools-edit.html">Edit</a><form method="post" action="tools-income.html"><button class="textbtn textbtn--soft textbtn--danger" type="submit">Remove</button></form></td></tr>
+      <tr><td class="when"><time datetime="2026-11-01">1 Nov</time></td><td>Salary &mdash; November</td><td class="amt">5,000</td><td class="acts"><a class="textbtn" href="tools-edit.html">Edit</a><form method="post" action="tools-income.html"><button class="textbtn textbtn--soft textbtn--danger" type="submit">Remove</button></form></td></tr>
+    </tbody>
+    <tfoot><tr><th scope="row" colspan="2">Total</th><td class="amt">18,000</td><td></td></tr></tfoot>
+  </table>
+</div>
+</main>
+<details class="chatbot"><summary class="chatbot__toggle">Ask the assistant</summary><div class="chatbot__body"><div class="chat" id="chat"><ol class="chat__log" id="chat-log" aria-live="polite"><li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li></ol><form class="chat__form"><label class="visually-hidden" for="chat-question">Your question</label><textarea class="in" id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea><button class="btn" type="submit">Send</button></form><div class="chat__foot"><p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p><form class="chat__clear"><button type="submit" class="textbtn textbtn--soft small chat__clear-btn">Clear conversation</button></form></div></div></div></details>
+</body>
+</html>

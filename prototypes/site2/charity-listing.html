@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charities · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Main">
+  <div class="nav__in">
+    <a class="nav__brand" href="charity-listing.html">MaaserMart</a>
+    <ul class="nav__list">
+      <li><a href="charity-listing.html" aria-current="page">Charities</a></li>
+      <li><a href="tools-index.html">Maaser tools</a></li>
+      <li><a href="dashboard-member.html">Dashboard</a></li>
+      <li><a href="support-help.html">Help</a></li>
+      <li><a href="add-role.html">Add a role</a></li>
+      <li><form method="post"><button type="submit">Log out</button></form></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1">
+<div class="listing">
+
+  <!-- §6.2.6 search: same bar, now pinned. -->
+  <form class="search" method="get" role="search">
+    <div class="search__bar">
+      <label class="search__label" for="q">Search</label>
+      <input class="search__input" id="q" name="q" type="search" placeholder="Charity name" autocomplete="off">
+      <button class="search__submit" type="submit">Search</button>
+    </div>
+    <details class="search__advanced">
+      <summary class="search__toggle">Advanced search</summary>
+      <div class="search__options">
+        <label class="search__option"><input type="checkbox" name="whole_words" value="1"> Full words only</label>
+        <span class="search__note">Off matches part of a word.</span>
+        <label class="search__option"><input type="checkbox" name="tagline" value="1"> Search the tagline too</label>
+        <span class="search__note">Off matches the name only.</span>
+      </div>
+    </details>
+  </form>
+
+  <!-- §6.2.4 filter: same seven groups, same order, Go moved to the top. -->
+  <aside class="listing__sidebar">
+    <form class="filters" method="get">
+      <div class="filters__head">
+        <h2 class="filters__title">Filters</h2>
+        <a class="filters__clear" href="#">Clear</a>
+        <button class="filters__apply" type="submit">Apply filters</button>
+        <button class="filters__all" type="button" data-toggle-all>Expand all</button>
+      </div>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Domains</summary>
+        <div class="filters__options" tabindex="0" role="group" aria-label="Domains">
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Education</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Torah Study</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Hachnasas Kallah</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Medical</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Bikur Cholim</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Food Security</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Poverty Relief</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Orphans and Widows</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Israel</span></label>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Locations</summary>
+        <div class="filters__options" tabindex="0" role="group" aria-label="Locations">
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Brooklyn, New York, USA</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Lakewood, New Jersey, USA</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Monsey, New York, USA</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Jackson, New Jersey, USA</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Toronto, Ontario, Canada</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Jerusalem, Jerusalem District, Israel</span></label>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Haskamos</summary>
+        <div class="filters__options" tabindex="0" role="group" aria-label="Haskamos">
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Rabbi Moshe Feldman</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Rabbi Yitzchok Schwartz</span></label>
+          <label class="filters__option"><input type="checkbox"> <span class="filters__option-label">Rabbi Avrohom Klein</span></label>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Rating</summary>
+        <div class="filters__option">
+          <input id="min-rating" type="number" inputmode="numeric" min="1" max="5">
+          <span class="filters__option-label">stars or more</span>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Reviews</summary>
+        <div class="filters__option">
+          <input id="min-reviews" type="number" inputmode="numeric" min="0">
+          <span class="filters__option-label">reviews or more</span>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Approving haskamos</summary>
+        <div class="filters__option">
+          <input id="min-approving" type="number" inputmode="numeric" min="0">
+          <span class="filters__option-label">at least</span>
+        </div>
+      </details>
+
+      <details class="filters__group">
+        <summary class="filters__summary">Disapproving haskamos</summary>
+        <div class="filters__option">
+          <input id="max-disapproving" type="number" inputmode="numeric" min="0">
+          <span class="filters__option-label">at most</span>
+        </div>
+        <p class="filters__none">Leave blank for no limit.</p>
+      </details>
+    </form>
+  </aside>
+
+  <div class="listing__results">
+    <div class="listing__header">
+      <div class="listing__controls">
+        <a class="listing__request" href="charity-add.html">Request a charity +</a>
+        <form class="sort" method="get">
+          <label class="sort__label" for="sort">Sort</label>
+          <select class="sort__select" id="sort" name="sort">
+            <option value="alphabetical">Name</option>
+            <option value="trending" selected>Trending</option>
+            <option value="popular">Most popular</option>
+            <option value="rating">Highest rated</option>
+            <option value="haskamos">Most haskamos</option>
+            <option value="newest">Most recently added</option>
+            <option value="updated">Most recently updated</option>
+          </select>
+          <button class="sort__direction" type="submit" name="direction" value="asc">A to Z</button>
+          <button class="sort__direction sort__direction--current" type="submit" name="direction" value="desc" aria-current="true">Z to A</button>
+        </form>
+
+        <form class="page-size" method="get">
+          <label class="page-size__label" for="page-size">Page size</label>
+          <input class="page-size__input" id="page-size" name="page_size" type="number" inputmode="numeric" min="1" max="100" value="20">
+          <button class="page-size__submit" type="submit">Go</button>
+        </form>
+      </div>
+    </div>
+
+    <p class="listing__total">128 charities</p>
+
+    <ul class="charity-list">
+      <li>
+        <a class="charity-card" href="charity-detail.html">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">CC</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Colel Chabad</span>
+            <span class="charity-card__tagline">Israel’s oldest continuous charity, serving the needy since 1788.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.8 out of 5</span>
+              <span class="rating__count">(12 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip">Food Security</span>
+              <span class="chip">Israel</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Brooklyn, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>3 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 22 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="charity-detail.html">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">TS</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Tomchei Shabbos</span>
+            <span class="charity-card__tagline">Kosher pantry staples for thousands of families in New Jersey.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.9 out of 5</span>
+              <span class="rating__count">(31 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip">Food Security</span>
+              <span class="chip">Poverty Relief</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Lakewood, New Jersey, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>11 interactions</span>
+              <span>2 haskamos</span>
+              <span>Last changed 2 Dec 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="charity-detail.html">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">YE</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">American Friends of Yad Eliezer</span>
+            <span class="charity-card__tagline">Food, clothing and relief for families across Israel.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.6 out of 5</span>
+              <span class="rating__count">(9 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip">Food Security</span>
+              <span class="chip">Poverty Relief</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Jackson, New Jersey, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>4 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 18 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="charity-detail.html">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">RM</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Rabbi Meir Baal Haness Charities</span>
+            <span class="charity-card__tagline">Aid for scholars, brides, widows and orphans in Jerusalem.</span>
+            <span class="charity-card__rating charity-card__rating--empty">No reviews yet</span>
+            <span class="charity-card__meta">
+              <span class="chip">Hachnasas Kallah</span>
+              <span class="chip">Torah Study</span>
+              <span class="chip">Orphans and Widows</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Brooklyn, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>1 interaction</span>
+              <span>0 haskamos</span>
+              <span>Last changed 9 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="charity-detail.html">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">BC</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Bikur Cholim of Monsey</span>
+            <span class="charity-card__tagline">Meals, rides and visitors for families in hospital.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.4 out of 5</span>
+              <span class="rating__count">(11 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip">Bikur Cholim</span>
+              <span class="chip">Medical</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Monsey, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>6 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 27 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="charity-detail.html">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">TT</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Tomchei Shabbos of Toronto</span>
+            <span class="charity-card__tagline">Shabbos food boxes for families across the Toronto area.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.4 out of 5</span>
+              <span class="rating__count">(6 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip">Food Security</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Toronto, Ontario, Canada</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>2 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 3 Dec 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <a class="charity-card" href="charity-detail.html">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">TF</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Tomchei Shabbos of the Five Towns and Far Rockaway</span>
+            <span class="charity-card__tagline">Weekly food packages for families in the Five Towns and Rockaways.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.7 out of 5</span>
+              <span class="rating__count">(14 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip">Food Security</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Far Rockaway, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>7 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 30 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="charity-detail.html">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">BL</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Bikur Cholim of Los Angeles</span>
+            <span class="charity-card__tagline">Medical crisis funds, therapy and housing for patients and families.</span>
+            <span class="charity-card__rating">
+              <span class="rating__value">4.6 out of 5</span>
+              <span class="rating__count">(8 reviews)</span>
+            </span>
+            <span class="charity-card__meta">
+              <span class="chip">Bikur Cholim</span>
+              <span class="chip">Medical</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Los Angeles, California, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>5 interactions</span>
+              <span>2 haskamos</span>
+              <span>Last changed 21 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+      <li>
+        <a class="charity-card" href="charity-detail.html">
+          <span class="charity-card__image charity-card__image--empty" aria-hidden="true">BC</span>
+          <span class="charity-card__body">
+            <span class="charity-card__name">Bikur Cholim Chesed Organization</span>
+            <span class="charity-card__tagline">Patient advocacy, food pantries and medical equipment loans in Brooklyn.</span>
+            <span class="charity-card__rating charity-card__rating--empty">No reviews yet</span>
+            <span class="charity-card__meta">
+              <span class="chip">Bikur Cholim</span>
+              <span class="chip">Food Security</span>
+              <span class="chip-divider" role="separator" aria-orientation="vertical"></span>
+              <span class="chip chip--location">Brooklyn, New York, USA</span>
+            </span>
+            <span class="charity-card__activity">
+              <span>2 interactions</span>
+              <span>1 haskama</span>
+              <span>Last changed 12 Nov 2026</span>
+            </span>
+          </span>
+        </a>
+      </li>
+
+    </ul>
+
+    <nav class="pagination" aria-label="Pagination">
+      <span class="pagination__step pagination__step--disabled">← Prev</span>
+      <ul class="pagination__pages">
+        <li class="pagination__item"><span class="pagination__page pagination__page--current" aria-current="page">1</span></li>
+        <li class="pagination__item"><a class="pagination__page" href="#">2</a></li>
+        <li class="pagination__item"><a class="pagination__page" href="#">3</a></li>
+        <li class="pagination__item"><span class="pagination__gap" aria-hidden="true">…</span></li>
+        <li class="pagination__item"><a class="pagination__page" href="#">7</a></li>
+      </ul>
+      <a class="pagination__step" href="#">Next &rarr;</a>
+      <form class="jump" method="get">
+        <label class="jump__label" for="jump-page">Go to</label>
+        <input class="jump__input" id="jump-page" name="page" type="number" inputmode="numeric" min="1" max="7" placeholder="1">
+        <button class="jump__submit" type="submit">Go</button>
+      </form>
+    </nav>
+  </div>
+</div>
+</main>
+
+
+<details class="chatbot">
+  <summary class="chatbot__toggle">Ask the assistant</summary>
+  <div class="chatbot__body">
+    <div class="chat" id="chat">
+      <ol class="chat__log" id="chat-log" aria-live="polite">
+        <li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li>
+      </ol>
+      <form class="chat__form">
+        <label class="visually-hidden" for="chat-question">Your question</label>
+        <textarea id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea>
+        <button type="submit">Send</button>
+      </form>
+      <form class="chat__clear">
+        <button type="submit" class="chat__clear-btn">Clear conversation</button>
+      </form>
+      <p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p>
+    </div>
+  </div>
+</details>
+</body>
+</html>

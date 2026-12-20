@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approval queue · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Main">
+  <div class="nav__in">
+    <a class="nav__brand" href="charity-listing.html">MaaserMart</a>
+    <ul class="nav__list">
+      <li><a href="charity-listing.html">Charities</a></li>
+      <li><a href="tools-index.html">Maaser tools</a></li>
+      <li><a href="dashboard-member.html">Dashboard</a></li>
+      <li><a href="support-help.html">Help</a></li>
+      <li><a href="add-role.html">Add a role</a></li>
+      <li><a href="dashboard-admin.html" aria-current="page">Admin</a></li>
+      <li><a class="nav__alert" href="ticket-queue.html">Tickets (3)</a></li>
+      <li><form method="post"><button type="submit">Log out</button></form></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1">
+<div class="dash">
+  <div class="dash__body">
+    <p class="lede"><a href="dashboard-admin.html">Admin dashboard</a> &rsaquo; Approval queue</p>
+    <h1 class="charity-page__name">Approval queue</h1>
+
+    <div class="queue-batch">
+      <p class="queue-batch__title">One submission &middot; 2 requests</p>
+      <table class="proto-table">
+        <thead>
+          <tr>
+            <th scope="col">Request</th>
+            <th scope="col">Details</th>
+            <th scope="col">From</th>
+            <th scope="col">Submitted (UTC)</th>
+            <th scope="col">Decision</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>New charity</td>
+            <td>Keren Chesed of Monsey &mdash; Food Security, Monsey, New York</td>
+            <td>shoshana<br><a href="mailto:shoshana@example.org">shoshana@example.org</a></td>
+            <td>9 Dec 2026, 14:05</td>
+            <td>
+              <form method="post" action="approvals-queue.html">
+                <button class="filters__apply" type="submit" name="decision" value="approve">Approve</button>
+                <button class="button button--secondary" type="submit" name="decision" value="reject">Reject</button>
+              </form>
+            </td>
+          </tr>
+          <tr>
+            <td>Charity owner</td>
+            <td>Tomchei Shabbos</td>
+            <td>dovid<br><a href="mailto:dovid@example.org">dovid@example.org</a></td>
+            <td>9 Dec 2026, 14:05</td>
+            <td>
+              <form method="post" action="approvals-queue.html">
+                <button class="filters__apply" type="submit" name="decision" value="approve">Approve</button>
+                <button class="button button--secondary" type="submit" name="decision" value="reject">Reject</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="queue-batch">
+      <p class="queue-batch__title">One submission &middot; 1 request</p>
+      <table class="proto-table">
+        <thead>
+          <tr>
+            <th scope="col">Request</th>
+            <th scope="col">Details</th>
+            <th scope="col">From</th>
+            <th scope="col">Submitted (UTC)</th>
+            <th scope="col">Decision</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Rabbi</td>
+            <td>Rabbi A. Feldman &mdash; Rav</td>
+            <td>a visitor<br><a href="mailto:afeldman@example.org">afeldman@example.org</a></td>
+            <td>8 Dec 2026, 20:11</td>
+            <td><span class="quiet">Shown for information</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</main>
+
+
+<details class="chatbot">
+  <summary class="chatbot__toggle">Ask the assistant</summary>
+  <div class="chatbot__body">
+    <div class="chat" id="chat">
+      <ol class="chat__log" id="chat-log" aria-live="polite">
+        <li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li>
+      </ol>
+      <form class="chat__form">
+        <label class="visually-hidden" for="chat-question">Your question</label>
+        <textarea id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea>
+        <button type="submit">Send</button>
+      </form>
+      <form class="chat__clear">
+        <button type="submit" class="chat__clear-btn">Clear conversation</button>
+      </form>
+      <p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p>
+    </div>
+  </div>
+</details>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin dashboard · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html">Maaser tools</a><a href="dashboard-member.html">Dashboard</a><a href="dashboard-admin.html" aria-current="page">Admin</a><a class="nav__alert" href="ticket-queue.html">Tickets (3)<span class="nav__dot" aria-hidden="true"></span></a></div><div class="nav__end"><details class="menu"><summary>Account</summary><div class="menu__list"><a href="support-help.html">Help</a><a href="add-role.html">Add a role</a><hr><form method="post"><button type="submit">Log out</button></form></div></details></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--center">
+  <p class="say"><strong>2</strong> waiting for approval</p>
+  <p class="say-sub"><strong>3</strong> tickets awaiting an answer</p>
+  <nav class="choices section" aria-label="Admin pages">
+    <a href="approvals-queue.html"><span><b>Approval queue</b><span>Review new charities, edits and applications.</span></span></a>
+    <a href="ticket-queue.html"><span><b>Ticket queue</b><span>Answer and close help tickets and reports.</span></span></a>
+    <a href="#"><span><b>Open the full data</b><span>Users, charities, requests and haskamos, and every field on them.</span></span></a>
+  </nav>
+</div>
+</main>
+<details class="chatbot"><summary class="chatbot__toggle">Ask the assistant</summary><div class="chatbot__body"><div class="chat" id="chat"><ol class="chat__log" id="chat-log" aria-live="polite"><li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li></ol><form class="chat__form"><label class="visually-hidden" for="chat-question">Your question</label><textarea class="in" id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea><button class="btn" type="submit">Send</button></form><div class="chat__foot"><p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p><form class="chat__clear"><button type="submit" class="textbtn textbtn--soft small chat__clear-btn">Clear conversation</button></form></div></div></div></details>
+</body>
+</html>

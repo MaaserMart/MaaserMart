@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enter your code · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html">Maaser tools</a><a href="login.html">Dashboard</a></div><div class="nav__end"><a href="support-help.html">Help</a><a href="login.html">Log in</a><a class="nav__signup" href="signup-choice.html" aria-current="page">Sign up</a></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--narrow page--center">
+  <h1 class="title">Check your email</h1>
+  <p class="lede">We sent a 6-digit code to <strong>shoshana@example.org</strong>. It works for 15 minutes.</p>
+  <form class="stack" method="post" action="dashboard-member.html" data-code-form>
+    <label class="field" data-code-field><span class="visually-hidden">Code</span><input class="in in--code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" autofocus placeholder="Code"></label>
+    <div class="code" hidden data-length="6" role="group" aria-label="6-digit code"></div>
+    <button class="btn btn--block" type="submit">Create account</button>
+  </form>
+  <form class="foot" method="post" action="signup-verify.html"><button class="textbtn" type="submit" name="resend" value="1">Send a new code</button></form>
+</div>
+</main>
+
+</body>
+</html>

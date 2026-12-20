@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up as a rabbi · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html">Maaser tools</a><a href="login.html">Dashboard</a></div><div class="nav__end"><a href="support-help.html">Help</a><a href="login.html">Log in</a><a class="nav__signup" href="signup-choice.html" aria-current="page">Sign up</a></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--narrow page--center">
+  <h1 class="title">Sign up as a rabbi</h1>
+  <p class="lede">First create your account. Next you'll fill in your rabbi application, and an admin checks it before your rabbi account opens. Already have an account? <a href="login.html">Log in and apply from it</a>.</p>
+  <form class="stack" method="post" action="rabbi-application.html" novalidate>
+    <label class="visually-hidden" for="username">Username</label>
+    <input class="in" id="username" name="username" value="" required autofocus autocomplete="username" maxlength="150" placeholder="Username">
+    <label class="visually-hidden" for="email">Email</label>
+    <input class="in" id="email" type="email" name="email" value="" required autocomplete="email" placeholder="Email">
+    <label class="visually-hidden" for="pw-password">Password</label><span class="password"><input class="in password__input" id="pw-password" type="password" name="password" required autocomplete="new-password" placeholder="Password"><button class="password__toggle" type="button" hidden aria-pressed="false" aria-label="Show password"><svg data-icon="show" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg data-icon="hide" hidden viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></span>
+    <details class="more">
+      <summary>Also sign me up as a member or a charity owner</summary>
+      <fieldset class="bare">
+        <legend class="visually-hidden">Also sign me up as</legend>
+        <div class="checks"><label class="check"><input type="checkbox" name="also" value="member"> <span>a member</span></label><label class="check"><input type="checkbox" name="also" value="charity_owner"> <span>a charity owner</span></label></div>
+        <p class="fine">Leave these empty for one role. A rabbi or charity owner waits for an admin.</p>
+      </fieldset>
+    </details>
+    <div class="stack terms"><p class="fine">By creating an account you agree to use MaaserMart honestly, to keep your login to yourself, and that we may email you about your account.</p><label class="check"><input type="checkbox" name="agree"><span>I agree to the terms</span></label></div>
+    <button class="btn btn--block" type="submit">Send code</button>
+  </form>
+  <div class="foot"><p>Already have an account? <a href="login.html">Log in</a></p></div>
+</div>
+</main>
+
+</body>
+</html>

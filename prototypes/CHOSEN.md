@@ -100,3 +100,33 @@ shut, search hide and return, no inner scroll, the Go staying visible, the aside
 pinning across the full scroll range, the review fields opening and closing, no
 JavaScript errors, and no horizontal scroll at 390px. Every text colour
 introduced clears 4.5:1.
+
+## Every page, in the same style (`prototypes/site/`)
+
+Added after the picks above: a clickable static prototype of every route in the
+app, built on 15 (quiet bar with the wordmark, 72rem rail) and 17 (charity page
+on the same grid, sticky aside). `prototypes/site/index.html` lists all 47 pages
+(46 site pages plus the chat panel shown open). All pages share `site.css` (assembled from 15
+and 17 plus the app's own component rules) and `site.js`, so the bar's left
+edge, the listing and every dashboard start on the same pixel. Nothing in the
+app references them.
+
+Notes for the port:
+
+- The admin dashboard and approval queue extend Django admin's chrome today.
+  The prototypes show them in the site's own style with the admin nav; that is
+  a decision to take when they are ported.
+- The charity page has its member, visitor and owner states as separate files.
+  Other states that share a template (the add-charity "did you mean" warning,
+  rejected/approved application, empty lists, the rabbi haskama button on the
+  charity page, editing a haskama) are noted on the index and reuse the same
+  markup.
+- Still open, unchanged from the list above: the `#777` contrast, and the
+  review textarea width fix lives in this prototype stylesheet only (already
+  in 17), not yet in `static/css/site.css`.
+
+Verified in headless Chrome: every page loads with no JavaScript errors, no
+horizontal overflow at 390px or 1280px, the filter tree opens and closes all
+seven groups, the search bar hides and returns, the review form opens and its
+button becomes Cancel, the aside stays pinned under the bar, the six code boxes
+are built on the verify page, and the password eye toggles.

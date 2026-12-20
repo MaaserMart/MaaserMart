@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit Keren Chesed of Monsey · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html" aria-current="page">Charities</a><a href="tools-index.html">Maaser tools</a><a href="dashboard-member.html">Dashboard</a><a href="dashboard-owner.html">Charity owner dashboard</a></div><div class="nav__end"><details class="menu"><summary>Account</summary><div class="menu__list"><a href="support-help.html">Help</a><a href="add-role.html">Add a role</a><hr><form method="post"><button type="submit">Log out</button></form></div></details></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--wide">
+  <h1 class="label">Edit Keren Chesed of Monsey</h1>
+  <form class="stack doc" method="post" action="charity-edit.html" novalidate>
+    <label class="visually-hidden" for="c-name">Charity name</label>
+    <input class="in in--doc in--h1" id="c-name" type="text" name="name" value="Keren Chesed of Monsey" maxlength="200" required placeholder="Charity name">
+    <label class="visually-hidden" for="c-tagline">Tagline (optional)</label>
+    <input class="in in--doc in--lede" id="c-tagline" type="text" name="tagline" value="Weekly food packages and interest-free loans for families in Rockland County." maxlength="300" placeholder="A one-line tagline (optional)">
+    <label class="visually-hidden" for="c-desc">Description (optional)</label>
+    <textarea class="in in--doc in--body" id="c-desc" name="description" rows="5" placeholder="What the charity does (optional)">Keren Chesed packs and delivers food for about 600 families each week, and runs an interest-free loan fund capped at $2,000 per household.</textarea>
+    <div class="doc__links">
+      <p class="label">Links <span class="soft">(optional)</span></p>
+      <label class="field"><span class="field__label">Donate page</span><input class="in" type="url" name="website_donate" value="https://example.org/donate" maxlength="500" placeholder="https://"></label>
+      <label class="field"><span class="field__label">About page</span><input class="in" type="url" name="website_about" value="https://example.org/about" maxlength="500" placeholder="https://"></label>
+      <label class="field"><span class="field__label">Contact page</span><input class="in" type="url" name="website_contact" maxlength="500" placeholder="https://"></label>
+    </div>
+    <div class="doc__send">
+      <button class="btn" type="submit">Send changes</button>
+      <p class="note">Change what you need and send it. An admin checks each change before it shows on the charity's page, and we'll email you the decision. If a field already has a change waiting, your new one replaces it.</p>
+    </div>
+  </form>
+  <p class="foot"><a href="charity-detail-owner.html">Back to Keren Chesed of Monsey</a></p>
+</div>
+</main>
+<details class="chatbot"><summary class="chatbot__toggle">Ask the assistant</summary><div class="chatbot__body"><div class="chat" id="chat"><ol class="chat__log" id="chat-log" aria-live="polite"><li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li></ol><form class="chat__form"><label class="visually-hidden" for="chat-question">Your question</label><textarea class="in" id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea><button class="btn" type="submit">Send</button></form><div class="chat__foot"><p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p><form class="chat__clear"><button type="submit" class="textbtn textbtn--soft small chat__clear-btn">Clear conversation</button></form></div></div></div></details>
+</body>
+</html>

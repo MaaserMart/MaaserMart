@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approval queue · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html">Maaser tools</a><a href="dashboard-member.html">Dashboard</a><a href="dashboard-admin.html" aria-current="page">Admin</a><a class="nav__alert" href="ticket-queue.html">Tickets (3)<span class="nav__dot" aria-hidden="true"></span></a></div><div class="nav__end"><details class="menu"><summary>Account</summary><div class="menu__list"><a href="support-help.html">Help</a><a href="add-role.html">Add a role</a><hr><form method="post"><button type="submit">Log out</button></form></div></details></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--wide">
+  <p class="small soft"><a href="dashboard-admin.html">Admin dashboard</a> › Approval queue</p>
+  <div class="page--center section-top">
+    <p class="say"><strong>3</strong> waiting for a decision</p>
+    <p class="say-sub"><strong>3</strong> submissions · <strong>4</strong> requests</p>
+  </div>
+  <section class="section" aria-labelledby="sub-heading">
+    <h2 class="visually-hidden" id="sub-heading">Submissions</h2>
+    <div class="batch"><p class="label">One submission &middot; 2 requests</p><ul class="rows">
+      <li><div class="row row--req"><div class="row__main"><p><span class="tag">New charity</span></p><p>Keren Chesed of Monsey &mdash; Food Security, Monsey, New York</p><p class="row__sub">shoshana · <a href="mailto:shoshana@example.org">shoshana@example.org</a> · 9 Dec 2026, 14:05 UTC</p></div><form class="decide" method="post" action="approvals-queue.html"><button class="btn btn--small" type="submit" name="decision" value="approve">Approve</button><button class="btn btn--line btn--small" type="submit" name="decision" value="reject">Reject</button></form></div></li>
+      <li><div class="row row--req"><div class="row__main"><p><span class="tag">Charity owner</span></p><p>Tomchei Shabbos</p><p class="row__sub">dovid · <a href="mailto:dovid@example.org">dovid@example.org</a> · 9 Dec 2026, 14:05 UTC</p></div><form class="decide" method="post" action="approvals-queue.html"><button class="btn btn--small" type="submit" name="decision" value="approve">Approve</button><button class="btn btn--line btn--small" type="submit" name="decision" value="reject">Reject</button></form></div></li>
+    </ul></div>
+    <div class="batch"><p class="label">One submission &middot; 1 request</p><ul class="rows">
+      <li><div class="row row--req"><div class="row__main"><p><span class="tag">Edit charity</span></p><p>Keren Chesed of Monsey &mdash; new tagline</p><p class="row__sub">shoshana · <a href="mailto:shoshana@example.org">shoshana@example.org</a> · 10 Dec 2026, 09:30 UTC</p></div><form class="decide" method="post" action="approvals-queue.html"><button class="btn btn--small" type="submit" name="decision" value="approve">Approve</button><button class="btn btn--line btn--small" type="submit" name="decision" value="reject">Reject</button></form></div></li>
+    </ul></div>
+    <div class="batch"><p class="label">One submission &middot; 1 request</p><ul class="rows">
+      <li><div class="row row--req"><div class="row__main"><p><span class="tag">Rabbi</span></p><p>Rabbi A. Feldman &mdash; Rav</p><p class="row__sub">a visitor · <a href="mailto:afeldman@example.org">afeldman@example.org</a> · 8 Dec 2026, 20:11 UTC</p></div><span class="soft small">Shown for information</span></div></li>
+    </ul></div>
+  </section>
+</div>
+</main>
+<details class="chatbot"><summary class="chatbot__toggle">Ask the assistant</summary><div class="chatbot__body"><div class="chat" id="chat"><ol class="chat__log" id="chat-log" aria-live="polite"><li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li></ol><form class="chat__form"><label class="visually-hidden" for="chat-question">Your question</label><textarea class="in" id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea><button class="btn" type="submit">Send</button></form><div class="chat__foot"><p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p><form class="chat__clear"><button type="submit" class="textbtn textbtn--soft small chat__clear-btn">Clear conversation</button></form></div></div></div></details>
+</body>
+</html>

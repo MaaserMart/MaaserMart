@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sent · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Main">
+  <div class="nav__in">
+    <a class="nav__brand" href="charity-listing.html">MaaserMart</a>
+    <ul class="nav__list">
+      <li><a href="charity-listing.html">Charities</a></li>
+      <li><a href="tools-index.html">Maaser tools</a></li>
+      <li><a href="dashboard-member.html">Dashboard</a></li>
+      <li><a href="support-help.html" aria-current="page">Help</a></li>
+      <li><a href="add-role.html">Add a role</a></li>
+      <li><form method="post"><button type="submit">Log out</button></form></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1">
+<section class="center-page">
+  <div class="hero-card hero-card--message">
+    <h1 class="center-title">Report sent</h1>
+    <p>Thank you. An admin will look into Keren Chesed of Monsey and email you.</p>
+    <p><a href="charity-detail.html">Back to Keren Chesed of Monsey</a></p>
+  </div>
+</section>
+</main>
+
+
+<details class="chatbot">
+  <summary class="chatbot__toggle">Ask the assistant</summary>
+  <div class="chatbot__body">
+    <div class="chat" id="chat">
+      <ol class="chat__log" id="chat-log" aria-live="polite">
+        <li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li>
+      </ol>
+      <form class="chat__form">
+        <label class="visually-hidden" for="chat-question">Your question</label>
+        <textarea id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea>
+        <button type="submit">Send</button>
+      </form>
+      <form class="chat__clear">
+        <button type="submit" class="chat__clear-btn">Clear conversation</button>
+      </form>
+      <p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p>
+    </div>
+  </div>
+</details>
+</body>
+</html>

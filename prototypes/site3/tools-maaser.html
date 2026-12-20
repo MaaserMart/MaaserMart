@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maaser calculator · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html" aria-current="page">Maaser tools</a><a href="dashboard-member.html">Dashboard</a></div><div class="nav__end"><details class="menu"><summary>Account</summary><div class="menu__list"><a href="support-help.html">Help</a><a href="add-role.html">Add a role</a><hr><form method="post"><button type="submit">Log out</button></form></div></details></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--wide">
+  <nav class="seg" aria-label="Maaser tools"><a href="tools-maaser.html" aria-current="page">Calculator</a><a href="tools-income.html">Income</a><a href="tools-donations.html">Donations</a></nav>
+  <div class="page--center section-top"><p class="say">You still owe <strong>1,250</strong>.</p><p class="say-sub"><strong>18,000</strong> earned · <strong>550</strong> given</p><p class="note">All amounts are taken to be in one currency.</p></div>
+  <section class="section" aria-labelledby="income-heading">
+    <div class="section__head"><h2 class="label" id="income-heading">Income</h2><a href="tools-income.html">Add or edit income</a></div>
+    <table class="ledger">
+      <thead><tr><th scope="col">Date</th><th scope="col">Note</th><th scope="col" class="amt">Amount</th></tr></thead>
+      <tbody>
+        <tr><td class="when"><time datetime="2026-12-01">1 Dec</time></td><td>Salary &mdash; December</td><td class="amt">5,000</td></tr>
+        <tr><td class="when"><time datetime="2026-11-15">15 Nov</time></td><td>Consulting invoice</td><td class="amt">8,000</td></tr>
+        <tr><td class="when"><time datetime="2026-11-01">1 Nov</time></td><td>Salary &mdash; November</td><td class="amt">5,000</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row" colspan="2">Total income</th><td class="amt">18,000</td></tr></tfoot>
+    </table>
+  </section>
+  <section class="section" aria-labelledby="donations-heading">
+    <div class="section__head"><h2 class="label" id="donations-heading">Donations</h2><a href="tools-donations.html">Add or edit donations</a></div>
+    <table class="ledger">
+      <thead><tr><th scope="col">Date</th><th scope="col">Charity</th><th scope="col">Note</th><th scope="col" class="amt">Amount</th></tr></thead>
+      <tbody>
+        <tr><td class="when"><time datetime="2026-12-05">5 Dec</time></td><td>Tomchei Shabbos</td><td>Monthly</td><td class="amt">300</td></tr>
+        <tr><td class="when"><time datetime="2026-11-20">20 Nov</time></td><td></td><td>Shul pushka</td><td class="amt">250</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row" colspan="3">Total given</th><td class="amt">550</td></tr></tfoot>
+    </table>
+  </section>
+</div>
+</main>
+<details class="chatbot"><summary class="chatbot__toggle">Ask the assistant</summary><div class="chatbot__body"><div class="chat" id="chat"><ol class="chat__log" id="chat-log" aria-live="polite"><li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li></ol><form class="chat__form"><label class="visually-hidden" for="chat-question">Your question</label><textarea class="in" id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea><button class="btn" type="submit">Send</button></form><div class="chat__foot"><p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p><form class="chat__clear"><button type="submit" class="textbtn textbtn--soft small chat__clear-btn">Clear conversation</button></form></div></div></div></details>
+</body>
+</html>

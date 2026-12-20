@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rabbi dashboard · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html">Maaser tools</a><a href="dashboard-member.html">Dashboard</a><a href="dashboard-rabbi.html" aria-current="page">Rabbi dashboard</a></div><div class="nav__end"><details class="menu"><summary>Account</summary><div class="menu__list"><a href="support-help.html">Help</a><a href="add-role.html">Add a role</a><hr><form method="post"><button type="submit">Log out</button></form></div></details></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--wide">
+  <p class="say page--center">You've written <strong>3</strong> haskamos.</p>
+  <section class="section" aria-labelledby="add-heading">
+    <h2 class="label" id="add-heading">Add a haskama</h2>
+    <form method="get" action="dashboard-rabbi.html" role="search">
+      <label class="visually-hidden" for="r-q">Search for a charity</label>
+      <input class="in" id="r-q" type="search" name="q" value="keren" maxlength="100" autocomplete="off" placeholder="Search for a charity">
+    </form>
+    <div id="charity-results"><ul class="rows rows--links"><li><a class="row" href="haskama-form.html"><span class="row__main">Keren Chesed of Monsey</span><span class="row__go" aria-hidden="true">→</span></a></li></ul></div>
+  </section>
+  <section class="section" aria-labelledby="yours-heading">
+    <h2 class="label" id="yours-heading">Your haskamos</h2>
+    <ul>
+      <li class="voice"><p class="voice__head"><a class="voice__who" href="charity-detail.html">Keren Chesed of Monsey</a><span class="voice__verdict voice__verdict--yes">approves</span><span class="soft small">Importance 8/10</span></p><p class="voice__body">I know the people who run it and have seen the books. Money is used for food and loans, as stated.</p><p class="voice__meta">Given 14 Nov 2026 &middot; <a href="haskama-form.html">Edit</a></p></li>
+      <li class="voice"><p class="voice__head"><a class="voice__who" href="charity-detail.html">Tomchei Shabbos</a><span class="voice__verdict voice__verdict--yes">approves</span></p><p class="voice__body">Recommended for maaser. Ask about the loan fund separately if that is what you mean to support.</p><p class="voice__meta">Given 2 Sep 2026 &middot; updated 30 Oct 2026 &middot; <a href="haskama-form.html">Edit</a></p></li>
+      <li class="voice"><p class="voice__head"><a class="voice__who" href="charity-detail.html">Bikur Cholim of Monsey</a><span class="voice__verdict voice__verdict--yes">approves</span><span class="soft small">Importance 6/10</span></p><p class="voice__body">A small operation with clear books; every meal and ride is accounted for.</p><p class="voice__meta">Given 5 Aug 2026 &middot; <a href="haskama-form.html">Edit</a></p></li>
+    </ul>
+  </section>
+</div>
+</main>
+<details class="chatbot"><summary class="chatbot__toggle">Ask the assistant</summary><div class="chatbot__body"><div class="chat" id="chat"><ol class="chat__log" id="chat-log" aria-live="polite"><li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li></ol><form class="chat__form"><label class="visually-hidden" for="chat-question">Your question</label><textarea class="in" id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea><button class="btn" type="submit">Send</button></form><div class="chat__foot"><p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p><form class="chat__clear"><button type="submit" class="textbtn textbtn--soft small chat__clear-btn">Clear conversation</button></form></div></div></div></details>
+</body>
+</html>

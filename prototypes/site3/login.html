@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html">Maaser tools</a><a href="login.html" aria-current="page">Dashboard</a></div><div class="nav__end"><a href="support-help.html">Help</a><a href="login.html" aria-current="page">Log in</a><a class="nav__signup" href="signup-choice.html">Sign up</a></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--narrow page--center">
+  <h1 class="title">Log in</h1>
+  <form class="stack" method="post" action="dashboard-member.html">
+    <label class="visually-hidden" for="username">Username</label>
+    <input class="in" id="username" name="username" value="" required autofocus autocomplete="username" placeholder="Username">
+    <label class="visually-hidden" for="pw-password">Password</label><span class="password"><input class="in password__input" id="pw-password" type="password" name="password" required autocomplete="current-password" placeholder="Password"><button class="password__toggle" type="button" hidden aria-pressed="false" aria-label="Show password"><svg data-icon="show" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><svg data-icon="hide" hidden viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button></span>
+    <button class="btn btn--block" type="submit">Log in</button>
+  </form>
+  <div class="foot">
+    <p><a href="password-reset.html">Forgot your password?</a></p>
+    <p>New here? <a href="signup-choice.html">Sign up</a></p>
+  </div>
+</div>
+</main>
+
+</body>
+</html>

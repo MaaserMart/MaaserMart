@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up as a charity owner · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Main">
+  <div class="nav__in">
+    <a class="nav__brand" href="charity-listing.html">MaaserMart</a>
+    <ul class="nav__list">
+      <li><a href="charity-listing.html">Charities</a></li>
+      <li><a href="tools-index.html">Maaser tools</a></li>
+      <li><a href="login.html">Dashboard</a></li>
+      <li><a href="support-help.html">Help</a></li>
+      <li><a href="login.html">Log in</a></li>
+      <li><a href="signup-choice.html">Sign up</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1">
+<section class="auth">
+  <h1 class="auth__title">Sign up as a charity owner</h1>
+  <p class="empty">First create your account. Next you'll find your charity and claim it, and an admin checks with you by email before you can manage it. Already have an account? <a href="login.html">Log in and apply from it</a>.</p>
+  <form class="auth__form" method="post" action="owner-application.html" novalidate>
+    <label class="auth__field">
+      <span class="auth__label">Username</span>
+      <input class="auth__input" name="username" value="" required autofocus autocomplete="username" maxlength="150">
+    </label>
+    <label class="auth__field">
+      <span class="auth__label">Email</span>
+      <input class="auth__input" type="email" name="email" value="" required autocomplete="email">
+    </label>
+    <label class="auth__field">
+      <span class="auth__label">Password</span>
+      <span class="password">
+        <input class="auth__input password__input" type="password" name="password" required autocomplete="new-password">
+        <button class="password__toggle" type="button" hidden aria-pressed="false" aria-label="Show password">
+          <svg data-icon="show" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg data-icon="hide" hidden viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </span>
+    </label>
+    <fieldset class="auth__also">
+      <legend class="auth__label">Also sign me up as</legend>
+      <p class="auth__hint">Leave these empty for one role. A rabbi or charity owner waits for an admin.</p>
+      <label class="auth__check"><input type="checkbox" name="also" value="member"> <span>a member</span></label>
+      <label class="auth__check"><input type="checkbox" name="also" value="rabbi"> <span>a rabbi</span></label>
+    </fieldset>
+    <div class="auth__terms">
+      <p>By creating an account you agree to use MaaserMart honestly, to keep your login to yourself, and that we may email you about your account.</p>
+      <label class="auth__check">
+        <input type="checkbox" name="agree">
+        <span>I agree to the terms</span>
+      </label>
+    </div>
+    <button class="filters__apply auth__submit" type="submit">Send code</button>
+  </form>
+  <p class="auth__switch">Already have an account? <a href="login.html">Log in</a></p>
+</section>
+</main>
+
+
+</body>
+</html>

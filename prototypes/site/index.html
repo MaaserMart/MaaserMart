@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MaaserMart — every page, in the chosen style</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="proto-index">
+  <h1>Every page, in the style you chose</h1>
+  <p class="lede">
+    One static page for every route in the app, built on the two prototypes you
+    picked: <a href="../15-quiet-bar-name.html">15</a> for the quiet bar with the
+    wordmark and the 72rem rail, and <a href="../17-charity-split.html">17</a>
+    for the charity page on the same grid with its sticky aside. They share one
+    stylesheet (<code>site.css</code>, assembled from 15 and 17 plus the app's own
+    component rules) and one script (<code>site.js</code>), so every page lines up
+    on the same column. Links between pages work: click through the site.
+  </p>
+  <p class="lede">
+    Sample data is the same charities, member and amounts throughout (Keren Chesed
+    of Monsey, Tomchei Shabbos, $18,000 income, $550 given). Nothing here is wired
+    into Django.
+  </p>
+
+  <h2>Charity pages</h2>
+  <div class="proto-cards">
+    <a class="proto-card" href="charity-listing.html"><b>Charity listing</b><span>Prototype 15 as-is: search, seven filter groups as a tree, sort, cards, pagination, corner assistant.</span></a>
+    <a class="proto-card" href="charity-detail.html"><b>Charity page (member)</b><span>Prototype 17 as-is: 14rem sticky aside, reading column, review form behind one button.</span></a>
+    <a class="proto-card" href="charity-detail-visitor.html"><b>Charity page (visitor)</b><span>No form: "Log in to write a review".</span></a>
+    <a class="proto-card" href="charity-detail-owner.html"><b>Charity page (owner)</b><span>Adds "Edit this charity" beside "Report this charity".</span></a>
+    <a class="proto-card" href="charity-add.html"><b>Add a charity</b><span>Request form: name, tagline, description, three links, email, claim box.</span></a>
+    <a class="proto-card" href="charity-add-sent.html"><b>Request sent</b><span>Thank-you confirmation.</span></a>
+    <a class="proto-card" href="charity-edit.html"><b>Edit a charity</b><span>The same fields, filled with what the charity has now.</span></a>
+    <a class="proto-card" href="charity-edit-sent.html"><b>Changes sent</b><span>Confirmation that an admin checks each change.</span></a>
+  </div>
+
+  <h2>Accounts &amp; signup</h2>
+  <div class="proto-cards">
+    <a class="proto-card" href="login.html"><b>Log in</b><span>Username, password with eye, forgot-password and signup links.</span></a>
+    <a class="proto-card" href="signup-choice.html"><b>Sign up chooser</b><span>Three cards: giver, charity owner, rabbi.</span></a>
+    <a class="proto-card" href="signup-member.html"><b>Member signup</b><span>Username, email, password, also-roles box, terms, Send code.</span></a>
+    <a class="proto-card" href="signup-verify.html"><b>Enter the emailed code</b><span>Six digit boxes (with JavaScript the single field becomes six boxes).</span></a>
+    <a class="proto-card" href="rabbi-signup.html"><b>Rabbi signup</b><span>Account first, application next.</span></a>
+    <a class="proto-card" href="rabbi-application.html"><b>Rabbi application</b><span>Name as shown, title, hashkafa agreement.</span></a>
+    <a class="proto-card" href="owner-signup.html"><b>Owner signup</b><span>Account first, claim next.</span></a>
+    <a class="proto-card" href="owner-application.html"><b>Claim your charity</b><span>Search, results with "This is my charity", and the add-a-charity fallback.</span></a>
+    <a class="proto-card" href="add-role.html"><b>Add a role</b><span>A signed-in account asking for another role.</span></a>
+    <a class="proto-card" href="become-member.html"><b>Become a member</b><span>The member role on an existing account; no email sent.</span></a>
+    <a class="proto-card" href="pending.html"><b>Application pending</b><span>The "My application" tab and its state.</span></a>
+    <a class="proto-card" href="choose-dashboard.html"><b>Choose a dashboard</b><span>For an account holding more than one role.</span></a>
+    <a class="proto-card" href="password-reset.html"><b>Reset your password</b><span>Email field.</span></a>
+    <a class="proto-card" href="password-reset-done.html"><b>Reset link sent</b><span>Check your email.</span></a>
+    <a class="proto-card" href="password-reset-confirm.html"><b>Choose a new password</b><span>Two password boxes.</span></a>
+    <a class="proto-card" href="password-reset-invalid.html"><b>Reset link does not work</b><span>Invalid or already used.</span></a>
+  </div>
+
+  <h2>Dashboards &amp; queues</h2>
+  <div class="proto-cards">
+    <a class="proto-card" href="dashboard-member.html"><b>Member dashboard</b><span>Maaser owed, History and Recommendations in two columns.</span></a>
+    <a class="proto-card" href="dashboard-owner.html"><b>Owner dashboard (two charities)</b><span>Overview totals, then each charity's counts, links, reviews, haskamos.</span></a>
+    <a class="proto-card" href="dashboard-owner-charity.html"><b>Owner dashboard (one charity)</b><span>The same page for a single owned charity.</span></a>
+    <a class="proto-card" href="dashboard-rabbi.html"><b>Rabbi dashboard</b><span>Add a haskama search and "Your haskamos".</span></a>
+    <a class="proto-card" href="haskama-form.html"><b>Haskama form</b><span>Verdict, importance, message. (The Edit variant reuses the same form.)</span></a>
+    <a class="proto-card" href="dashboard-supporter.html"><b>Technical supporter</b><span>Help tickets: one with log access approved, one without.</span></a>
+    <a class="proto-card" href="supporter-logs.html"><b>Support ticket record</b><span>What the submitter wrote and the answer.</span></a>
+    <a class="proto-card" href="dashboard-admin.html"><b>Admin dashboard</b><span>Links to the approval queue, ticket queue and full data.</span></a>
+    <a class="proto-card" href="ticket-queue.html"><b>Ticket queue</b><span>Admin cards with reply and close, one open and one responded.</span></a>
+    <a class="proto-card" href="approvals-queue.html"><b>Approval queue</b><span>One submission grouped as one batch, approve/reject per request.</span></a>
+  </div>
+
+  <h2>Maaser tools</h2>
+  <div class="proto-cards">
+    <a class="proto-card" href="tools-index.html"><b>Maaser tools</b><span>Centred totals box (income, given, big maaser owed) and the three links beneath it.</span></a>
+    <a class="proto-card" href="tools-maaser.html"><b>Maaser calculator</b><span>The sum, plus every income entry and every donation listed and totalled.</span></a>
+    <a class="proto-card" href="tools-income.html"><b>Income</b><span>Add form, ledger table, edit and remove, total.</span></a>
+    <a class="proto-card" href="tools-donations.html"><b>Donations</b><span>The same, plus the optional charity field and search.</span></a>
+    <a class="proto-card" href="tools-edit.html"><b>Edit a donation</b><span>Prefilled form with charity and cancel.</span></a>
+  </div>
+
+  <h2>Support</h2>
+  <div class="proto-cards">
+    <a class="proto-card" href="support-help.html"><b>Help</b><span>Question box, log-access consent, Send.</span></a>
+    <a class="proto-card" href="support-report.html"><b>Report a charity</b><span>Charity already chosen, "what is wrong?" box.</span></a>
+    <a class="proto-card" href="support-sent.html"><b>Report sent</b><span>Confirmation and a way back. (The help version swaps the wording.)</span></a>
+  </div>
+
+  <h2>Error pages</h2>
+  <div class="proto-cards">
+    <a class="proto-card" href="error-403.html"><b>403 — Not allowed</b><span>No permission.</span></a>
+    <a class="proto-card" href="error-404.html"><b>404 — Page not found</b><span>Address does not match a page.</span></a>
+    <a class="proto-card" href="error-500.html"><b>500 — Something went wrong</b><span>Unexpected error.</span></a>
+    <a class="proto-card" href="error-503.html"><b>503 — Waking up</b><span>The sleeping instance notice (meta refresh left out of the prototype).</span></a>
+  </div>
+
+  <h2>Component</h2>
+  <div class="proto-cards">
+    <a class="proto-card" href="chatbot-open.html"><b>The corner assistant, open</b><span>Question, waiting bubble and reply, on the same terms as base.html.</span></a>
+  </div>
+
+  <h2>Notes</h2>
+  <p class="note">
+    Pages are one file per route; a route with several states shows its main state
+    and the states that were named as open: the charity page's visitor and owner
+    views. States not given their own file, and why: the add-charity "did you mean
+    these?" warning and the charity page's rabbi haskama button are variants of
+    pages that are here; the pending page's approved and rejected messages are the
+    same card with another heading; empty lists (no reviews, no haskamos, no
+    income) use the same <code>.empty</code> line already visible in the supporter
+    ticket card. The admin dashboard and approval queue currently extend Django
+    admin's chrome in the app; here they are shown in the site's own style with the
+    admin nav, which is a decision to take when they are ported.
+  </p>
+  <p class="note">
+    The two things 15 and 17 still left open are unchanged here: the review box is
+    capped at <code>100%</code> width in this stylesheet (already in 17), and
+    <code>#777</code> secondary text remains just under 4.5:1, as it is in the app.
+  </p>
+</div>
+</body>
+</html>

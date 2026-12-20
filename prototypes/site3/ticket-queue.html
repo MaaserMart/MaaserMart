@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket queue · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="nav__in"><a class="nav__brand" href="charity-listing.html">MaaserMart</a><div class="nav__links"><a href="charity-listing.html">Charities</a><a href="tools-index.html">Maaser tools</a><a href="dashboard-member.html">Dashboard</a><a href="dashboard-admin.html">Admin</a><a class="nav__alert" href="ticket-queue.html" aria-current="page">Tickets (3)<span class="nav__dot" aria-hidden="true"></span></a></div><div class="nav__end"><details class="menu"><summary>Account</summary><div class="menu__list"><a href="support-help.html">Help</a><a href="add-role.html">Add a role</a><hr><form method="post"><button type="submit">Log out</button></form></div></details></div></div></nav>
+<main id="main" tabindex="-1">
+<div class="page page--wide">
+  <p class="say page--center"><strong>5</strong> open tickets</p>
+  <section class="section" aria-labelledby="wait-heading">
+    <h2 class="label" id="wait-heading">Waiting for an answer</h2>
+    <article class="item" id="ticket-12">
+      <header class="item__head"><span><span class="tag">Help</span> · Open</span><span class="soft small">shoshana@example.org · <time datetime="2026-12-09T11:20Z">9 Dec 2026, 11:20 UTC</time></span></header>
+      <p class="item__body">The income table won't accept a date in the past. I picked 1 November and it said the date is in the future.</p>
+      <form class="item__actions" method="post" action="ticket-queue.html">
+        <details class="reply"><summary>Reply by email</summary>
+          <label class="visually-hidden" for="reply-12">Reply by email</label>
+          <textarea class="in" id="reply-12" name="text" rows="4" maxlength="5000"></textarea>
+          <button class="btn" type="submit" name="action" value="respond">Send reply</button>
+        </details>
+        <button class="textbtn textbtn--soft" type="submit" name="action" value="close">Close</button>
+      </form>
+    </article>
+    <article class="item" id="ticket-11">
+      <header class="item__head"><span><span class="tag">Report</span> · Responded</span><span class="soft small">guest &middot; malka@example.org · <time datetime="2026-12-08T09:14Z">8 Dec 2026, 09:14 UTC</time></span></header>
+      <p class="soft small">About: <a href="charity-detail.html">Tomchei Shabbos</a></p>
+      <p class="item__body">The donate link on the page goes to a page that says the campaign closed.</p>
+      <div class="item__answer"><p class="small"><strong>Answered 8 Dec 2026, 12:30 UTC</strong></p><p>Thank you. We asked the owner to update the link and the page now points at the current donation page.</p></div>
+      <form class="item__actions" method="post" action="ticket-queue.html">
+        <details class="reply"><summary>Reply by email</summary>
+          <label class="visually-hidden" for="reply-11">Reply by email</label>
+          <textarea class="in" id="reply-11" name="text" rows="4" maxlength="5000"></textarea>
+          <button class="btn" type="submit" name="action" value="respond">Send reply</button>
+        </details>
+        <button class="textbtn textbtn--soft" type="submit" name="action" value="close">Close</button>
+      </form>
+    </article>
+  </section>
+  <nav class="pagination" aria-label="Ticket pages">
+    <span class="pagination__step pagination__step--disabled">← Prev</span>
+    <span class="soft">Page 1 of 2 · 5 open</span>
+    <a class="pagination__step" href="ticket-queue.html" rel="next">Next →</a>
+  </nav>
+</div>
+</main>
+<details class="chatbot"><summary class="chatbot__toggle">Ask the assistant</summary><div class="chatbot__body"><div class="chat" id="chat"><ol class="chat__log" id="chat-log" aria-live="polite"><li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li></ol><form class="chat__form"><label class="visually-hidden" for="chat-question">Your question</label><textarea class="in" id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea><button class="btn" type="submit">Send</button></form><div class="chat__foot"><p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p><form class="chat__clear"><button type="submit" class="textbtn textbtn--soft small chat__clear-btn">Clear conversation</button></form></div></div></div></details>
+</body>
+</html>

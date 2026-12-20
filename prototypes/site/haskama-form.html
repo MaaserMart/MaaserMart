@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haskama for Keren Chesed of Monsey · MaaserMart</title>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Main">
+  <div class="nav__in">
+    <a class="nav__brand" href="charity-listing.html">MaaserMart</a>
+    <ul class="nav__list">
+      <li><a href="charity-listing.html">Charities</a></li>
+      <li><a href="tools-index.html">Maaser tools</a></li>
+      <li><a href="dashboard-member.html">Dashboard</a></li>
+      <li><a href="support-help.html">Help</a></li>
+      <li><a href="add-role.html">Add a role</a></li>
+      <li><a href="dashboard-rabbi.html">Rabbi dashboard</a></li>
+      <li><form method="post"><button type="submit">Log out</button></form></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1">
+<section class="auth auth--wide">
+  <h1 class="auth__title">Add a haskama</h1>
+  <p class="empty">For <a href="charity-detail.html">Keren Chesed of Monsey</a></p>
+  <form class="auth__form" method="post" action="dashboard-rabbi.html" novalidate>
+    <fieldset class="auth__field" style="border:1px solid #ddd;border-radius:0.375rem;margin:0;padding:0.75rem">
+      <legend class="auth__label">Your verdict</legend>
+      <label class="auth__check"><input type="radio" name="verdict" value="approve"> <span>Approves</span></label>
+      <label class="auth__check"><input type="radio" name="verdict" value="disapprove"> <span>Does not approve</span></label>
+    </fieldset>
+    <label class="auth__field">
+      <span class="auth__label">How important (1 to 10, optional)</span>
+      <input class="auth__input" type="number" name="importance" min="1" max="10" value="8">
+    </label>
+    <label class="auth__field">
+      <span class="auth__label">Message (optional)</span>
+      <textarea class="auth__input" name="body" rows="6" maxlength="5000">I know the people who run it and have seen the books. Money is used for food and loans, as stated.</textarea>
+    </label>
+    <button class="filters__apply auth__submit" type="submit">Submit haskama</button>
+  </form>
+  <p class="auth__switch"><a href="charity-detail.html">Back to the charity</a></p>
+</section>
+</main>
+
+
+<details class="chatbot">
+  <summary class="chatbot__toggle">Ask the assistant</summary>
+  <div class="chatbot__body">
+    <div class="chat" id="chat">
+      <ol class="chat__log" id="chat-log" aria-live="polite">
+        <li class="chat__msg chat__msg--bot">Ask me about charities on MaaserMart, your maaser figures, or the halachos of tzedakah.</li>
+      </ol>
+      <form class="chat__form">
+        <label class="visually-hidden" for="chat-question">Your question</label>
+        <textarea id="chat-question" name="question" rows="2" required placeholder="Ask a question"></textarea>
+        <button type="submit">Send</button>
+      </form>
+      <form class="chat__clear">
+        <button type="submit" class="chat__clear-btn">Clear conversation</button>
+      </form>
+      <p class="chat__note">Answers come from an AI and can be wrong. For a practical halachic question, ask your rav.</p>
+    </div>
+  </div>
+</details>
+</body>
+</html>
