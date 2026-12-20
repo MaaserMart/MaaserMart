@@ -24,15 +24,7 @@
       {% for e in form.password.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
     </label>
     {% include "accounts/_also_roles.html" %}
-    <div class="auth__terms">
-      {# Placeholder until the real terms are written (D-YOSEF-member-signup). #}
-      <p>By creating an account you agree to use MaaserMart honestly, to keep your login to yourself, and that we may email you about your account.</p>
-      <label class="auth__check">
-        <input type="checkbox" name="agree" {% if form.agree.value %}checked{% endif %}>
-        <span>I agree to the terms</span>
-      </label>
-      {% for e in form.agree.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
-    </div>
+    {% include "accounts/_terms.html" %}
     <button class="filters__apply auth__submit" type="submit">Send code</button>
   </form>
   <p class="auth__switch">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>

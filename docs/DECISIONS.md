@@ -1595,3 +1595,16 @@ Rules for this file:
 - Why: the chatbot already had the provider seam and the polling panel; the missing pieces were a named OpenRouter adapter, sensible per-request cost bounds, and the queue name without which the web process and worker would not agree on where to send tasks.
 - Not covered, deliberately: no OpenRouter provider routing/fallback policy, no streaming (the panel polls a completed answer by design), no embeddings or evaluation set (D-092).
 - Where in code: `apps/chatbot/providers/openai_compat.py` (`OpenRouterProvider`), `apps/chatbot/providers/__init__.py` (`BUILT_IN`, `get_provider`), `config/settings/base.py`, `config/settings/prod.py`, `config/settings/test.py`, `.env.example`, `tests/unit/test_chatbot_providers.py`, `tests/unit/test_prod_settings.py`
+
+## D-106: The signup terms and the rabbi hashkafa statement are published
+
+- Date: 2026-12-20
+- Decided by: Platform Lead (Shaul), supplying the hashkafa rule
+- Status: Active. Replaces the placeholder text recorded in D-YOSEF-member-signup.
+- Design doc ref: §6.2.2, SRS FR 14-16; SRS 2.4
+- Decision:
+  - **One terms text for every signup.** `apps/accounts/templates/accounts/_terms.html` holds the account terms shared by the member, rabbi and owner signup pages, with the agreement checkbox inside it. The text is plain-language: what MaaserMart is (a directory and maaser record, not a charity or adviser), accurate account details, ownership and moderation of posted content, fair use, how account data is used, changes and liability. The three signup pages include it instead of repeating the placeholder paragraph.
+  - **The rabbi hashkafa statement.** The rabbi application states that the applicant is part of mainstream Orthodox Judaism, accepts the obligation to observe all 613 mitzvos, and uses MaaserMart lekvod shamayim (for the honour of Heaven), and keeps the practical haskama undertaking: give haskamos only to charities believed trustworthy and run according to halacha, and withdraw one if that changes.
+- Why: the pages required agreement to terms that did not exist; the placeholder was the last leftover from the signup prototype. One partial keeps the three signup pages from diverging.
+- Not covered, deliberately: no separate `/terms/` page or version history; the terms are shown on the signup pages where they are accepted.
+- Where in code: `apps/accounts/templates/accounts/_terms.html`, `apps/accounts/templates/accounts/signup.html`, `apps/accounts/templates/accounts/owner_signup.html`, `apps/accounts/templates/accounts/rabbi_signup.html`, `apps/accounts/templates/accounts/rabbi_application.html`, `static/css/site.css`

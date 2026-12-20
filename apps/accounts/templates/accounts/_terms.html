@@ -1,0 +1,16 @@
+{% comment %}The terms every account accepts (D-106). One file so the three signup pages cannot drift.{% endcomment %}
+<div class="auth__terms">
+  <div class="auth__legal" tabindex="0" role="region" aria-label="Terms of use">
+    <p><strong>Using MaaserMart.</strong> These terms are the agreement between you and MaaserMart. By ticking the box and creating an account, you accept them. MaaserMart is a directory for finding and comparing charities and for keeping your own maaser records. It is not a charity, does not collect donations, and does not give legal, tax or halachic advice. Charity listings, reviews and haskamos are information contributed by members, charities and rabbis; we check accounts and edits as described on the site, but we do not guarantee that everything is accurate, complete or current. A haskama or review is the writer's opinion, not ours.</p>
+    <p><strong>Your account.</strong> Give accurate information, keep your login to yourself, and tell support@maasermart.com if you think someone else has used it. You are responsible for what happens under your account. Do not impersonate another person or a charity, and do not claim to be a rabbi or a charity owner unless you are.</p>
+    <p><strong>What you write.</strong> You keep ownership of reviews, haskamos and other text you post. By posting it you give MaaserMart permission to store, display and moderate it on the site. Write only what is true and lawful, do not post other people's private information, and do not post spam, threats or abuse. We may remove content or close an account that breaks these terms or misuses the site.</p>
+    <p><strong>Fair use.</strong> Use MaaserMart as a person looking for charities or managing your own records. Do not scrape or copy the site in bulk, overload it, try to reach another member's information, or get around the site's limits and security checks.</p>
+    <p><strong>Your information.</strong> We use the details you give us to run your account, show the content you choose to post, keep the site secure, and send the messages you ask for (such as signup codes, password resets and replies to support requests). We do not publish your email address or your maaser entries. You can ask us to correct or delete your account at support@maasermart.com.</p>
+    <p><strong>Changes and liability.</strong> We may change these terms; the version shown when you create an account is the one you agree to. MaaserMart is provided as it is, and to the extent the law allows we are not responsible for losses caused by relying on its content or by not being able to use it. Nothing here limits rights you have that cannot be limited by agreement.</p>
+  </div>
+  <label class="auth__check">
+    <input type="checkbox" name="agree" {% if form.agree.value %}checked{% endif %}>
+    <span>I agree to the terms</span>
+  </label>
+  {% for e in form.agree.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
+</div>

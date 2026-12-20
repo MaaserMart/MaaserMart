@@ -387,19 +387,20 @@ then the areas in the order the rest of this map reads them.
 │   │   │       ├── _also_roles.html  (14 lines)
 │   │   │       ├── _owner_charity_results.html  (16 lines)
 │   │   │       ├── _password_input.html  (12 lines)
+│   │   │       ├── _terms.html  (16 lines)
 │   │   │       ├── add_member.html  (19 lines)
 │   │   │       ├── choose_application.html  (42 lines)
 │   │   │       ├── choose_dashboard.html  (15 lines)
 │   │   │       ├── login.html  (26 lines)
 │   │   │       ├── owner_application.html  (23 lines)
-│   │   │       ├── owner_signup.html  (40 lines)
+│   │   │       ├── owner_signup.html  (32 lines)
 │   │   │       ├── password_reset.html  (20 lines)
 │   │   │       ├── password_reset_confirm.html  (32 lines)
 │   │   │       ├── password_reset_done.html  (14 lines)
 │   │   │       ├── pending.html  (17 lines)
-│   │   │       ├── rabbi_application.html  (31 lines)
-│   │   │       ├── rabbi_signup.html  (40 lines)
-│   │   │       ├── signup.html  (41 lines)
+│   │   │       ├── rabbi_application.html  (30 lines)
+│   │   │       ├── rabbi_signup.html  (32 lines)
+│   │   │       ├── signup.html  (33 lines)
 │   │   │       ├── signup_choice.html  (35 lines)
 │   │   │       └── signup_verify.html  (26 lines)
 │   │   ├── views/
@@ -674,8 +675,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2937 lines)
-│   ├── DECISIONS.md  (1597 lines)
+│   ├── CODEBASE-MAP.md  (2939 lines)
+│   ├── DECISIONS.md  (1610 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -702,7 +703,7 @@ then the areas in the order the rest of this map reads them.
 │   │       └── charity-12.svg  (7 lines)
 │   ├── css/
 │   │   ├── auth.css  (35 lines)
-│   │   └── site.css  (1390 lines)
+│   │   └── site.css  (1404 lines)
 │   ├── js/
 │   │   ├── auth.js  (125 lines)
 │   │   ├── chat.js  (32 lines)
@@ -901,19 +902,20 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/templates/accounts/_also_roles.html` | template | 14 | template |
 | `apps/accounts/templates/accounts/_owner_charity_results.html` | template | 16 | template |
 | `apps/accounts/templates/accounts/_password_input.html` | template | 12 | A password box with an eye button that shows or hides what was typed. Without JavaScript the button stays hidden and the box stays a password box. Use |
+| `apps/accounts/templates/accounts/_terms.html` | template | 16 | The terms every account accepts (D-106). One file so the three signup pages cannot drift. |
 | `apps/accounts/templates/accounts/add_member.html` | template | 19 | page: Become a member · MaaserMart |
 | `apps/accounts/templates/accounts/choose_application.html` | template | 42 | page: Add a role · MaaserMart |
 | `apps/accounts/templates/accounts/choose_dashboard.html` | template | 15 | page: Choose a dashboard · MaaserMart |
 | `apps/accounts/templates/accounts/login.html` | template | 26 | page: Log in · MaaserMart |
 | `apps/accounts/templates/accounts/owner_application.html` | template | 23 | page: Claim your charity · MaaserMart |
-| `apps/accounts/templates/accounts/owner_signup.html` | template | 40 | page: Sign up as a charity owner · MaaserMart |
+| `apps/accounts/templates/accounts/owner_signup.html` | template | 32 | page: Sign up as a charity owner · MaaserMart |
 | `apps/accounts/templates/accounts/password_reset.html` | template | 20 | page: Reset your password · MaaserMart |
 | `apps/accounts/templates/accounts/password_reset_confirm.html` | template | 32 | page: Choose a new password · MaaserMart |
 | `apps/accounts/templates/accounts/password_reset_done.html` | template | 14 | page: Check your email · MaaserMart |
 | `apps/accounts/templates/accounts/pending.html` | template | 17 | page: Your application · MaaserMart |
-| `apps/accounts/templates/accounts/rabbi_application.html` | template | 31 | page: Rabbi application · MaaserMart |
-| `apps/accounts/templates/accounts/rabbi_signup.html` | template | 40 | page: Sign up as a rabbi · MaaserMart |
-| `apps/accounts/templates/accounts/signup.html` | template | 41 | page: Sign up · MaaserMart |
+| `apps/accounts/templates/accounts/rabbi_application.html` | template | 30 | page: Rabbi application · MaaserMart |
+| `apps/accounts/templates/accounts/rabbi_signup.html` | template | 32 | page: Sign up as a rabbi · MaaserMart |
+| `apps/accounts/templates/accounts/signup.html` | template | 33 | page: Sign up · MaaserMart |
 | `apps/accounts/templates/accounts/signup_choice.html` | template | 35 | page: Sign up · MaaserMart |
 | `apps/accounts/templates/accounts/signup_verify.html` | template | 26 | page: Enter your code · MaaserMart |
 | `apps/accounts/urls.py` | python | 29 |  |
@@ -2703,7 +2705,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `static/charities/img/charity-11.svg` | image | 7 |  |
 | `static/charities/img/charity-12.svg` | image | 7 |  |
 | `static/css/auth.css` | stylesheet | 35 |  |
-| `static/css/site.css` | stylesheet | 1390 |  |
+| `static/css/site.css` | stylesheet | 1404 |  |
 | `static/js/auth.js` | javascript | 125 |  |
 | `static/js/chat.js` | javascript | 32 |  |
 | `static/js/retry.js` | javascript | 57 |  |
@@ -2810,8 +2812,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2930 |  |
-| `docs/DECISIONS.md` | markdown | 1597 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2937 |  |
+| `docs/DECISIONS.md` | markdown | 1610 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |

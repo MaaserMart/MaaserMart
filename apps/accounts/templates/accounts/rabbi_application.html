@@ -17,8 +17,7 @@
       {% for e in form.title.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
     </label>
     <div class="auth__terms">
-      {# Placeholder until the real hashkafa statement is written. #}
-      <p>Hashkafa statement: I give haskamos only to charities I believe are trustworthy and run according to halacha, and I'll withdraw a haskama if that changes.</p>
+      <p><strong>Hashkafa statement.</strong> I affirm that I am part of mainstream Orthodox Judaism, that I accept the obligation to observe all 613 mitzvos, and that my purpose on MaaserMart is lekvod shamayim (for the honour of Heaven). I will give haskamos only to charities I believe are trustworthy and run according to halacha, and I will withdraw a haskama if that changes.</p>
       <label class="auth__check">
         <input type="checkbox" name="agree_hashkafa" {% if form.agree_hashkafa.value %}checked{% endif %}>
         <span>I agree to the hashkafa statement</span>

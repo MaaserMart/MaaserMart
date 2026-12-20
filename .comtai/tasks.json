@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 54,
+  "next_id": 55,
   "tasks": [
     {
       "id": 1,
@@ -763,6 +763,21 @@
       },
       "created": "2026-12-20T23:20:02.643375767Z",
       "updated": "2026-12-20T23:25:34.423475864Z"
+    },
+    {
+      "id": 54,
+      "title": "Publish the signup terms and rabbi hashkafa statement",
+      "state": "done",
+      "branch": "feature/openrouter-chatbot",
+      "location": {
+        "file": "apps/accounts/templates/accounts/_terms.html",
+        "line": 1
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-20T23:32:58.463777255Z",
+      "updated": "2026-12-20T23:33:17.885254496Z"
     }
   ],
   "last_commit": "a0f39a8e9b2f5163b8f158c552d5b61e3c081456"
