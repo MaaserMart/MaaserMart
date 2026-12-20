@@ -192,3 +192,16 @@ def test_the_celery_app_is_configured_and_discovers_the_signup_task():
         "apps.support.tasks.send_ticket_email_code",
         "apps.support.tasks.send_ticket_reply",
     ]
+
+
+def test_prod_defaults_to_openrouter_and_the_aws_queue():
+    """D-105: production uses OpenRouter and the SQS queue named in D-081."""
+    result = _run_script(
+        "import config.settings.prod as s\n"
+        "print(s.CHATBOT_PROVIDER)\n"
+        "print(s.CELERY_TASK_DEFAULT_QUEUE)\n"
+        "print(s.CELERY_TASK_ALWAYS_EAGER)\n"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines() == ["openrouter", "maasermart-tasks", "False"]

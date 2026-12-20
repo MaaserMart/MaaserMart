@@ -92,10 +92,22 @@ class ChatProvider(ABC):
     name: str = ""
     default_model: str = ""
 
-    def __init__(self, *, model: str = "", api_key: str = "", timeout: float = 30.0):
+    def __init__(
+        self,
+        *,
+        model: str = "",
+        api_key: str = "",
+        timeout: float = 30.0,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        reasoning: str = "",
+    ):
         self.model = model or self.default_model
         self.api_key = api_key
         self.timeout = timeout
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+        self.reasoning = reasoning
 
     @abstractmethod
     def complete(self, messages: Sequence[Message], tools: Sequence[Tool] = ()) -> Reply:

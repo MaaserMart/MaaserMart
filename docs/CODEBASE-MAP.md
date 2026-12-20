@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (743 lines)
+│   └── tasks.json  (769 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -495,10 +495,10 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── migrations/
 │   │   │   └── __init__.py  (0 lines)
 │   │   ├── providers/
-│   │   │   ├── __init__.py  (84 lines)
-│   │   │   ├── base.py  (108 lines)
+│   │   │   ├── __init__.py  (93 lines)
+│   │   │   ├── base.py  (120 lines)
 │   │   │   ├── fake.py  (33 lines)
-│   │   │   └── openai_compat.py  (156 lines)
+│   │   │   └── openai_compat.py  (195 lines)
 │   │   ├── templates/
 │   │   │   └── chatbot/
 │   │   │       ├── _exchange.html  (3 lines)
@@ -537,7 +537,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │       ├── haskama_form.html  (34 lines)
 │   │   │       ├── owner.html  (105 lines)
 │   │   │       ├── rabbi.html  (51 lines)
-│   │   │       ├── supporter.html  (54 lines)
+│   │   │       ├── supporter.html  (55 lines)
 │   │   │       └── supporter_logs.html  (39 lines)
 │   │   ├── views/
 │   │   │   ├── __init__.py  (53 lines)
@@ -588,7 +588,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │   └── support/
 │   │   │       ├── _guest_email.html  (24 lines)
 │   │   │       ├── _messages.html  (2 lines)
-│   │   │       ├── help.html  (29 lines)
+│   │   │       ├── help.html  (30 lines)
 │   │   │       ├── report.html  (55 lines)
 │   │   │       ├── sent.html  (16 lines)
 │   │   │       └── ticket_queue.html  (79 lines)
@@ -644,10 +644,10 @@ then the areas in the order the rest of this map reads them.
 ├── config/
 │   ├── settings/
 │   │   ├── __init__.py  (0 lines)
-│   │   ├── base.py  (238 lines)
+│   │   ├── base.py  (245 lines)
 │   │   ├── local.py  (20 lines)
-│   │   ├── prod.py  (117 lines)
-│   │   └── test.py  (46 lines)
+│   │   ├── prod.py  (119 lines)
+│   │   └── test.py  (47 lines)
 │   ├── __init__.py  (3 lines)
 │   ├── celery.py  (9 lines)
 │   ├── urls.py  (22 lines)
@@ -674,8 +674,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2930 lines)
-│   ├── DECISIONS.md  (1582 lines)
+│   ├── CODEBASE-MAP.md  (2937 lines)
+│   ├── DECISIONS.md  (1597 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -716,7 +716,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── 403.html  (11 lines)
 │   ├── 404.html  (11 lines)
 │   ├── 500.html  (12 lines)
-│   ├── 503.html  (20 lines)
+│   ├── 503.html  (26 lines)
 │   └── base.html  (82 lines)
 ├── tests/
 │   ├── factories/
@@ -763,7 +763,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_charity_page.py  (200 lines)
 │   │   ├── test_charity_services.py  (225 lines)
 │   │   ├── test_chatbot_panel.py  (375 lines)
-│   │   ├── test_chatbot_providers.py  (352 lines)
+│   │   ├── test_chatbot_providers.py  (405 lines)
 │   │   ├── test_chatbot_retrieval.py  (108 lines)
 │   │   ├── test_codebase_map.py  (61 lines)
 │   │   ├── test_css_helper.py  (55 lines)
@@ -782,7 +782,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_member_history.py  (83 lines)
 │   │   ├── test_models.py  (118 lines)
 │   │   ├── test_page_state.py  (162 lines)
-│   │   ├── test_prod_settings.py  (194 lines)
+│   │   ├── test_prod_settings.py  (207 lines)
 │   │   ├── test_query_counts.py  (80 lines)
 │   │   ├── test_ratelimit.py  (202 lines)
 │   │   ├── test_rds_wake.py  (203 lines)
@@ -814,7 +814,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── __init__.py  (0 lines)
 │   └── conftest.py  (126 lines)
 ├── .dockerignore  (17 lines)
-├── .env.example  (72 lines)
+├── .env.example  (86 lines)
 ├── .gitignore  (43 lines)
 ├── .python-version  (1 lines)
 ├── CLAUDE.md  (62 lines)
@@ -838,9 +838,9 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 743 |  |
+| `.comtai/tasks.json` | json | 769 |  |
 | `.dockerignore` | file | 17 |  |
-| `.env.example` | example | 72 |  |
+| `.env.example` | example | 86 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
 | `.gitignore` | file | 43 |  |
 | `.python-version` | file | 1 |  |
@@ -1835,7 +1835,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/tasks.py` | python | 50 | Emails support sends, queued through Celery (§4.14: email goes out through SES). |
 | `apps/support/templates/support/_guest_email.html` | template | 24 | template |
 | `apps/support/templates/support/_messages.html` | template | 2 | template |
-| `apps/support/templates/support/help.html` | template | 29 | page: Help &middot; MaaserMart |
+| `apps/support/templates/support/help.html` | template | 30 | page: Help &middot; MaaserMart |
 | `apps/support/templates/support/report.html` | template | 55 | page: Report a charity &middot; MaaserMart |
 | `apps/support/templates/support/sent.html` | template | 16 | page: Sent &middot; MaaserMart |
 | `apps/support/templates/support/ticket_queue.html` | template | 79 | Page through the open tickets rather than one long page (issue #34); Prev and Next are enough for a queue somebody works through. |
@@ -2218,10 +2218,10 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/chatbot/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/chatbot/models.py` | python | 1 |  |
 | `apps/chatbot/prompt.py` | python | 47 | The chatbot's system prompt: its scope, its tone and its sources (§6.3.2, D-076). |
-| `apps/chatbot/providers/__init__.py` | python (package marker) | 84 | Pick the chat model from settings (D-075). |
-| `apps/chatbot/providers/base.py` | python | 108 | The provider-neutral shapes every chat model speaks through (D-075). |
+| `apps/chatbot/providers/__init__.py` | python (package marker) | 93 | Pick the chat model from settings (D-075). |
+| `apps/chatbot/providers/base.py` | python | 120 | The provider-neutral shapes every chat model speaks through (D-075). |
 | `apps/chatbot/providers/fake.py` | python | 33 | A provider that needs no network: for tests and for local work without a key (D-075). |
-| `apps/chatbot/providers/openai_compat.py` | python | 156 | Providers that speak the OpenAI Chat Completions API: OpenAI and DeepSeek (D-075). |
+| `apps/chatbot/providers/openai_compat.py` | python | 195 | Providers that speak the OpenAI Chat Completions API (D-075, D-105). |
 | `apps/chatbot/services.py` | python | 95 | Public interface of the chatbot app. |
 | `apps/chatbot/tasks.py` | python | 54 | The Celery task that asks the model (§6.3.2, D-076). |
 | `apps/chatbot/templates/chatbot/_exchange.html` | template | 3 | template |
@@ -2339,6 +2339,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `OpenAICompatibleProvider` | class |  |
 | `OpenAIProvider` | class |  |
 | `DeepSeekProvider` | class |  |
+| `OpenRouterProvider` | class |  |
 
 **`apps/chatbot/services.py`**
 
@@ -2413,7 +2414,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/dashboards/templates/dashboards/haskama_form.html` | template | 34 | page: Haskama for {{ charity_name }} · MaaserMart |
 | `apps/dashboards/templates/dashboards/owner.html` | template | 105 | page: Charity owner dashboard · MaaserMart |
 | `apps/dashboards/templates/dashboards/rabbi.html` | template | 51 | page: Rabbi dashboard · MaaserMart |
-| `apps/dashboards/templates/dashboards/supporter.html` | template | 54 | page: Technical supporter · MaaserMart |
+| `apps/dashboards/templates/dashboards/supporter.html` | template | 55 | page: Technical supporter · MaaserMart |
 | `apps/dashboards/templates/dashboards/supporter_logs.html` | template | 39 | page: Ticket {{ log.ticket_id }} record · MaaserMart |
 | `apps/dashboards/urls.py` | python | 32 | Role dashboards and the member dashboard (§6.2.1, D-YOSEF-dashboard-router). |
 | `apps/dashboards/views/__init__.py` | python (package marker) | 53 | The dashboards: one module per role, and the router that picks one (D-101). |
@@ -2552,10 +2553,10 @@ objects, functions and tables each module defines, with the kind of each name.
 | `config/__init__.py` | python (package marker) | 3 | package marker. |
 | `config/celery.py` | python | 9 |  |
 | `config/settings/__init__.py` | python (package marker) | 0 | package marker. |
-| `config/settings/base.py` | python | 238 | Settings shared by every environment. |
+| `config/settings/base.py` | python | 245 | Settings shared by every environment. |
 | `config/settings/local.py` | python | 20 | Local development: DEBUG on, console email unless SES is asked for, Celery inline. |
-| `config/settings/prod.py` | python | 117 | Production: behind Caddy + Gunicorn, Postgres on RDS, SQS for Celery, SES for email. |
-| `config/settings/test.py` | python | 46 | Test runs: fast hashing, in-memory email, Celery inline. |
+| `config/settings/prod.py` | python | 119 | Production: behind Caddy + Gunicorn, Postgres on RDS, SQS for Celery, SES for email. |
+| `config/settings/test.py` | python | 47 | Test runs: fast hashing, in-memory email, Celery inline. |
 | `config/urls.py` | python | 22 | Root URLconf. |
 | `config/wsgi.py` | python | 16 | WSGI config for config project. |
 
@@ -2601,8 +2602,12 @@ objects, functions and tables each module defines, with the kind of each name.
 | `CHATBOT_PROVIDER` | env |
 | `CHATBOT_MODEL` | env |
 | `CHATBOT_TIMEOUT_SECONDS` | int |
+| `CHATBOT_TEMPERATURE` | float |
+| `CHATBOT_MAX_TOKENS` | int |
+| `CHATBOT_REASONING` | env |
 | `OPENAI_API_KEY` | env |
 | `DEEPSEEK_API_KEY` | env |
+| `OPENROUTER_API_KEY` | env |
 | `CHATBOT_DAILY_LIMIT` | int |
 | `CHATBOT_ANSWER_SECONDS` | int |
 | `RECOMMENDATIONS_MIN_HISTORY` | int |
@@ -2646,6 +2651,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `EMAIL_USE_TLS` | bool |
 | `CELERY_BROKER_URL` | env |
 | `CELERY_BROKER_TRANSPORT_OPTIONS` | dict |
+| `CELERY_TASK_DEFAULT_QUEUE` | env |
 | `CELERY_TASK_ALWAYS_EAGER` | bool |
 | `CHATBOT_PROVIDER` | env |
 | `LOG_DIR` | path |
@@ -2666,6 +2672,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `CHATBOT_MODEL` | str |
 | `OPENAI_API_KEY` | str |
 | `DEEPSEEK_API_KEY` | str |
+| `OPENROUTER_API_KEY` | str |
 | `LOCAL_TEST_HOSTS` | expression |
 
 ### 5.13 templates — the files no app owns
@@ -2675,7 +2682,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `templates/403.html` | template | 11 | page: Not allowed &middot; MaaserMart |
 | `templates/404.html` | template | 11 | page: Page not found &middot; MaaserMart |
 | `templates/500.html` | template | 12 | page: Something went wrong &middot; MaaserMart |
-| `templates/503.html` | template | 20 | page: The database is waking up |
+| `templates/503.html` | template | 26 | page: MaaserMart is waking up |
 | `templates/admin/index.html` | template | 13 | template |
 | `templates/base.html` | template | 82 | page: MaaserMart |
 
@@ -2746,7 +2753,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_charity_page.py` | python | 200 | The charity page (§6.2.7, D-057) and the events it writes (audit M4). |
 | `tests/unit/test_charity_services.py` | python | 225 | Charity visibility through the charities services (D-038, D-039). |
 | `tests/unit/test_chatbot_panel.py` | python | 375 | The chatbot panel: job store, services, task, lookups and views (§6.3.2, §7, D-076). |
-| `tests/unit/test_chatbot_providers.py` | python | 352 | The chatbot's provider layer and tool loop (D-075). |
+| `tests/unit/test_chatbot_providers.py` | python | 405 | The chatbot's provider layer and tool loop (D-075). |
 | `tests/unit/test_chatbot_retrieval.py` | python | 108 | The chatbot's retrieval over written charity text (§6.3.2, D-092). |
 | `tests/unit/test_codebase_map.py` | python | 61 | The map lists every tracked file (#63). |
 | `tests/unit/test_css_helper.py` | python | 55 | `tests/support/css.py` answers the question the contract tests ask it (audit T2). |
@@ -2765,7 +2772,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_member_history.py` | python | 83 | A member's history and recommendation inputs stay private and scoped. |
 | `tests/unit/test_models.py` | python | 118 | Database constraints that the schema relies on (design doc §5.2, D-014, D-019). |
 | `tests/unit/test_page_state.py` | python | 162 | The listing's whole URL state (audit S1, S7; D-068). |
-| `tests/unit/test_prod_settings.py` | python | 194 | Production settings and the Celery wiring (audit T4). |
+| `tests/unit/test_prod_settings.py` | python | 207 | Production settings and the Celery wiring (audit T4). |
 | `tests/unit/test_query_counts.py` | python | 80 | The pages that used to cost a query per row stay flat (P1, P2, P4). |
 | `tests/unit/test_ratelimit.py` | python | 202 | Token-bucket rate limit and the client IP behind Caddy (D-YOSEF-accounts-login). |
 | `tests/unit/test_rds_wake.py` | python | 203 | The wake gate's conversation with the AWS API, against a fake client (D-070). |
@@ -2803,8 +2810,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2928 |  |
-| `docs/DECISIONS.md` | markdown | 1582 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2930 |  |
+| `docs/DECISIONS.md` | markdown | 1597 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |

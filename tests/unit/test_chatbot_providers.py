@@ -15,6 +15,7 @@ from apps.chatbot.providers import (
     FakeProvider,
     Message,
     OpenAIProvider,
+    OpenRouterProvider,
     ProviderConfigError,
     ProviderError,
     Reply,
@@ -97,6 +98,32 @@ def test_deepseek_uses_its_own_address_and_model():
     request = urlopen.call_args.args[0]
     assert request.full_url == "https://api.deepseek.com/chat/completions"
     assert json.loads(request.data)["model"] == "deepseek-other"
+
+
+def test_openrouter_uses_its_address_headers_and_default_model():
+    provider = OpenRouterProvider(api_key="k")
+    with _respond({"choices": [{"message": {"content": "ok"}}]}) as urlopen:
+        provider.complete([Message("user", "x")], [LOOKUP])
+    request = urlopen.call_args.args[0]
+    assert request.full_url == "https://openrouter.ai/api/v1/chat/completions"
+    assert request.headers.get("Authorization") == "Bearer k"
+    assert request.headers.get("Http-referer") == "https://maasermart.com"
+    assert request.headers.get("X-title") == "MaaserMart"
+    sent = json.loads(request.data)
+    assert sent["model"] == "deepseek/deepseek-v4.1-flash-1017"
+    assert "reasoning" not in sent
+
+
+def test_openrouter_sends_reasoning_temperature_and_token_cap():
+    provider = OpenRouterProvider(
+        api_key="k", temperature=0.2, max_tokens=1000, reasoning="none"
+    )
+    with _respond({"choices": [{"message": {"content": "ok"}}]}) as urlopen:
+        provider.complete([Message("user", "x")])
+    sent = json.loads(urlopen.call_args.args[0].data)
+    assert sent["temperature"] == 0.2
+    assert sent["max_tokens"] == 1000
+    assert sent["reasoning"] == {"effort": "none", "exclude": True}
 
 
 def test_tool_turns_go_out_in_wire_format():
@@ -191,8 +218,9 @@ class CustomProvider(ChatProvider):
 
 
 def test_built_ins_are_registered_by_name():
-    assert set(BUILT_IN) == {"openai", "deepseek", "fake"}
+    assert set(BUILT_IN) == {"openai", "deepseek", "openrouter", "fake"}
     assert provider_class(" deepseek ") is DeepSeekProvider
+    assert provider_class("openrouter") is OpenRouterProvider
 
 
 def test_a_dotted_path_plugs_in_a_new_provider():
@@ -221,9 +249,34 @@ def test_get_provider_reads_model_key_and_timeout(settings):
     assert (provider.api_key, provider.model, provider.timeout) == ("dk", "deepseek-x", 9)
 
 
+def test_get_provider_reads_openrouter_settings(settings):
+    settings.CHATBOT_PROVIDER = "openrouter"
+    settings.OPENROUTER_API_KEY = "ok"
+    settings.CHATBOT_MODEL = "deepseek/x"
+    settings.CHATBOT_TEMPERATURE = 0.2
+    settings.CHATBOT_MAX_TOKENS = 1000
+    settings.CHATBOT_REASONING = "none"
+    provider = get_provider()
+    assert isinstance(provider, OpenRouterProvider)
+    assert (
+        provider.api_key,
+        provider.model,
+        provider.temperature,
+        provider.max_tokens,
+        provider.reasoning,
+    ) == ("ok", "deepseek/x", 0.2, 1000, "none")
+
+
 def test_get_provider_without_a_key_is_a_config_error(settings):
     settings.CHATBOT_PROVIDER = "openai"
     settings.OPENAI_API_KEY = ""
+    with pytest.raises(ProviderConfigError):
+        get_provider()
+
+
+def test_openrouter_without_a_key_is_a_config_error(settings):
+    settings.CHATBOT_PROVIDER = "openrouter"
+    settings.OPENROUTER_API_KEY = ""
     with pytest.raises(ProviderConfigError):
         get_provider()
 

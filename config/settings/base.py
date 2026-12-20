@@ -196,15 +196,22 @@ CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@maasermart.com")
 
-# The chatbot's model (D-075). A built-in name ("openai", "deepseek", "fake") or
-# the dotted path of a ChatProvider subclass. "fake" needs no key and no network;
-# production defaults to "openai" in prod.py. An empty model means the
-# provider's own default. Each provider reads its key from <NAME>_API_KEY.
+# The chatbot's model (D-075, D-105). A built-in name ("openai", "deepseek",
+# "openrouter", "fake") or the dotted path of a ChatProvider subclass. "fake"
+# needs no key and no network; production defaults to "openrouter" in prod.py.
+# An empty model means the provider's own default. Each provider reads its key
+# from <NAME>_API_KEY.
 CHATBOT_PROVIDER = env("CHATBOT_PROVIDER", default="fake")
 CHATBOT_MODEL = env("CHATBOT_MODEL", default="")
 CHATBOT_TIMEOUT_SECONDS = env.int("CHATBOT_TIMEOUT_SECONDS", default=30)
+# Sampling and reply cap for a factual, cheap model (D-105): low temperature,
+# a capped reply so it cannot ramble, reasoning off so a tool round stays fast.
+CHATBOT_TEMPERATURE = env.float("CHATBOT_TEMPERATURE", default=0.2)
+CHATBOT_MAX_TOKENS = env.int("CHATBOT_MAX_TOKENS", default=1000)
+CHATBOT_REASONING = env("CHATBOT_REASONING", default="none")
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
 DEEPSEEK_API_KEY = env("DEEPSEEK_API_KEY", default="")
+OPENROUTER_API_KEY = env("OPENROUTER_API_KEY", default="")
 # Questions per member per UTC day (§6.3 "chatbot limit"), and how long a
 # question may wait before the panel says "couldn't get an answer" (D-076).
 CHATBOT_DAILY_LIMIT = env.int("CHATBOT_DAILY_LIMIT", default=30)

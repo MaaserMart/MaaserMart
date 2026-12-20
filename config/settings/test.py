@@ -22,6 +22,7 @@ CHATBOT_PROVIDER = "fake"
 CHATBOT_MODEL = ""
 OPENAI_API_KEY = ""
 DEEPSEEK_API_KEY = ""
+OPENROUTER_API_KEY = ""
 
 # A local database only. Every `.env` that ./live.sh set up points DATABASE_URL at
 # RDS, and the suite used to silently create `test_maasermart` on the deployed

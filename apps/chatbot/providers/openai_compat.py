@@ -1,8 +1,11 @@
-"""Providers that speak the OpenAI Chat Completions API: OpenAI and DeepSeek (D-075).
+"""Providers that speak the OpenAI Chat Completions API (D-075, D-105).
 
-DeepSeek's API is the same wire format at a different address, so both are one
-class with different defaults. Another compatible vendor is a three-line
-subclass. Requests go out through the standard library, so no SDK is added.
+Built in: OpenAI, DeepSeek and OpenRouter.
+
+DeepSeek's API and OpenRouter's router use the same wire format at different
+addresses, so they share one class with different defaults. Another compatible
+vendor is a three-line subclass. Requests go out through the standard library,
+so no SDK is added.
 """
 
 from __future__ import annotations
@@ -100,28 +103,40 @@ class OpenAICompatibleProvider(ChatProvider):
     """POST {base_url}/chat/completions with a bearer key."""
 
     base_url = ""
+    extra_headers: dict[str, str] = {}
 
     def __init__(self, *, base_url: str = "", **kwargs):
         super().__init__(**kwargs)
         if base_url:
             self.base_url = base_url
 
-    def complete(self, messages: Sequence[Message], tools: Sequence[Tool] = ()) -> Reply:
-        if not self.api_key:
-            raise ProviderError(f"No API key is set for {self.name}.")
+    def _payload(self, messages: Sequence[Message], tools: Sequence[Tool]) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": [_wire_message(m) for m in messages],
         }
         if tools:
             payload["tools"] = [_wire_tool(t) for t in tools]
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
+        if self.max_tokens is not None:
+            payload["max_tokens"] = self.max_tokens
+        return payload
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            **self.extra_headers,
+        }
+
+    def complete(self, messages: Sequence[Message], tools: Sequence[Tool] = ()) -> Reply:
+        if not self.api_key:
+            raise ProviderError(f"No API key is set for {self.name}.")
         request = urllib.request.Request(
             self.base_url.rstrip("/") + "/chat/completions",
-            data=json.dumps(payload).encode(),
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            },
+            data=json.dumps(self._payload(messages, tools)).encode(),
+            headers=self._headers(),
             method="POST",
         )
         try:
@@ -154,3 +169,27 @@ class DeepSeekProvider(OpenAICompatibleProvider):
     base_url = "https://api.deepseek.com"
     # deepseek-chat supports tool calls; deepseek-reasoner does not.
     default_model = "deepseek-chat"
+
+
+class OpenRouterProvider(OpenAICompatibleProvider):
+    """OpenRouter's OpenAI-compatible router (D-105).
+
+    OpenRouter forwards the request to whichever provider serves the model and
+    uses the attribution headers to name this app. The default is DeepSeek's
+    cheap flash snapshot; `reasoning` is off by default so a tool round stays
+    fast and the reply cap is spent on the answer.
+    """
+
+    name = "openrouter"
+    base_url = "https://openrouter.ai/api/v1"
+    default_model = "deepseek/deepseek-v4.1-flash-1017"
+    extra_headers = {
+        "HTTP-Referer": "https://maasermart.com",
+        "X-Title": "MaaserMart",
+    }
+
+    def _payload(self, messages: Sequence[Message], tools: Sequence[Tool]) -> dict[str, Any]:
+        payload = super()._payload(messages, tools)
+        if self.reasoning:
+            payload["reasoning"] = {"effort": self.reasoning, "exclude": True}
+        return payload

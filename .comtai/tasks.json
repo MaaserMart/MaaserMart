@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 53,
+  "next_id": 54,
   "tasks": [
     {
       "id": 1,
@@ -748,7 +748,22 @@
       },
       "created": "2026-12-09T11:44:52.103821293Z",
       "updated": "2026-12-09T11:44:59.103052852Z"
+    },
+    {
+      "id": 53,
+      "title": "Hook up OpenRouter chatbot provider and real worker config",
+      "state": "done",
+      "branch": "feature/openrouter-chatbot",
+      "location": {
+        "file": "apps/chatbot/providers/openai_compat.py",
+        "line": 1
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-20T23:20:02.643375767Z",
+      "updated": "2026-12-20T23:25:34.423475864Z"
     }
   ],
-  "last_commit": "5bb50f14835910f1a28f636ca96b6a2acaa0d665"
+  "last_commit": "a0f39a8e9b2f5163b8f158c552d5b61e3c081456"
 }

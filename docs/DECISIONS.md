@@ -1580,3 +1580,18 @@ Rules for this file:
 - Why: it cost real time twice in one session — once while writing the walk-through, once while checking the multi-role signup — and both times the only cure was a `manage.py shell` line nobody would guess. The behind-the-scenes limit stays honest because it is still enforced inside a run; only the leftovers between runs are cleared.
 - Not covered, deliberately: nothing is added to the 429 page itself (a visitor must not be told how to clear a security control, and a developer now never sees it on a fresh start); production and `live.sh` are untouched — there the counters are exactly what they should be.
 - Where in code: `apps/support/management/commands/reset_caches.py`, `dev.sh` (`--keep-limits`), `README.md`, `tests/unit/test_reset_caches_command.py`
+
+## D-105: The chatbot runs on OpenRouter, with a bounded request and a real worker
+
+- Date: 2026-12-20
+- Decided by: Platform Lead (Shaul), choosing OpenRouter and the production worker
+- Status: Active. Extends D-075's swappable provider layer and D-081's SQS queue.
+- Design doc ref: §6.3.2, §4.14, §4.16; SRS FR 11
+- Decision:
+  - **OpenRouter is a built-in provider.** `OpenRouterProvider` in `apps/chatbot/providers/openai_compat.py` uses `https://openrouter.ai/api/v1/chat/completions` with the standard OpenAI wire format, sends the attribution headers `HTTP-Referer` and `X-Title`, and reads `OPENROUTER_API_KEY` like every other `<NAME>_API_KEY`. Its default model is `deepseek/deepseek-v4.1-flash-1017`, the cheap DeepSeek flash snapshot already used in interview-simulator.
+  - **The request is bounded.** `CHATBOT_TEMPERATURE` defaults to 0.2, `CHATBOT_MAX_TOKENS` to 1,000, and `CHATBOT_REASONING` to `none`; OpenRouter receives `reasoning: {effort: "none", exclude: true}` so a tool round stays fast and the reply cap is spent on the answer rather than hidden thinking. The provider sends neither temperature nor max_tokens when the setting is left empty for a custom provider.
+  - **Production defaults to OpenRouter and a real worker.** `CHATBOT_PROVIDER` defaults to `openrouter` in `prod.py`, and `CELERY_TASK_DEFAULT_QUEUE` defaults to `maasermart-tasks`, the queue D-081 names. The Railway/AWS deployment sets `CELERY_TASK_ALWAYS_EAGER=false`, `RUN_CELERY_WORKER=true`, `CELERY_BROKER_URL=sqs://`, and the SQS credentials; local and test runs keep the fake provider and inline tasks.
+  - **`.env.example` documents the production values**, including the queue name, the worker switch, `OPENROUTER_API_KEY`, `CHATBOT_MODEL`, and the SQS/AWS variables.
+- Why: the chatbot already had the provider seam and the polling panel; the missing pieces were a named OpenRouter adapter, sensible per-request cost bounds, and the queue name without which the web process and worker would not agree on where to send tasks.
+- Not covered, deliberately: no OpenRouter provider routing/fallback policy, no streaming (the panel polls a completed answer by design), no embeddings or evaluation set (D-092).
+- Where in code: `apps/chatbot/providers/openai_compat.py` (`OpenRouterProvider`), `apps/chatbot/providers/__init__.py` (`BUILT_IN`, `get_provider`), `config/settings/base.py`, `config/settings/prod.py`, `config/settings/test.py`, `.env.example`, `tests/unit/test_chatbot_providers.py`, `tests/unit/test_prod_settings.py`

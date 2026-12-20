@@ -66,13 +66,15 @@ EMAIL_USE_TLS = True
 # Celery over SQS; credentials come from the instance role or AWS_* env vars.
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="sqs://")
 CELERY_BROKER_TRANSPORT_OPTIONS = {"region": env("AWS_REGION", default="us-east-2")}
+# D-081 names the SQS queue, and the web process and any worker must agree on it.
+CELERY_TASK_DEFAULT_QUEUE = env("CELERY_TASK_DEFAULT_QUEUE", default="maasermart-tasks")
 # A host with no worker sets this true, so tasks such as the signup email run
 # inside the request (D-YOSEF-railway). The default is a real broker and worker.
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 
 # A real model in production; without its key the chatbot answers "couldn't get
-# an answer" rather than echoing like the fake (D-075).
-CHATBOT_PROVIDER = env("CHATBOT_PROVIDER", default="openai")
+# an answer" rather than echoing like the fake (D-075, D-105).
+CHATBOT_PROVIDER = env("CHATBOT_PROVIDER", default="openrouter")
 
 LOG_DIR = Path(env("DJANGO_LOG_DIR", default=str(BASE_DIR / "logs")))
 LOG_DIR.mkdir(parents=True, exist_ok=True)
