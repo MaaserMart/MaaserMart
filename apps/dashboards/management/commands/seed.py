@@ -17,6 +17,7 @@ from typing import NamedTuple
 import factory.random
 from django.apps import apps as django_apps
 from django.conf import settings
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -305,6 +306,9 @@ class Command(BaseCommand):
         self.now = timezone.now()
         with transaction.atomic():
             self.seed(admin_password)
+        # D-108: the listing-order audit line is written after each seed as well
+        # as after each deploy; no scheduler is installed (D-088).
+        call_command("log_listing_order")
         from tests.factories.accounts import DEFAULT_PASSWORD
 
         self.stdout.write(

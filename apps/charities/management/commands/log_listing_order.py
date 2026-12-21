@@ -1,10 +1,10 @@
 """Log the default charity listing order, for the audit trail (SRS 3.4.2).
 
 §3.4.2 asks that "the order of the default list of charities at specified
-times" be logged. This command is what a cron job (or an operator) runs at
-those times: it reads the listing exactly as a visitor would with no filters,
-search or sort, and writes the ordered charity ids to the audit log in one
-line, with the time it ran.
+times" be logged. This command runs after each seed and each deploy (D-108) and
+can also be run by an operator: it reads the listing exactly as a visitor would
+with no filters, search or sort, and writes the ordered charity ids to the audit
+log in one line, with the time it ran.
 
 Run it as ``manage.py log_listing_order``. Ids, not names, keep the line
 bounded; the names live in the same database and can be looked up for the ids.

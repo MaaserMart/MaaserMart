@@ -10,3 +10,5 @@ fi
 python manage.py check_db_locale
 python manage.py migrate --noinput
 python manage.py createcachetable
+# D-108: the listing-order audit line is written per deploy (and after seed).
+python manage.py log_listing_order

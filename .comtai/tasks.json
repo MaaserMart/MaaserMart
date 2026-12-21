@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 55,
+  "next_id": 56,
   "tasks": [
     {
       "id": 1,
@@ -778,6 +778,21 @@
       },
       "created": "2026-12-20T23:32:58.463777255Z",
       "updated": "2026-12-20T23:33:17.885254496Z"
+    },
+    {
+      "id": 55,
+      "title": "Apply the finish-branch decisions (audit order, Caddy header, deployment notes, defaults record)",
+      "state": "done",
+      "branch": "feature/openrouter-chatbot",
+      "location": {
+        "file": "deploy/Caddyfile",
+        "line": 1
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-21T00:29:27.124569300Z",
+      "updated": "2026-12-21T00:29:27.133380503Z"
     }
   ],
   "last_commit": "a0f39a8e9b2f5163b8f158c552d5b61e3c081456"

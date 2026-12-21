@@ -194,6 +194,15 @@ def test_the_celery_app_is_configured_and_discovers_the_signup_task():
     ]
 
 
+def test_caddy_forwards_https_and_predeploy_logs_the_listing_order():
+    """D-108/D-109: the deploy files carry the header and the audit step."""
+    caddy = (BASE_DIR / "deploy" / "Caddyfile").read_text()
+    predeploy = (BASE_DIR / "deploy" / "predeploy.sh").read_text()
+
+    assert "header_up X-Forwarded-Proto https" in caddy
+    assert "python manage.py log_listing_order" in predeploy
+
+
 def test_prod_defaults_to_openrouter_and_the_aws_queue():
     """D-105: production uses OpenRouter and the SQS queue named in D-081."""
     result = _run_script(

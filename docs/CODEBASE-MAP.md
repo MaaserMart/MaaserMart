@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (769 lines)
+│   └── tasks.json  (784 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -526,7 +526,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── management/
 │   │   │   ├── commands/
 │   │   │   │   ├── __init__.py  (0 lines)
-│   │   │   │   └── seed.py  (468 lines)
+│   │   │   │   └── seed.py  (472 lines)
 │   │   │   └── __init__.py  (0 lines)
 │   │   ├── migrations/
 │   │   │   └── __init__.py  (0 lines)
@@ -654,8 +654,8 @@ then the areas in the order the rest of this map reads them.
 │   ├── urls.py  (22 lines)
 │   └── wsgi.py  (16 lines)
 ├── deploy/
-│   ├── Caddyfile  (32 lines)
-│   ├── predeploy.sh  (12 lines)
+│   ├── Caddyfile  (35 lines)
+│   ├── predeploy.sh  (14 lines)
 │   └── start.sh  (21 lines)
 ├── dilbert/
 │   ├── charity-list.md  (1158 lines)
@@ -676,7 +676,7 @@ then the areas in the order the rest of this map reads them.
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
 │   ├── CODEBASE-MAP.md  (2939 lines)
-│   ├── DECISIONS.md  (1610 lines)
+│   ├── DECISIONS.md  (1664 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -745,7 +745,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_password_reset.py  (99 lines)
 │   │   ├── test_rabbi_haskama.py  (303 lines)
 │   │   ├── test_rabbi_request.py  (593 lines)
-│   │   ├── test_seed.py  (99 lines)
+│   │   ├── test_seed.py  (108 lines)
 │   │   ├── test_signup.py  (600 lines)
 │   │   └── test_stacked_roles.py  (287 lines)
 │   ├── support/
@@ -783,7 +783,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_member_history.py  (83 lines)
 │   │   ├── test_models.py  (118 lines)
 │   │   ├── test_page_state.py  (162 lines)
-│   │   ├── test_prod_settings.py  (207 lines)
+│   │   ├── test_prod_settings.py  (216 lines)
 │   │   ├── test_query_counts.py  (80 lines)
 │   │   ├── test_ratelimit.py  (202 lines)
 │   │   ├── test_rds_wake.py  (203 lines)
@@ -839,7 +839,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 769 |  |
+| `.comtai/tasks.json` | json | 784 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 86 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
@@ -2407,7 +2407,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/dashboards/forms.py` | python | 27 | The haskama box on the rabbi dashboard (§6.2.9, UC-06). |
 | `apps/dashboards/management/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/dashboards/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
-| `apps/dashboards/management/commands/seed.py` | python | 468 | Fill an empty local database from a small directory of real charities. |
+| `apps/dashboards/management/commands/seed.py` | python | 472 | Fill an empty local database from a small directory of real charities. |
 | `apps/dashboards/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/dashboards/models.py` | python | 1 |  |
 | `apps/dashboards/templates/dashboards/_charity_results.html` | template | 9 | template |
@@ -2741,7 +2741,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/integration/test_password_reset.py` | python | 99 | Password reset by email (SRS FR 14-16, D-088). |
 | `tests/integration/test_rabbi_haskama.py` | python | 303 | The rabbi dashboard and writing a haskama (§6.2.9, UC-06). |
 | `tests/integration/test_rabbi_request.py` | python | 593 | Rabbi signup, the application, its status page and the admin queue (D-YOSEF-rabbi-signup). |
-| `tests/integration/test_seed.py` | python | 99 | The dev seed command every developer runs after setup (D-022, D-030, D-038). |
+| `tests/integration/test_seed.py` | python | 108 | The dev seed command every developer runs after setup (D-022, D-030, D-038). |
 | `tests/integration/test_signup.py` | python | 600 | Member signup with an emailed code (§6.2.2, D-YOSEF-member-signup). |
 | `tests/integration/test_stacked_roles.py` | python | 287 | Roles are separate, and adding one is deliberate (D-YOSEF-roles-separate). |
 | `tests/support/__init__.py` | python (package marker) | 0 | package marker. |
@@ -2774,7 +2774,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_member_history.py` | python | 83 | A member's history and recommendation inputs stay private and scoped. |
 | `tests/unit/test_models.py` | python | 118 | Database constraints that the schema relies on (design doc §5.2, D-014, D-019). |
 | `tests/unit/test_page_state.py` | python | 162 | The listing's whole URL state (audit S1, S7; D-068). |
-| `tests/unit/test_prod_settings.py` | python | 207 | Production settings and the Celery wiring (audit T4). |
+| `tests/unit/test_prod_settings.py` | python | 216 | Production settings and the Celery wiring (audit T4). |
 | `tests/unit/test_query_counts.py` | python | 80 | The pages that used to cost a query per row stay flat (P1, P2, P4). |
 | `tests/unit/test_ratelimit.py` | python | 202 | Token-bucket rate limit and the client IP behind Caddy (D-YOSEF-accounts-login). |
 | `tests/unit/test_rds_wake.py` | python | 203 | The wake gate's conversation with the AWS API, against a fake client (D-070). |
@@ -2812,8 +2812,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2937 |  |
-| `docs/DECISIONS.md` | markdown | 1610 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2939 |  |
+| `docs/DECISIONS.md` | markdown | 1664 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |
@@ -2829,8 +2829,8 @@ objects, functions and tables each module defines, with the kind of each name.
 
 | File | Kind | Lines | What it is |
 |---|---|---|---|
-| `deploy/Caddyfile` | file | 32 |  |
-| `deploy/predeploy.sh` | shell script | 12 |  |
+| `deploy/Caddyfile` | file | 35 |  |
+| `deploy/predeploy.sh` | shell script | 14 |  |
 | `deploy/start.sh` | shell script | 21 |  |
 
 ### 5.18 scripts — the map's generator and the page's renderer

@@ -65,6 +65,15 @@ def test_second_run_is_refused_and_leaves_data_untouched(settings):
     assert Event.objects.count() == events
 
 
+def test_seed_logs_the_default_listing_order(settings):
+    """D-108: the audit line is written after every seed."""
+    settings.DEBUG = True
+    with mock.patch("apps.charities.management.commands.log_listing_order.logger") as logger:
+        call_command("seed")
+    logger.info.assert_called_once()
+    assert len(logger.info.call_args.args[-1]) == 18
+
+
 def test_seed_refuses_when_any_app_table_has_rows(settings):
     settings.DEBUG = True
     CharityFactory()

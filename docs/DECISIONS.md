@@ -1146,10 +1146,10 @@ Rules for this file:
 - **2026-11-12: How the charities listing learns visibility without depending on approvals.** D-023 makes visibility depend on approvals' tables, but §6.1 has approvals depending on charities, not the reverse, and D-006 limits calls to listed dependencies. To be decided before the Phase 1 listing. Resolved as D-038 on 2026-11-12.
 - **2026-11-11: Email verification method.** §6.2.2 has the user type a code from an email; UC-02 (§8.4) uses a link. Resolved as D-YOSEF-member-signup on 2026-11-15 (typed code).
 - **2026-11-12: One LINK per kind per charity?** §5.2.14 does not say, but EDIT_REQUEST.field (§5.2.8) has one `website_donate`/`website_about`/`website_contact` value with a single new_value, which implies one link per kind. `Link` has no (charity, kind) uniqueness. Adding it after data exists needs a cleanup migration, so decide before Phase 1 writes links. Resolved as D-036 on 2026-11-12.
-- **2026-11-13: How does the deployed server get AWS credentials for SQS?** Celery needs to read and write `maasermart-tasks`. The SES SMTP user cannot (it can only send email). Options: an EC2 instance role, if the site runs on EC2, or a dedicated IAM user limited to the two queues. This depends on where the site is deployed.
+- **2026-11-13: How does the deployed server get AWS credentials for SQS?** Celery needs to read and write `maasermart-tasks`. Resolved as D-109 on 2026-12-20: the existing broad AWS credentials already used for RDS wake and SES are supplied to Railway as environment variables, with SQS permissions on the queue.
 - **2026-11-12: Is the nav sticky?** §7.2 says the nav tab is "always visible": on every page (done, through `base.html`), or also fixed while scrolling (not done). Cheap either way. Resolved as D-037 on 2026-11-12.
 - **2026-11-13: Where is "one review per member per charity" enforced?** §8.6 and UC-05 say a member has one review per charity, but REVIEW has no unique (charity, author) constraint and `save_review` does not exist yet. Options: enforce it only in the upsert service, or add a unique constraint too (a schema change, so decide before the review form lands). See `docs/NOTES.md` N1. **Half answered on 2026-11-17 as D-055:** the database now enforces it (`review_charity_author_uniq`), so the "only in the service" option is gone. What is still open is the second half — when a member submits a review for a charity they already reviewed, does `save_review` **overwrite** their review (the reading of UC-05's "edit your review") or **refuse** with a message? To be decided when the review form is built; filed as comtai#12.
-- **2026-11-13: Default statuses for APPROVAL_REQUEST and TICKET?** The doc (§5.2.5, §5.2.19) gives no default; the models default `ApprovalRequest.status` to `pending` and `Ticket.status` to `not_responded`. Those defaults are the only choices nobody has confirmed.
+- **2026-11-13: Default statuses for APPROVAL_REQUEST and TICKET?** Resolved as D-110 on 2026-12-20: keep `ApprovalRequest.status` defaulting to `pending` and `Ticket.status` defaulting to `not_responded`.
 - **2026-11-13: Can users pick a rabbi in the listing filter yet?** §6.2.4 makes `haskama_rabbi` repeatable by rabbi and names `accounts.services.search_rabbis`, which does not exist. The filter is wired end to end but its option list is empty, so it matches nothing. Resolved as D-045 (sub-decision) on 2026-11-13; it becomes usable when `search_rabbis` lands. Resolved as D-058 on 2026-11-17: `search_rabbis` exists.
 - **2026-12-06: How may a technical supporter read logs the submitter approved?** §6.3.4 and SRS 2.4 give the supporter read-only access to the logs of a ticket whose submitter agreed, but no table in §5.2 holds that agreement. `ask_for_log_permission` records the request in the log; no logs are shown, because a consent flag needs a schema change only the Platform Lead may make. See D-089. Filed in comtai.
 - **2026-12-07: May a rabbi or owner sign in before an admin approves?** Resolved as D-099 on 2026-12-07: he may, and lands on the state of his application. The rest of the question stays as written for the record — UC-02 step 6a says a role that needs approval "is created in a pending state and added to the admin's pending queue; the user can sign in only after the admin approves", while the same use case's flow needs the new account signed in to fill in the application (name/title, hashkafa, the charity claim), and §6.2.2's rabbi page puts the hashkafa and name on the signup page before the code. The code lets a roleless account sign in and reach only its application page (D-YOSEF-roles-separate, `dashboards.member_required`). Either the design's 6a is about what the account can *do* rather than whether it can log in, or the signup pages have to carry the whole application before the code is sent.
@@ -1608,3 +1608,57 @@ Rules for this file:
 - Why: the pages required agreement to terms that did not exist; the placeholder was the last leftover from the signup prototype. One partial keeps the three signup pages from diverging.
 - Not covered, deliberately: no separate `/terms/` page or version history; the terms are shown on the signup pages where they are accepted.
 - Where in code: `apps/accounts/templates/accounts/_terms.html`, `apps/accounts/templates/accounts/signup.html`, `apps/accounts/templates/accounts/owner_signup.html`, `apps/accounts/templates/accounts/rabbi_signup.html`, `apps/accounts/templates/accounts/rabbi_application.html`, `static/css/site.css`
+
+## D-107: Verification is not labelled, and supporters stay with support records
+
+- Date: 2026-12-20
+- Decided by: Platform Lead (Shaul), answering the remaining finish-branch questions
+- Status: Active. Records two deliberate narrowings.
+- Design doc ref: SRS 3.4.3; SRS 2.4 (technical supporter row); §6.3.4
+- Decision:
+  - **No verification feature or notice.** SRS 3.4.3's "not verified, tell you so" is deliberately not built: the site does not label charities, reviews or haskamos as unverified, and no unverified notice is shown. Charities and roles still go through admin approval; member reviews and haskamas from approved rabbis post directly.
+  - **Technical supporters stay with support records.** A supporter sees the supporter dashboard, help tickets they may reply to, and the ticket record only when the submitter approved log access (D-090). The SRS 2.4 mention of supporter access to member and owner pages is deliberately not built; those pages hold private maaser and history data.
+- Why: the CEO chose not to add verification machinery or a warning, and chose to keep supporter access inside the consent-gated support flow rather than open member or owner pages.
+- Not covered, deliberately: no moderation queue for reviews or haskamas, no verification badge, and no permission mechanism for supporter access to member/owner pages.
+- Where in code: no code change; existing rules remain in `apps/charities/services/page.py`, `apps/charities/services/haskama.py`, `apps/approvals/models.py`, `apps/dashboards/views/supporter.py`, `apps/support/models.py`.
+
+## D-108: The listing order is logged after each seed and each deploy
+
+- Date: 2026-12-20
+- Decided by: Platform Lead (Shaul), closing D-088's scheduling question
+- Status: Active. Extends D-088's `log_listing_order` command.
+- Design doc ref: SRS 3.4.2; §6.2.3
+- Decision: `manage.py log_listing_order` runs at the end of `seed` and at the end of `deploy/predeploy.sh` before a new container takes traffic. No scheduler (cron, Celery beat or Railway cron) is added; an operator can still run the command by hand. The command still writes one line with the UTC time, count and ordered ids.
+- Why: the audit trail is needed after the two moments the data or deployment changes, and the design lists no scheduler process to maintain.
+- Not covered, deliberately: no timed schedule between deploys; the log destination follows D-109's `DJANGO_LOG_DIR` rule.
+- Where in code: `apps/dashboards/management/commands/seed.py`, `deploy/predeploy.sh`, `apps/charities/management/commands/log_listing_order.py`
+
+## D-109: Production logs, proxy protocol and AWS credentials
+
+- Date: 2026-12-20
+- Decided by: Platform Lead (Shaul), answering the deployment questions
+- Status: Active. Resolves the open question on SQS credentials and extends D-YOSEF-railway.
+- Design doc ref: §4.8-§4.16; SRS 3.4.2
+- Decision:
+  - **Logs stay on the container disk by default.** The app log, recommendation audit log and listing-order audit lines are ephemeral on Railway; this is accepted as a known limitation. `DJANGO_LOG_DIR` remains the override: pointing it at a mounted persistent volume (or any chosen path) keeps those files. `.env.example` records that purpose.
+  - **Caddy sets `X-Forwarded-Proto: https` explicitly** on the proxy hop to Gunicorn, instead of depending on Railway's edge to provide it. `SECURE_SSL_REDIRECT` and secure cookies rely on that header.
+  - **Railway uses the existing broad AWS credentials** (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`), already used for RDS wake and SES locally, with SQS permissions on `maasermart-tasks`; no separate IAM user is created.
+- Why: the team wants simple deployment and has broad credentials; the Caddy header removes a redirect-loop risk; a volume can be attached later without code changes.
+- Not covered, deliberately: no log shipping service or database log store, and no separate least-privilege IAM user yet.
+- Where in code: `config/settings/prod.py` (`DJANGO_LOG_DIR`), `deploy/Caddyfile` (`header_up X-Forwarded-Proto`), `.env.example`
+
+## D-110: Accepted defaults and deferred work from the finish pass
+
+- Date: 2026-12-20
+- Decided by: Platform Lead (Shaul), completing the remaining questions
+- Status: Active. Records the accepted defaults and the deliberately deferred items.
+- Design doc ref: §6.2.11, §6.3.2, §5.2.5, §5.2.19, SRS 3.3
+- Decision:
+  - **Chatbot scope stays as D-092:** term-based retrieval and read-only tools; no embeddings/vector search, evaluation set, chunking or answer-feedback loop.
+  - **Search and listing performance stay as they are:** no `pg_trgm` migration or new index; the recorded 10k-charity local timing is accepted, and a production RDS load test remains a deferred operational check.
+  - **Recommendation defaults stay:** minimum history 3 and tier bars 0.20 / 0.30 / 0.40 (`RECOMMENDATIONS_THRESHOLD=0.2`, `PAIR_OFFSET=0.1`, `SINGLE_OFFSET=0.2`), all env-configurable.
+  - **Model status defaults stay:** `ApprovalRequest.status` defaults to `pending`; `Ticket.status` defaults to `not_responded`.
+  - **The prototype UI is not ported into `finish`:** the chosen static prototypes remain separate future design work; the app keeps its current templates and stylesheet.
+- Why: these were open checks or provisional numbers rather than defects; recording them keeps the decision log and the code in agreement.
+- Not covered, deliberately: the deferred items themselves (semantic retrieval, search indexing, production load test, prototype port and its open width/textarea/contrast fixes).
+- Where in code: `apps/chatbot/` (D-092), `apps/recommendations/services.py`, `config/settings/base.py` (`RECOMMENDATIONS_*`), `apps/approvals/models.py`, `apps/support/models.py`

@@ -27,6 +27,9 @@
 			# the request comes from 127.0.0.1 (TRUSTED_PROXY_IPS). Send exactly
 			# the visitor's address so login rate limits are per visitor.
 			header_up X-Forwarded-For {client_ip}
+			# D-109: Railway's edge terminates HTTPS; make the protocol explicit
+			# instead of relying on the edge to send X-Forwarded-Proto.
+			header_up X-Forwarded-Proto https
 		}
 	}
 }
