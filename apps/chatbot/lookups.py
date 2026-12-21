@@ -10,6 +10,7 @@ from __future__ import annotations
 from django.urls import reverse
 
 from apps.charities import services as charities
+from apps.recommendations import services as recommendations
 from apps.tools import services as tools
 
 from .loop import ToolError, ToolFunction
@@ -118,6 +119,26 @@ def _maaser_for(user_id: int):
     return my_maaser
 
 
+def _recommendations_for(user_id: int):
+    def my_recommendations():
+        picks = recommendations.recommend_for(user_id)[: charities.CHAT_RESULT_LIMIT]
+        return {
+            "enough_history": recommendations.has_enough_history(user_id),
+            "recommendations": [
+                {
+                    "id": pick.id,
+                    "name": pick.name,
+                    "tagline": pick.tagline or "",
+                    "page": _page_url(pick.id),
+                }
+                for pick in picks
+            ],
+            "dashboard": reverse("dashboards:member"),
+        }
+
+    return my_recommendations
+
+
 SORTS = ["rating", "haskamos", "popular", "trending", "newest", "updated", "alphabetical"]
 
 _SEARCH = Tool(
@@ -177,6 +198,14 @@ _MAASER = Tool(
     "income, donations, what is due (a tenth of income) and what is still owed.",
 )
 
+_RECOMMEND = Tool(
+    "my_recommendations",
+    "Charities suggested for the signed-in member from their own browsing on "
+    "MaaserMart, best match first; charities they rejected are left out. "
+    "enough_history is false when they have not browsed enough for suggestions yet. "
+    "The same list is on their dashboard page.",
+)
+
 
 def functions_for(user_id: int) -> list[ToolFunction]:
     """The tools offered when this member asks."""
@@ -186,4 +215,5 @@ def functions_for(user_id: int) -> list[ToolFunction]:
         ToolFunction(_GET, get_charity),
         ToolFunction(_DOMAINS, list_domains),
         ToolFunction(_MAASER, _maaser_for(user_id)),
+        ToolFunction(_RECOMMEND, _recommendations_for(user_id)),
     ]

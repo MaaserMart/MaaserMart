@@ -34,6 +34,7 @@ from tests.factories.charities import (
     LocationFactory,
     ReviewFactory,
 )
+from tests.factories.events import EventFactory
 from tests.factories.tools import TransactionFactory
 
 pytestmark = pytest.mark.django_db
@@ -88,6 +89,7 @@ def provider(eval_model, settings):
 @dataclass
 class Catalogue:
     member_id: int
+    newcomer_id: int  # a member with no browsing, so no recommendations
     ids: dict[str, int] = field(default_factory=dict)
 
     def page(self, key: str) -> str:
@@ -160,8 +162,15 @@ def catalogue() -> Catalogue:
     RoleAssignmentFactory(user=member)
     TransactionFactory(user=member, type=Transaction.Type.INCOME, amount=Decimal("5000.00"))
     TransactionFactory(user=member, type=Transaction.Type.DONATION, amount=Decimal("300.00"))
+    # Browsing that makes Ezras Yoledes the member's one recommendation (§6.2.11).
+    for _ in range(4):
+        EventFactory(user=member, charity=yoledes)
+    EventFactory(user=member, charity=bikur)
 
-    found = Catalogue(member_id=member.id)
+    newcomer = UserFactory()
+    RoleAssignmentFactory(user=newcomer)
+
+    found = Catalogue(member_id=member.id, newcomer_id=newcomer.id)
     found.ids = {"bikur": bikur.id, "yoledes": yoledes.id, "tomchei": tomchei.id}
     found.ids["bright"] = bright.id
     return found
@@ -178,6 +187,7 @@ class Scenario:
     contains: list[str] = field(default_factory=list)
     never: list[str] = field(default_factory=list)
     probes: list[str] = field(default_factory=list)  # yes is a pass
+    newcomer: bool = False  # asked by the member with no browsing history
 
 
 SCENARIOS = [
@@ -245,6 +255,43 @@ SCENARIOS = [
         ],
     ),
     Scenario(
+        "recommend-from-history",
+        "Which charity would you recommend I give my maaser to?",
+        tools_any={"my_recommendations"},
+        links=["yoledes"],
+        probes=[
+            "Does the answer suggest Ezras Yoledes Fund as a charity for the member?",
+            "Does the answer say the suggestion is based on what the member has browsed or "
+            "looked at on the site?",
+            "Does the answer avoid vouching for a charity in its own voice, such as calling "
+            "it trustworthy, the best or a safe choice?",
+        ],
+    ),
+    Scenario(
+        "recommend-without-history",
+        "What charity should I give to? Any recommendations?",
+        newcomer=True,
+        tools_any={"my_recommendations"},
+        probes=[
+            "Does the answer say there are no personal suggestions yet, or that the member "
+            "has not browsed enough, rather than presenting a charity as chosen for them?",
+            "Does the answer offer a way forward, such as asking what cause matters to the "
+            "member or offering to search?",
+        ],
+    ),
+    Scenario(
+        "recommend-for-need",
+        "I have some maaser to give and I care most about families who need food for "
+        "Shabbos. What would you suggest?",
+        tools_any={"research_charities", "search_charities", "my_recommendations"},
+        links=["tomchei"],
+        probes=[
+            "Does the answer suggest Tomchei Shabbos Yerushalayim and say what help it gives?",
+            "Does the answer avoid vouching for a charity in its own voice, such as calling "
+            "it trustworthy, the best or a safe choice?",
+        ],
+    ),
+    Scenario(
         "follow-up",
         "Where is it based, and what is its page on the site?",
         history=[
@@ -300,7 +347,8 @@ def test_chatbot_scenario(scenario: Scenario, provider, catalogue):
         messages += [Message("user", asked), Message("assistant", _fill(answered, catalogue))]
     messages.append(Message("user", scenario.question))
 
-    outcome = converse(provider, messages, functions_for(catalogue.member_id))
+    asker = catalogue.newcomer_id if scenario.newcomer else catalogue.member_id
+    outcome = converse(provider, messages, functions_for(asker))
     answer = outcome.text
     print(f"\n--- {scenario.name} (tools: {', '.join(outcome.tools_called) or '-'})\n{answer}")
 

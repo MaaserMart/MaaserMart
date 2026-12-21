@@ -290,6 +290,29 @@ class TestLookups:
         assert mine.run()["income_recorded"] == 0
         assert mine.tool.parameters.get("properties", {}) == {}
 
+    def test_my_recommendations_come_from_the_members_own_history(self):
+        from tests.factories.events import EventFactory
+
+        user, other = UserFactory(), UserFactory()
+        visited = CharityFactory(name="Visited", is_visible=True)
+        for _ in range(3):
+            EventFactory(user=user, charity=visited)
+            EventFactory(user=other, charity=CharityFactory(is_visible=True))
+        mine = {f.tool.name: f for f in lookups.functions_for(user.id)}["my_recommendations"]
+        found = mine.run()
+        assert found["enough_history"] is True
+        assert [r["name"] for r in found["recommendations"]] == ["Visited"]
+        assert found["recommendations"][0]["page"] == f"/charity/{visited.id}/"
+        assert found["dashboard"] == reverse("dashboards:member")
+        assert mine.tool.parameters.get("properties", {}) == {}
+
+    def test_my_recommendations_say_when_history_is_short(self):
+        found = {f.tool.name: f for f in lookups.functions_for(UserFactory().id)}[
+            "my_recommendations"
+        ].run()
+        assert found["enough_history"] is False
+        assert found["recommendations"] == []
+
 
 # --- views -------------------------------------------------------------------
 

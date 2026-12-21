@@ -1702,3 +1702,18 @@ Rules for this file:
 - Why: the chatbot's failures are wording and judgement, which unit tests with a fake provider cannot see; free models keep the cost at zero.
 - Not covered: the production model (`deepseek/deepseek-v4.1-flash-1017`) is not evaluated, since it is paid. A free model passing is a floor, not proof the production one behaves the same.
 - Where in code: `tests/evals/`, `apps/chatbot/prompt.py`, `apps/charities/services/lookups.py`
+
+## D-113: The chatbot gives recommendations
+
+- Date: 2026-12-21
+- Decided by: Platform Lead (Shaul)
+- Status: Active. Extends D-076 and D-112.
+- Design doc ref: §6.3.2 (Chatbot), §6.2.11 (Recommendations), §6.1 (dependencies)
+- Decision:
+  - A new read-only tool, `my_recommendations`, returns the asking member's recommendations from `recommendations.recommend_for` (at most `CHAT_RESULT_LIMIT`, tier order, rejected charities left out), whether they have enough history (`has_enough_history`), each one's page, and the member dashboard's address. Like `my_maaser`, it is bound to the member's id on the server, so the model cannot ask for anyone else's.
+  - This adds a dependency, chatbot → recommendations, beside the two D-076 recorded (charities, tools). It is a read-only service call; the Platform Lead confirmed §6.1 allows it.
+  - The system prompt now lets the bot help a member *choose*: for "what should I give to?" it calls `my_recommendations` and says the suggestions come from their browsing; with no history it says so and asks what cause matters; for a named cause it may suggest charities that fit, in the charity's own words. It suggests and never vouches (no "trustworthy", "the best", "a safe choice").
+  - Three evals cover it (D-112): `recommend-from-history`, `recommend-without-history` (a second fixture member with no browsing) and `recommend-for-need`. 11/11 passed on `nvidia/nemotron-3.5-super-vl:free`.
+- Why: a member asking the chatbot what to give to got a search at best, with no rule against the bot endorsing a charity itself, and the site's own ranking (§6.2.11) was only on the dashboard.
+- Not covered: the bot does not explain *why* a charity was recommended (which tier), since `Recommendation` carries no reason; rejecting a recommendation stays on the dashboard, because the tools are read-only.
+- Where in code: `apps/chatbot/lookups.py` (`my_recommendations`, `_RECOMMEND`), `apps/chatbot/prompt.py`, `tests/unit/test_chatbot_panel.py`, `tests/evals/test_chatbot.py`
