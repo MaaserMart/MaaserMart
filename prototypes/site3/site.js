@@ -16,7 +16,7 @@
   measure();
   window.addEventListener("resize", measure);
 
-  // On a phone the bar folds: the brand, the kept links and More. More opens
+  // On a phone the bar folds to the kept links and More. More opens
   // the rest below. The button is made here, so without JS nothing folds.
   var navIn = nav && nav.querySelector(".nav__in");
   if (navIn && nav.querySelector(".nav__links > :not(.nav__keep), .nav__tail > *")) {

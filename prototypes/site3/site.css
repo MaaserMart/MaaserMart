@@ -88,16 +88,10 @@ strong, b { font-weight: 600; }
   scrollbar-width: none;
 }
 .nav__in::-webkit-scrollbar { display: none; }
-/* Centred, but scrolls from its start when it is wider than the screen. */
-.nav__in > :first-child { margin-left: auto; }
-.nav__in > :last-child { margin-right: auto; }
-.nav__brand {
-  color: var(--ink);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.nav__brand:hover { text-decoration: none; }
+/* Centred, but scrolls from its start when it is wider than the screen.
+   The auto margins sit on the links and the tail, never on the hidden More. */
+.nav__links { margin-left: auto; }
+.nav__tail { margin-right: auto; }
 .nav__links, .nav__tail { align-items: center; display: flex; gap: 0.25rem; }
 .nav__links a, .nav__tail a, .nav__out button {
   background: none; border: 0; border-radius: var(--r);
@@ -822,31 +816,26 @@ textarea.in.in--body { font-size: 1.0625rem; line-height: 1.7; min-height: 8rem;
 .waking__bar span { background: var(--blue); display: block; height: 100%; transition: width 1s linear; width: 100%; }
 
 /* ------------------------------------------------- the bar on a phone */
-/* site.js adds .nav--fold and a More button under 40rem. Closed: the brand,
-   the kept links and More in one row. Open: the links and the quiet tail drop
+/* site.js adds .nav--fold and a More button under 40rem. Closed: the kept
+   links and More in one row. Open: the links and the quiet tail drop
    into centred rows below. Without JS the bar scrolls sideways instead. */
 .nav__more { display: none; }
 @media (max-width: 40rem) {
   .nav--fold .nav__in { flex-wrap: wrap; gap: 0 0.4rem; overflow: visible; padding: 0 0.6rem; }
   .nav--fold .nav__links { gap: 0; }
-  .nav--fold .nav__brand { order: 0; }
   .nav--fold .nav__links { order: 1; }
   .nav--fold .nav__more {
     background: none; border: 0; border-radius: var(--r); color: var(--soft);
-    display: inline-flex; font-size: 0.9375rem; order: 2; padding: 0.35rem 0.6rem;
+    display: inline-flex; font-size: 0.9375rem; margin-right: auto; order: 2; padding: 0.35rem 0.6rem;
   }
   .nav--fold .nav__more:hover, .nav--fold .nav__more[aria-expanded="true"] { background: var(--blue-wash); color: var(--blue); }
-  .nav--fold .nav__tail { display: none; order: 4; }
+  .nav--fold .nav__tail { display: none; margin-right: 0; order: 2; }
   .nav--fold:not(.is-open) .nav__links > :not(.nav__keep) { display: none; }
   .nav--fold .nav__links a, .nav--fold .nav__out button, .nav--fold .nav__more { font-size: 0.875rem; padding: 0.35rem 0.4rem; }
+  /* Open: every link in centred rows, then the quiet tail beside Less. */
   .nav--fold.is-open .nav__links {
-    border-top: 1px solid var(--line); flex: 1 0 100%; flex-wrap: wrap; justify-content: center;
-    order: 3; padding: 0.5rem 0;
+    flex: 1 0 100%; flex-wrap: wrap; justify-content: center; margin-left: 0; padding: 0.5rem 0 0.25rem;
   }
-  .nav--fold.is-open .nav__tail {
-    border-left: 0; display: flex; flex: 1 0 100%; justify-content: center;
-    padding: 0 0 0.6rem;
-  }
-  .nav--fold.is-open .nav__in > .nav__brand { margin-left: auto; }
-  .nav--fold.is-open .nav__in > .nav__more { margin-right: auto; }
+  .nav--fold.is-open .nav__tail { display: flex; margin-left: auto; padding: 0 0.4rem 0.5rem 0; }
+  .nav--fold.is-open .nav__more { margin-bottom: 0.5rem; order: 3; }
 }
