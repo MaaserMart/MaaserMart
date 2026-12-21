@@ -743,18 +743,19 @@ textarea.in.in--body { font-size: 1.0625rem; line-height: 1.7; min-height: 8rem;
 .section__head { justify-content: center; gap: 0.75rem; }
 .stack > .btn:last-child, .stack > .btns:last-child { justify-self: center; }
 
-/* ----------------------------------------------------- quiet corner acts */
-/* Tools and roles on the member dashboard: small, grey, up in the corner. */
-.corner-acts { display: flex; gap: 0.4rem; justify-content: flex-end; margin: -2.5rem 0 0 !important; }
-.corner-acts .btn--soft { background: var(--fill); color: var(--soft); }
-.corner-acts .btn--soft:hover { background: var(--blue-wash); color: var(--blue); }
+/* ------------------------------------------------- the quiet maaser line */
+/* The member dashboard's maaser figure: a small grey line up in the corner,
+   not a headline. Not every member tracks maaser. */
+.corner-say { color: var(--soft); font-size: 0.8125rem; margin: -2.5rem 0 0 !important; text-align: right; }
+.corner-say strong { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 550; }
+@media (max-width: 44rem) { .corner-say { margin-top: -2rem !important; text-align: center; } }
 
 /* --------------------------------------------------- dashboard: two panes */
 /* Each column scrolls on its own; the page itself stays still. */
 @media (min-width: 44.0625rem) {
   .split--panes { align-items: start; }
   .split--panes .pane {
-    max-height: calc(100vh - var(--nav-h) - 12rem);
+    max-height: calc(100vh - var(--nav-h) - 10rem);
     min-height: 12rem;
     overflow-y: auto;
     overscroll-behavior: contain;
