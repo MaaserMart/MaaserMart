@@ -751,7 +751,9 @@ textarea.in.in--body { font-size: 1.0625rem; line-height: 1.7; min-height: 8rem;
 @media (max-width: 44rem) { .corner-say { margin-top: -2rem !important; } }
 
 /* --------------------------------------------------- dashboard: two panes */
-/* Each column scrolls on its own; the page itself stays still. */
+/* Each column scrolls on its own; the page itself stays still. Both heading
+   rows are one height, so the two lists start level (History has a button). */
+.split--panes .section__head { align-items: center; min-height: 1.75rem; }
 @media (min-width: 44.0625rem) {
   .split--panes { align-items: start; }
   .split--panes .pane {
