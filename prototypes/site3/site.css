@@ -746,9 +746,9 @@ textarea.in.in--body { font-size: 1.0625rem; line-height: 1.7; min-height: 8rem;
 /* ------------------------------------------------- the quiet maaser line */
 /* The member dashboard's maaser figure: a small grey line up in the corner,
    not a headline. Not every member tracks maaser. */
-.corner-say { color: var(--soft); font-size: 0.8125rem; margin: -2.5rem 0 0 !important; text-align: right; }
+.corner-say { color: var(--soft); font-size: 0.8125rem; margin: -2.5rem 0 0 !important; text-align: left; }
 .corner-say strong { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 550; }
-@media (max-width: 44rem) { .corner-say { margin-top: -2rem !important; text-align: center; } }
+@media (max-width: 44rem) { .corner-say { margin-top: -2rem !important; } }
 
 /* --------------------------------------------------- dashboard: two panes */
 /* Each column scrolls on its own; the page itself stays still. */
