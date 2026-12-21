@@ -360,7 +360,7 @@ then the areas in the order the rest of this map reads them.
 ```
 ├── .comtai/
 │   ├── .gitignore  (10 lines)
-│   └── tasks.json  (784 lines)
+│   └── tasks.json  (799 lines)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml  (32 lines)
@@ -458,7 +458,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │   ├── edits.py  (62 lines)
 │   │   │   ├── haskama.py  (103 lines)
 │   │   │   ├── listing.py  (135 lines)
-│   │   │   ├── lookups.py  (303 lines)
+│   │   │   ├── lookups.py  (308 lines)
 │   │   │   ├── page.py  (46 lines)
 │   │   │   ├── sidebar.py  (43 lines)
 │   │   │   ├── stats.py  (62 lines)
@@ -517,7 +517,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── lookups.py  (189 lines)
 │   │   ├── loop.py  (129 lines)
 │   │   ├── models.py  (1 lines)
-│   │   ├── prompt.py  (47 lines)
+│   │   ├── prompt.py  (51 lines)
 │   │   ├── services.py  (95 lines)
 │   │   ├── tasks.py  (54 lines)
 │   │   ├── urls.py  (14 lines)
@@ -675,8 +675,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2939 lines)
-│   ├── DECISIONS.md  (1664 lines)
+│   ├── CODEBASE-MAP.md  (2946 lines)
+│   ├── DECISIONS.md  (1698 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -720,6 +720,10 @@ then the areas in the order the rest of this map reads them.
 │   ├── 503.html  (26 lines)
 │   └── base.html  (82 lines)
 ├── tests/
+│   ├── evals/
+│   │   ├── __init__.py  (0 lines)
+│   │   ├── conftest.py  (28 lines)
+│   │   └── test_chatbot.py  (333 lines)
 │   ├── factories/
 │   │   ├── __init__.py  (43 lines)
 │   │   ├── accounts.py  (59 lines)
@@ -764,8 +768,8 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_charity_page.py  (200 lines)
 │   │   ├── test_charity_services.py  (225 lines)
 │   │   ├── test_chatbot_panel.py  (375 lines)
-│   │   ├── test_chatbot_providers.py  (405 lines)
-│   │   ├── test_chatbot_retrieval.py  (108 lines)
+│   │   ├── test_chatbot_providers.py  (403 lines)
+│   │   ├── test_chatbot_retrieval.py  (130 lines)
 │   │   ├── test_codebase_map.py  (61 lines)
 │   │   ├── test_css_helper.py  (55 lines)
 │   │   ├── test_dashboard_guards.py  (116 lines)
@@ -839,7 +843,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `.comtai/.gitignore` | file | 10 |  |
-| `.comtai/tasks.json` | json | 784 |  |
+| `.comtai/tasks.json` | json | 799 |  |
 | `.dockerignore` | file | 17 |  |
 | `.env.example` | example | 86 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
@@ -1248,7 +1252,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/charities/services/edits.py` | python | 62 | Editing a charity, one approved field at a time (§6.2.15). |
 | `apps/charities/services/haskama.py` | python | 103 | A rabbi's haskama on a charity (§6.2.9). |
 | `apps/charities/services/listing.py` | python | 135 | The listing: one page of charities, narrowed, searched and ordered (§6.2.4-§6.2.6). |
-| `apps/charities/services/lookups.py` | python | 303 | The small reads other apps need, without their own query (D-006, D-072). |
+| `apps/charities/services/lookups.py` | python | 308 | The small reads other apps need, without their own query (D-006, D-072). |
 | `apps/charities/services/page.py` | python | 46 | The charity page and its reviews (§6.2.7). |
 | `apps/charities/services/sidebar.py` | python | 43 | The filter sidebar: the groups and their option lists (D-045). |
 | `apps/charities/services/stats.py` | python | 62 | A charity's engagement and feedback for its owner's dashboard (§6.2.12, FR 10). |
@@ -2219,7 +2223,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/chatbot/loop.py` | python | 129 | The tool-calling loop: the model decides what to look up, and we look it up (D-075). |
 | `apps/chatbot/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/chatbot/models.py` | python | 1 |  |
-| `apps/chatbot/prompt.py` | python | 47 | The chatbot's system prompt: its scope, its tone and its sources (§6.3.2, D-076). |
+| `apps/chatbot/prompt.py` | python | 51 | The chatbot's system prompt: its scope, its tone and its sources (§6.3.2, D-076). |
 | `apps/chatbot/providers/__init__.py` | python (package marker) | 93 | Pick the chat model from settings (D-075). |
 | `apps/chatbot/providers/base.py` | python | 120 | The provider-neutral shapes every chat model speaks through (D-075). |
 | `apps/chatbot/providers/fake.py` | python | 33 | A provider that needs no network: for tests and for local work without a key (D-075). |
@@ -2718,6 +2722,9 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `tests/__init__.py` | python (package marker) | 0 | package marker. |
 | `tests/conftest.py` | python | 126 | Test-wide fixtures. |
+| `tests/evals/__init__.py` | python (package marker) | 0 | package marker. |
+| `tests/evals/conftest.py` | python | 28 | Chatbot evals run only when asked, and only on a free model (D-112). |
+| `tests/evals/test_chatbot.py` | python | 333 | Scenario evals of the chatbot on a real (free) model (D-112). |
 | `tests/factories/__init__.py` | python (package marker) | 43 | Shared factory_boy factories for tests and the dev seed command. |
 | `tests/factories/accounts.py` | python | 59 |  |
 | `tests/factories/approvals.py` | python | 26 |  |
@@ -2755,8 +2762,8 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_charity_page.py` | python | 200 | The charity page (§6.2.7, D-057) and the events it writes (audit M4). |
 | `tests/unit/test_charity_services.py` | python | 225 | Charity visibility through the charities services (D-038, D-039). |
 | `tests/unit/test_chatbot_panel.py` | python | 375 | The chatbot panel: job store, services, task, lookups and views (§6.3.2, §7, D-076). |
-| `tests/unit/test_chatbot_providers.py` | python | 405 | The chatbot's provider layer and tool loop (D-075). |
-| `tests/unit/test_chatbot_retrieval.py` | python | 108 | The chatbot's retrieval over written charity text (§6.3.2, D-092). |
+| `tests/unit/test_chatbot_providers.py` | python | 403 | The chatbot's provider layer and tool loop (D-075). |
+| `tests/unit/test_chatbot_retrieval.py` | python | 130 | The chatbot's retrieval over written charity text (§6.3.2, D-092). |
 | `tests/unit/test_codebase_map.py` | python | 61 | The map lists every tracked file (#63). |
 | `tests/unit/test_css_helper.py` | python | 55 | `tests/support/css.py` answers the question the contract tests ask it (audit T2). |
 | `tests/unit/test_dashboard_guards.py` | python | 116 | Each dashboard checks its own role on the server, on every request (issue #88). |
@@ -2813,7 +2820,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
 | `docs/CODEBASE-MAP.md` | markdown | 2939 |  |
-| `docs/DECISIONS.md` | markdown | 1664 |  |
+| `docs/DECISIONS.md` | markdown | 1698 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |

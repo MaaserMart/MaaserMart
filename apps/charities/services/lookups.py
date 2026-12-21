@@ -6,6 +6,8 @@ charities' tables.
 """
 
 from dataclasses import dataclass
+from functools import reduce
+from operator import or_
 from urllib.parse import urlsplit
 
 from django.contrib.postgres.search import SearchHeadline, SearchQuery, SearchRank, SearchVector
@@ -117,7 +119,10 @@ def search_charities_by_text(
     term = " ".join((term or "").split())
     if not term:
         return ()
-    query = SearchQuery(term, config="english")
+    # Any of the member's words is a match, and the rank puts pages that share
+    # more of them first. `plain` mode would AND them, so "help for new mothers"
+    # missed a page that says "helper" and "mothers" but never "help".
+    query = reduce(or_, (SearchQuery(word, config="english") for word in term.split()))
     vector = (
         SearchVector("name", weight="A", config="english")
         + SearchVector("tagline", weight="B", config="english")

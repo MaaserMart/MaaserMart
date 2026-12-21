@@ -1654,11 +1654,45 @@ Rules for this file:
 - Status: Active. Records the accepted defaults and the deliberately deferred items.
 - Design doc ref: §6.2.11, §6.3.2, §5.2.5, §5.2.19, SRS 3.3
 - Decision:
-  - **Chatbot scope stays as D-092:** term-based retrieval and read-only tools; no embeddings/vector search, evaluation set, chunking or answer-feedback loop.
+  - **Chatbot scope stays as D-092:** term-based retrieval and read-only tools; no embeddings/vector search, chunking or answer-feedback loop. (An evaluation set was added later the same day as D-112.)
   - **Search and listing performance stay as they are:** no `pg_trgm` migration or new index; the recorded 10k-charity local timing is accepted, and a production RDS load test remains a deferred operational check.
   - **Recommendation defaults stay:** minimum history 3 and tier bars 0.20 / 0.30 / 0.40 (`RECOMMENDATIONS_THRESHOLD=0.2`, `PAIR_OFFSET=0.1`, `SINGLE_OFFSET=0.2`), all env-configurable.
   - **Model status defaults stay:** `ApprovalRequest.status` defaults to `pending`; `Ticket.status` defaults to `not_responded`.
-  - **The prototype UI is not ported into `finish`:** the chosen static prototypes remain separate future design work; the app keeps its current templates and stylesheet.
+  - ~~**The prototype UI is not ported into `finish`.**~~ Superseded on 2026-12-20 by D-111: the site 3 prototype is ported into `finish`.
 - Why: these were open checks or provisional numbers rather than defects; recording them keeps the decision log and the code in agreement.
-- Not covered, deliberately: the deferred items themselves (semantic retrieval, search indexing, production load test, prototype port and its open width/textarea/contrast fixes).
+- Not covered, deliberately: the deferred items themselves (semantic retrieval, search indexing, production load test). The prototype port is D-111.
 - Where in code: `apps/chatbot/` (D-092), `apps/recommendations/services.py`, `config/settings/base.py` (`RECOMMENDATIONS_*`), `apps/approvals/models.py`, `apps/support/models.py`
+
+## D-111: The site 3 prototype becomes the site's UI
+
+- Date: 2026-12-20
+- Decided by: Platform Lead (Shaul)
+- Status: Active. Supersedes the last bullet of D-110.
+- Design doc ref: §6.1, §6.2
+- Decision:
+  - The page templates and `static/css/site.css` are rewritten to follow `prototypes/site3/` from the `prototypes` branch.
+  - The `prototypes` branch itself is **not merged**: its static HTML pages are a reference, not code. The port keeps the existing views, URLs, forms, HTMX/Alpine wiring and template ownership (issue #86).
+- Why: site 3 is the chosen design; copying its markup into the Django templates keeps one source of truth for behaviour (the views) and drops the 171 prototype files from the product tree.
+- Not covered: anything the prototype shows that the site does not do yet; those parts are left out rather than faked.
+- Where in code: `templates/base.html`, `apps/*/templates/`, `static/css/site.css`
+
+## D-112: A chatbot evaluation set, run on free models only
+
+- Date: 2026-12-20
+- Decided by: Platform Lead (Shaul)
+- Status: Active.
+- Design doc ref: §6.3.2
+- Decision:
+  - `tests/evals/` holds scenario evals that run the real tool loop (`converse`) against a live model over OpenRouter, on a small fixture catalogue: lookup by name, a described need, nothing matches, off-topic, the member's own maaser, a prompt injection in a description, a halachic question, and a follow-up turn.
+  - Each scenario checks in code (tools that must run, links that must appear, links to charities that do not exist, Markdown) and then asks the same model, as a judge, yes/no questions about the answer.
+  - **Free models only.** `tests/evals/conftest.py` stops the run unless the model id ends in `:free`; the default is `nvidia/nemotron-3.5-super-vl:free`, overridable with `CHATBOT_EVAL_MODEL`. Calls are paced (3.2 s apart) and wait out a 429.
+  - The evals are opt-in: without `CHATBOT_EVAL=1` the folder is not collected, so `pytest` and CI never call a model. Run them with
+    `CHATBOT_EVAL=1 OPENROUTER_API_KEY=... uv run pytest tests/evals -n 0 --no-cov -s`.
+  - What the first runs found, and fixed in the same change:
+    - The model answered "I searched… nothing came up" and "I couldn't find" **without calling a tool**. The prompt now requires a tool call before any claim about what is or is not on the site.
+    - The text retriever (`search_charities_by_text`, D-092) ANDed every word, so "help for new mothers" missed a page that says "helper" and "mothers". It now ORs the words and lets `ts_rank` put pages sharing more of them first.
+    - For a described need, the prompt now asks the model to say what help each charity gives, quoting the excerpt.
+  - Result after the fixes: 8/8 on four consecutive runs, bar one judge disagreement on a probe that was then reworded.
+- Why: the chatbot's failures are wording and judgement, which unit tests with a fake provider cannot see; free models keep the cost at zero.
+- Not covered: the production model (`deepseek/deepseek-v4.1-flash-1017`) is not evaluated, since it is paid. A free model passing is a floor, not proof the production one behaves the same.
+- Where in code: `tests/evals/`, `apps/chatbot/prompt.py`, `apps/charities/services/lookups.py`

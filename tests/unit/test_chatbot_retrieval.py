@@ -37,6 +37,28 @@ def test_a_described_need_finds_the_charitys_text():
     assert "mothers" in found[0].excerpt.lower()
 
 
+def test_a_need_matches_without_every_word_on_the_page():
+    """The member's wording is not the page's: one shared word is enough to retrieve it."""
+    wanted = CharityFactory(
+        name="Ezras Yoledes",
+        tagline="After childbirth",
+        description="Meals and a cleaning helper for mothers after childbirth.",
+    )
+
+    found = charities.search_charities_by_text("help for new mothers")
+
+    assert [hit.id for hit in found] == [wanted.id]
+
+
+def test_a_page_sharing_more_words_ranks_first():
+    CharityFactory(name="Library Fund", description="Books for new students.")
+    wanted = CharityFactory(name="Ezra Fund", description="Meals for new mothers.")
+
+    found = charities.search_charities_by_text("meals for new mothers")
+
+    assert found[0].id == wanted.id
+
+
 def test_a_name_is_still_a_match():
     wanted = CharityFactory(name="Yad Eliezer", description="Food parcels.")
     assert charities.search_charities_by_text("yad eliezer")[0].id == wanted.id
