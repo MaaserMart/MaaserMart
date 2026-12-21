@@ -1,32 +1,34 @@
 {% extends "base.html" %}
 {% block title %}Sign up as a rabbi · MaaserMart{% endblock %}
 {% block content %}
-<section class="auth">
-  <h1 class="auth__title">Sign up as a rabbi</h1>
-  <p class="empty">First create your account. Next you'll fill in your rabbi application, and an admin checks it before your rabbi account opens. Already have an account? <a href="{% url 'accounts:login' %}?next={% url 'accounts:apply' %}">Log in and apply from it</a>.</p>
-  {% if error %}<p class="auth__error" role="alert">{{ error }}</p>{% endif %}
-  <form class="auth__form" method="post" action="{% url 'accounts:rabbi_signup' %}" novalidate>
+<div class="page page--narrow page--center">
+  <h1 class="title">Sign up as a rabbi</h1>
+  <p class="lede">First create your account. Next you'll fill in your rabbi application, and an admin checks it before your rabbi account opens. Already have an account? <a href="{% url 'accounts:login' %}?next={% url 'accounts:apply' %}">Log in and apply from it</a>.</p>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  <form class="stack" method="post" action="{% url 'accounts:rabbi_signup' %}" novalidate>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
-    <label class="auth__field">
-      <span class="auth__label">Username</span>
-      <input class="auth__input" name="username" value="{{ form.username.value|default:'' }}" required autofocus autocomplete="username" maxlength="150">
-      {% for e in form.username.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
+    <label class="field">
+      <span class="visually-hidden">Username</span>
+      <input class="in" name="username" value="{{ form.username.value|default:'' }}" required autofocus autocomplete="username" maxlength="150" placeholder="Username">
     </label>
-    <label class="auth__field">
-      <span class="auth__label">Email</span>
-      <input class="auth__input" type="email" name="email" value="{{ form.email.value|default:'' }}" required autocomplete="email">
-      {% for e in form.email.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
+    {% for e in form.username.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    <label class="field">
+      <span class="visually-hidden">Email</span>
+      <input class="in" type="email" name="email" value="{{ form.email.value|default:'' }}" required autocomplete="email" placeholder="Email">
     </label>
-    <label class="auth__field">
-      <span class="auth__label">Password</span>
+    {% for e in form.email.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    <label class="field">
+      <span class="visually-hidden">Password</span>
       {% include "accounts/_password_input.html" with autocomplete="new-password" %}
-      {% for e in form.password.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
     </label>
+    {% for e in form.password.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
     {% include "accounts/_also_roles.html" %}
     {% include "accounts/_terms.html" %}
-    <button class="filters__apply auth__submit" type="submit">Send code</button>
+    <button class="btn btn--block" type="submit">Send code</button>
   </form>
-  <p class="auth__switch">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
-</section>
+  <div class="foot">
+    <p>Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+  </div>
+</div>
 {% endblock %}

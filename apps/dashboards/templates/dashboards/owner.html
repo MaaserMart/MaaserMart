@@ -1,105 +1,68 @@
 {% extends "base.html" %}
 {% block title %}Charity owner dashboard · MaaserMart{% endblock %}
 {% block content %}
-<section class="charity-page">
-  <h1 class="charity-page__name">Charity owner dashboard</h1>
-
+<div class="page page--xwide">
+  <h1 class="visually-hidden">Charity owner dashboard</h1>
   {% if stats %}
-    <section class="charity-page__section" aria-labelledby="overview-heading">
-      <h2 class="charity-page__heading" id="overview-heading">
-        {% if totals.charities == 1 %}Your charity{% else %}Across {{ totals.charities }} charities{% endif %}
-      </h2>
-      <p class="charity-page__counts">
-        {{ totals.views }} page view{{ totals.views|pluralize }} &middot;
-        {{ totals.link_clicks }} link click{{ totals.link_clicks|pluralize }} &middot;
-        {{ totals.reviews }} review{{ totals.reviews|pluralize }} &middot;
-        {{ totals.approving_haskamas }} approving haskama{{ totals.approving_haskamas|pluralize }}
-      </p>
-      <p class="empty">Counts only: MaaserMart never shows an owner who visited or clicked.</p>
-    </section>
+    <div class="page--center">
+      <p class="say"><strong>{{ totals.views }}</strong> page view{{ totals.views|pluralize }} and <strong>{{ totals.link_clicks }}</strong> link click{{ totals.link_clicks|pluralize }}</p>
+      <p class="say-sub">{% if totals.charities == 1 %}Your charity{% else %}Across {{ totals.charities }} charities{% endif %} · <strong>{{ totals.reviews }}</strong> review{{ totals.reviews|pluralize }} · <strong>{{ totals.approving_haskamas }}</strong> approving haskama{{ totals.approving_haskamas|pluralize }}</p>
+      <p class="note">Counts only: MaaserMart never shows an owner who visited or clicked.</p>
+    </div>
 
     {% for stat in stats %}
-      <section class="charity-page__section" aria-labelledby="charity-{{ stat.id }}-heading">
-        <h2 class="charity-page__heading" id="charity-{{ stat.id }}-heading">
-          {% if single %}
-            {{ stat.name }}
-          {% else %}
-            <a href="{% url 'dashboards:owner_charity' stat.id %}">{{ stat.name }}</a>
-          {% endif %}
-          {% if not stat.is_visible %}<span class="chip">Hidden by an admin</span>{% endif %}
-        </h2>
-        <p class="charity-page__counts">
-          {{ stat.views }} view{{ stat.views|pluralize }} &middot;
-          {{ stat.link_clicks }} link click{{ stat.link_clicks|pluralize }} &middot;
-          {% if stat.review_summary.count %}
-            {{ stat.review_summary.average|floatformat:1 }} out of 5 from {{ stat.review_summary.count }} review{{ stat.review_summary.count|pluralize }}
-          {% else %}
-            No reviews yet
-          {% endif %}
-          &middot; {{ stat.approving_haskamas }} approving,
-          {{ stat.disapproving_haskamas }} disapproving haskama{{ stat.disapproving_haskamas|pluralize }}
-          &middot; Last changed {{ stat.last_changed|date:"j M Y" }}
+      <section class="owner section" aria-labelledby="charity-{{ stat.id }}-heading">
+        <div class="section__head">
+          <h2 class="owner__name" id="charity-{{ stat.id }}-heading">
+            {% if single %}{{ stat.name }}{% else %}<a href="{% url 'dashboards:owner_charity' stat.id %}">{{ stat.name }}</a>{% endif %}
+            {% if not stat.is_visible %}<span class="tag">Hidden by an admin</span>{% endif %}
+          </h2>
+          <p class="btns"><a class="btn btn--soft btn--small" href="{% url 'charities:detail' stat.id %}">View the page</a><a class="btn btn--soft btn--small" href="{% url 'charities:edit' stat.id %}">Edit</a></p>
+        </div>
+        <p class="owner__stats dots">
+          <span>{{ stat.views }} view{{ stat.views|pluralize }}</span>
+          <span>{{ stat.link_clicks }} link click{{ stat.link_clicks|pluralize }}</span>
+          <span>{% if stat.review_summary.count %}{{ stat.review_summary.average|floatformat:1 }} out of 5 from {{ stat.review_summary.count }} review{{ stat.review_summary.count|pluralize }}{% else %}No reviews yet{% endif %}</span>
+          <span>{{ stat.approving_haskamas }} approving, {{ stat.disapproving_haskamas }} disapproving haskama{{ stat.disapproving_haskamas|pluralize }}</span>
+          <span>Last changed {{ stat.last_changed|date:"j M Y" }}</span>
         </p>
-        <p class="charity-page__actions">
-          <a class="filters__apply" href="{% url 'charities:detail' stat.id %}">View the page</a>
-          <a class="filters__apply" href="{% url 'charities:edit' stat.id %}">Edit</a>
-        </p>
-
-        <h3>Link clicks</h3>
-        {% if stat.links %}
-          <ul class="charity-page__links">
-            {% for link in stat.links %}
-              <li>{{ link.label }}: {{ link.clicks }} click{{ link.clicks|pluralize }} &mdash; {{ link.url }}</li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p class="empty">This charity has no links yet.</p>
-        {% endif %}
-
-        <h3>Reviews</h3>
-        {% if stat.reviews %}
-          <ul class="review-list">
-            {% for review in stat.reviews %}
-              <li class="review">
-                <p class="review__head">
-                  <span class="review__author">{{ review.author }}</span>
-                  <span class="review__rating">{{ review.rating }} out of 5</span>
-                </p>
-                {% if review.body %}<p class="review__body">{{ review.body|linebreaksbr }}</p>{% endif %}
-                <p class="review__date">{{ review.created|date:"j M Y" }}</p>
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p class="empty">No reviews yet.</p>
-        {% endif %}
-
-        <h3>Haskamos</h3>
-        {% if stat.haskamas %}
-          <ul class="haskama-list">
-            {% for haskama in stat.haskamas %}
-              <li class="haskama">
-                <p class="haskama__head">
-                  <span class="haskama__rabbi">{{ haskama.rabbi }}</span>
-                  <span class="haskama__verdict{% if not haskama.approving %} haskama__verdict--no{% endif %}">
-                    {% if haskama.approving %}Approves{% else %}Does not approve{% endif %}
-                  </span>
-                  {% if haskama.importance %}<span class="haskama__importance">Importance {{ haskama.importance }}/10</span>{% endif %}
-                </p>
-                {% if haskama.body %}<p class="haskama__body">{{ haskama.body|linebreaksbr }}</p>{% endif %}
-                <p class="haskama__date">
-                  Given {{ haskama.created|date:"j M Y" }}{% if haskama.updated|date:"Y-m-d" != haskama.created|date:"Y-m-d" %} &middot; updated {{ haskama.updated|date:"j M Y" }}{% endif %}
-                </p>
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p class="empty">No haskamos yet.</p>
-        {% endif %}
+        <div class="owner__parts">
+          <div><h3 class="label">Link clicks</h3>
+            {% if stat.links %}
+              <ul class="rows">
+                {% for link in stat.links %}
+                  <li><div class="row"><div class="row__main"><p>{{ link.label }}</p><p class="row__sub">{{ link.url }}</p></div><span class="row__end">{{ link.clicks }} click{{ link.clicks|pluralize }}</span></div></li>
+                {% endfor %}
+              </ul>
+            {% else %}<p class="note">This charity has no links yet.</p>{% endif %}
+          </div>
+          <div><h3 class="label">Reviews</h3>
+            {% if stat.reviews %}
+              <ul>
+                {% for review in stat.reviews %}
+                  <li class="voice">
+                    <p class="voice__head"><span class="voice__who">{{ review.author }}</span><span class="soft small">{{ review.rating }} out of 5</span></p>
+                    {% if review.body %}<p class="voice__body">{{ review.body|linebreaksbr }}</p>{% endif %}
+                    <p class="voice__meta">{{ review.created|date:"j M Y" }}</p>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}<p class="note">No reviews yet.</p>{% endif %}
+          </div>
+          <div><h3 class="label">Haskamos</h3>
+            {% if stat.haskamas %}
+              <ul>
+                {% for haskama in stat.haskamas %}
+                  {% include "dashboards/_haskama_voice.html" with who=haskama.rabbi %}
+                {% endfor %}
+              </ul>
+            {% else %}<p class="note">No haskamos yet.</p>{% endif %}
+          </div>
+        </div>
       </section>
     {% endfor %}
   {% else %}
-    <p class="empty">You don't own a charity on MaaserMart yet.</p>
+    <p class="note page--center">You don't own a charity on MaaserMart yet.</p>
   {% endif %}
-</section>
+</div>
 {% endblock %}

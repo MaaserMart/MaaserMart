@@ -3,9 +3,10 @@
 {% block title %}Page not found &middot; MaaserMart{% endblock %}
 
 {% block content %}
-  <div class="error-page">
-    <h1>Page not found</h1>
-    <p>The address you used does not match any page. It may have been moved, or the link may be out of date.</p>
-    <p><a href="{% url 'charities:listing' %}">Back to the charity listing</a></p>
+  <div class="page page--narrow page--center">
+    <p class="err-code">404</p>
+    <h1 class="title">Page not found</h1>
+    <div class="lede stack-p"><p>The address you used does not match any page. It may have been moved, or the link may be out of date.</p></div>
+    <p class="foot"><a class="btn btn--soft btn--small" href="{% url 'charities:listing' %}">Back to the charity listing</a></p>
   </div>
 {% endblock %}

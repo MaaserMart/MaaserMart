@@ -3,26 +3,25 @@
 {% block title %}Ticket queue &middot; MaaserMart{% endblock %}
 
 {% block content %}
-  <section class="ticket-queue">
-    <h1>Ticket queue</h1>
+<div class="page page--wide">
+  <h1 class="visually-hidden">Ticket queue</h1>
+  <p class="say page--center"><strong>{{ total }}</strong> open ticket{{ total|pluralize }}</p>
 
-    {% for message in messages %}
-      <p class="ticket-form__notice" role="status">{{ message }}</p>
-    {% endfor %}
+  {% for message in messages %}
+    <p class="note" role="status">{{ message }}</p>
+  {% endfor %}
 
+  <section class="section" aria-labelledby="wait-heading">
+    <h2 class="label" id="wait-heading">Waiting for an answer</h2>
     {% for ticket in tickets %}
-      <article class="ticket-card ticket-card--{{ ticket.status }}" id="ticket-{{ ticket.id }}">
-        <header class="ticket-card__head">
-          <span class="chip">{{ ticket.kind_label }}</span>
-          <span class="ticket-card__status">{{ ticket.status_label }}</span>
-          <span class="ticket-card__from">
-            {% if ticket.from_member %}{{ ticket.email }}{% else %}guest &middot; {{ ticket.email }}{% endif %}
-          </span>
-          <time datetime="{{ ticket.created|date:'c' }}">{{ ticket.created|date:"j M Y, H:i" }} UTC</time>
+      <article class="item item--{{ ticket.status }}" id="ticket-{{ ticket.id }}">
+        <header class="item__head">
+          <span><span class="tag">{{ ticket.kind_label }}</span> · {{ ticket.status_label }}</span>
+          <span class="soft small">{% if ticket.from_member %}{{ ticket.email }}{% else %}guest &middot; {{ ticket.email }}{% endif %} · <time datetime="{{ ticket.created|date:'c' }}">{{ ticket.created|date:"j M Y, H:i" }} UTC</time></span>
         </header>
 
         {% if ticket.kind == "report" %}
-          <p class="ticket-card__charity">
+          <p class="soft small">
             About:
             {% if ticket.charity_name %}
               <a href="{% url 'charities:detail' ticket.charity_id %}">{{ ticket.charity_name }}</a>
@@ -32,48 +31,48 @@
           </p>
         {% endif %}
 
-        <p class="ticket-card__body">{{ ticket.body|linebreaksbr }}</p>
+        <p class="item__body">{{ ticket.body|linebreaksbr }}</p>
 
         {% if ticket.response %}
-          <div class="ticket-card__response">
-            <p><strong>Answered {{ ticket.responded|date:"j M Y, H:i" }} UTC</strong></p>
+          <div class="item__answer">
+            <p class="small"><strong>Answered {{ ticket.responded|date:"j M Y, H:i" }} UTC</strong></p>
             <p>{{ ticket.response|linebreaksbr }}</p>
           </div>
         {% endif %}
 
-        <form class="ticket-form" method="post" action="{% url 'support_admin:resolve' ticket.id %}">
+        <form class="item__actions" method="post" action="{% url 'support_admin:resolve' ticket.id %}">
           {% csrf_token %}
-          {% if failed_id == ticket.id %}<p class="ticket-form__error" role="alert">{{ error }}</p>{% endif %}
-          <label for="reply-{{ ticket.id }}">Reply by email</label>
-          <textarea id="reply-{{ ticket.id }}" name="text" rows="4"
-                    maxlength="{{ max_body_length }}">{% if failed_id == ticket.id %}{{ draft }}{% endif %}</textarea>
-          <div class="ticket-form__row">
-            <button class="button" type="submit" name="action" value="respond">Send reply</button>
-            <button class="button button--secondary" type="submit" name="action" value="close">Close</button>
-          </div>
+          {% if failed_id == ticket.id %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+          <details class="reply"{% if failed_id == ticket.id %} open{% endif %}><summary>Reply by email</summary>
+            <label class="visually-hidden" for="reply-{{ ticket.id }}">Reply by email</label>
+            <textarea class="in" id="reply-{{ ticket.id }}" name="text" rows="4"
+                      maxlength="{{ max_body_length }}">{% if failed_id == ticket.id %}{{ draft }}{% endif %}</textarea>
+            <button class="btn" type="submit" name="action" value="respond">Send reply</button>
+          </details>
+          <button class="textbtn textbtn--soft" type="submit" name="action" value="close">Close</button>
         </form>
       </article>
     {% empty %}
-      <p>No open tickets.</p>
+      <p class="note">No open tickets.</p>
     {% endfor %}
-
-    {% comment %}Page through the open tickets rather than one long page (issue #34);
-    Prev and Next are enough for a queue somebody works through.{% endcomment %}
-    {% if page_count > 1 %}
-      <nav class="pagination" aria-label="Ticket pages">
-        {% if page > 1 %}
-          <a class="pagination__step" href="?page={{ page|add:"-1" }}" rel="prev">&larr; Prev</a>
-        {% else %}
-          <span class="pagination__step pagination__step--disabled">&larr; Prev</span>
-        {% endif %}
-        <span class="pagination__page pagination__page--current">Page {{ page }} of {{ page_count }}</span>
-        <span class="ticket-queue__total">{{ total }} open</span>
-        {% if page < page_count %}
-          <a class="pagination__step" href="?page={{ page|add:"1" }}" rel="next">Next &rarr;</a>
-        {% else %}
-          <span class="pagination__step pagination__step--disabled">Next &rarr;</span>
-        {% endif %}
-      </nav>
-    {% endif %}
   </section>
+
+  {% comment %}Page through the open tickets rather than one long page (issue #34);
+  Prev and Next are enough for a queue somebody works through.{% endcomment %}
+  {% if page_count > 1 %}
+    <nav class="pagination" aria-label="Ticket pages">
+      {% if page > 1 %}
+        <a class="pagination__step" href="?page={{ page|add:"-1" }}" rel="prev">&larr; Prev</a>
+      {% else %}
+        <span class="pagination__step pagination__step--disabled">&larr; Prev</span>
+      {% endif %}
+      <span class="soft">Page {{ page }} of {{ page_count }} · {{ total }} open</span>
+      {% if page < page_count %}
+        <a class="pagination__step" href="?page={{ page|add:"1" }}" rel="next">Next &rarr;</a>
+      {% else %}
+        <span class="pagination__step pagination__step--disabled">Next &rarr;</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+</div>
 {% endblock %}

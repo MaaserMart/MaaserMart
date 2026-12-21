@@ -23,7 +23,9 @@ class ReviewForm(forms.Form):
         label="Your review (optional)",
         max_length=REVIEW_BODY_MAX_LENGTH,
         required=False,
-        widget=forms.Textarea(attrs={"rows": 4}),
+        widget=forms.Textarea(
+            attrs={"rows": 4, "class": "in", "placeholder": "Your review (optional)"}
+        ),
     )
 
 

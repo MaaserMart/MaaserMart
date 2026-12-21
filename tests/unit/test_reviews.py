@@ -44,14 +44,14 @@ def test_submit_and_edit_review_updates_summary(client):
     page = client.get(reverse("charities:detail", args=[charity.id]))
     assert b"Edit your review" in page.content
     assert b"Excellent" in page.content
-    assert b"5.0 out of 5" in page.content
+    assert b'5.0<span class="visually-hidden"> out of 5</span>' in page.content
     assert client.post(url, {"rating": 2, "body": ""}).status_code == 302
     review.refresh_from_db()
     assert (review.rating, review.body) == (2, "")
     assert Review.objects.filter(charity=charity, author=member).count() == 1
     page = client.get(reverse("charities:detail", args=[charity.id]))
-    assert b"2.0 out of 5" in page.content
-    assert b"(1 review" in page.content
+    assert b'2.0<span class="visually-hidden"> out of 5</span>' in page.content
+    assert b"&middot; 1 review<" in page.content
     assert get_user_review(member, charity.id).id == review.id
 
 
@@ -125,7 +125,8 @@ def test_rating_uses_required_radio_choices_and_preserves_saved_selection(client
     assert [item["value"] for item in parser.inputs if "checked" in item] == ["4"]
     assert all(f'for="{item["id"]}"' in html for item in parser.inputs)
     assert "Rating (required)" in html
-    assert html.count('aria-hidden="true">★</span>') == 5
+    rating_group = html.split('class="pills"')[1].split("</fieldset>")[0]
+    assert rating_group.count('aria-hidden="true">★</span>') == 5
 
 
 def test_missing_rating_error_is_associated_with_radio_group(client):

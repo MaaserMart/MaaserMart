@@ -1,0 +1,9 @@
+<li class="voice">
+  <p class="voice__head">
+    {% if who_url %}<a class="voice__who" href="{{ who_url }}">{{ who }}</a>{% else %}<span class="voice__who">{{ who }}</span>{% endif %}
+    <span class="voice__verdict voice__verdict--{% if haskama.approving %}yes{% else %}no{% endif %}">{% if haskama.approving %}approves{% else %}does not approve{% endif %}</span>
+    {% if haskama.importance %}<span class="soft small">Importance {{ haskama.importance }}/10</span>{% endif %}
+  </p>
+  {% if haskama.body %}<p class="voice__body">{{ haskama.body|linebreaksbr }}</p>{% endif %}
+  <p class="voice__meta">Given {{ haskama.created|date:"j M Y" }}{% if haskama.updated|date:"Y-m-d" != haskama.created|date:"Y-m-d" %} &middot; updated {{ haskama.updated|date:"j M Y" }}{% endif %}{% if edit_url %} <a class="textbtn" href="{{ edit_url }}">Edit</a>{% endif %}</p>
+</li>

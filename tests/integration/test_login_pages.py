@@ -165,13 +165,14 @@ def test_chooser_uses_the_site_layout(client, member):
     client.force_login(member)
     response = client.get("/accounts/choose-dashboard/")
     assert "base.html" in [t.name for t in response.templates]
-    assert response.content.count(b'class="charity-card auth__choice"') == 2
+    assert response.content.count(b'<nav class="choices" aria-label="Dashboards">') == 1
+    assert response.content.count(b"<span><b>") == 2
 
 
 def test_error_box_shows_after_a_failed_login(client, member):
     response = client.post("/accounts/login/", {"username": "member1", "password": "nope"})
-    assert b'class="auth__error"' in response.content
+    assert b'<p class="alert" role="alert">' in response.content
 
 
 def test_no_error_box_on_a_fresh_form(client):
-    assert b"auth__error" not in client.get("/accounts/login/").content
+    assert b'class="alert"' not in client.get("/accounts/login/").content

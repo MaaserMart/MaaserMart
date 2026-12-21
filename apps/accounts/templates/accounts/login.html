@@ -1,26 +1,26 @@
 {% extends "base.html" %}
-{% load static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
 {% block title %}Log in · MaaserMart{% endblock %}
 {% block content %}
-<section class="auth">
-  <h1 class="auth__title">Log in</h1>
-  {% if notice %}<p class="auth__notice" role="status">{{ notice }}</p>{% endif %}
-  {% if error %}<p class="auth__error" role="alert">{{ error }}</p>{% endif %}
-  <form class="auth__form" method="post" action="{% url 'accounts:login' %}">
+<div class="page page--narrow page--center">
+  <h1 class="title">Log in</h1>
+  {% if notice %}<p class="note" role="status">{{ notice }}</p>{% endif %}
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  <form class="stack" method="post" action="{% url 'accounts:login' %}">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
-    <label class="auth__field">
-      <span class="auth__label">Username</span>
-      <input class="auth__input" name="username" value="{{ username }}" required autofocus autocomplete="username">
+    <label class="field">
+      <span class="visually-hidden">Username</span>
+      <input class="in" name="username" value="{{ username }}" required autofocus autocomplete="username" placeholder="Username">
     </label>
-    <label class="auth__field">
-      <span class="auth__label">Password</span>
+    <label class="field">
+      <span class="visually-hidden">Password</span>
       {% include "accounts/_password_input.html" with autocomplete="current-password" %}
     </label>
-    <button class="filters__apply auth__submit" type="submit">Log in</button>
+    <button class="btn btn--block" type="submit">Log in</button>
   </form>
-  <p class="auth__switch"><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></p>
-  <p class="auth__switch">New here? <a href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign up</a></p>
-</section>
+  <div class="foot">
+    <p><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></p>
+    <p>New here? <a href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign up</a></p>
+  </div>
+</div>
 {% endblock %}

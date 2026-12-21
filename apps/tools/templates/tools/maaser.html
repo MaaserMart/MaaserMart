@@ -3,27 +3,36 @@
 {% block title %}Maaser calculator &middot; MaaserMart{% endblock %}
 
 {% block content %}
-  <section class="tools-page">
-    <h1>Maaser calculator</h1>
+  <div class="page page--wide">
+    <h1 class="visually-hidden">Maaser calculator</h1>
     {% include "tools/_nav.html" %}
+    <div class="page--center section-top">
+      {% include "tools/_hero.html" with owed_label="Still owed" %}
+      <p class="note">All amounts are taken to be in one currency.</p>
+    </div>
 
-    <table class="tools-sum">
-      <tbody>
-        <tr><th scope="row">Income</th><td>{{ summary.income|floatformat:"2g" }}</td></tr>
-        <tr><th scope="row">Maaser due (a tenth)</th><td>{{ summary.due|floatformat:"2g" }}</td></tr>
-        <tr><th scope="row">Donations</th><td>&minus; {{ summary.donations|floatformat:"2g" }}</td></tr>
-        <tr class="tools-sum__total"><th scope="row">Still owed</th><td>{{ summary.owed|floatformat:"2g" }}</td></tr>
-      </tbody>
-    </table>
+    <section class="section" aria-labelledby="sum-heading">
+      <h2 class="label" id="sum-heading">How it is worked out</h2>
+      <table class="ledger">
+        <tbody>
+          <tr><th scope="row">Income</th><td class="amt">{{ summary.income|floatformat:"2g" }}</td></tr>
+          <tr><th scope="row">Maaser due (a tenth)</th><td class="amt">{{ summary.due|floatformat:"2g" }}</td></tr>
+          <tr><th scope="row">Donations</th><td class="amt">&minus; {{ summary.donations|floatformat:"2g" }}</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">Still owed</th><td class="amt">{{ summary.owed|floatformat:"2g" }}</td></tr></tfoot>
+      </table>
+      {% if summary.given_beyond %}
+        <p class="note">
+          You have given {{ summary.given_beyond|floatformat:"2g" }} more than the maaser due.
+          Maaser cannot be given before the income it comes from, so this is not counted
+          against future income.
+        </p>
+      {% endif %}
+    </section>
 
-    {% if summary.given_beyond %}
-      <p class="tools-note">
-        You have given {{ summary.given_beyond|floatformat:"2g" }} more than the maaser due.
-        Maaser cannot be given before the income it comes from, so this is not counted
-        against future income.
-      </p>
-    {% endif %}
-
-    <p class="tools-note">All amounts are taken to be in one currency.</p>
-  </section>
+    <div class="sentence-actions">
+      <a class="btn btn--soft btn--small" href="{% url 'tools:income' %}">Add or edit income</a>
+      <a class="btn btn--soft btn--small" href="{% url 'tools:donations' %}">Add or edit donations</a>
+    </div>
+  </div>
 {% endblock %}

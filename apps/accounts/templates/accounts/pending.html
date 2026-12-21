@@ -1,17 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Your application · MaaserMart{% endblock %}
 {% block content %}
-<section class="auth">
+<div class="page page--narrow page--center">
   {% if status == "pending" %}
-    <h1 class="auth__title">Application pending</h1>
-    <p class="empty">Your application for the {{ role }} role is still under review. You'll receive an email once its status changes.</p>
+    <span class="done-mark" aria-hidden="true">…</span>
+    <h1 class="title">Application pending</h1>
+    <p class="lede">Your application for the {{ role }} role is still under review. You'll receive an email once its status changes.</p>
   {% elif status == "rejected" %}
-    <h1 class="auth__title">Application not approved</h1>
-    <p class="empty">{{ message }}</p>
-    <p><a href="{% url 'accounts:apply' %}">Ask again, or add another role</a></p>
+    <h1 class="title">Application not approved</h1>
+    <p class="lede">{{ message }}</p>
+    <p class="foot"><a class="btn btn--soft btn--small" href="{% url 'accounts:apply' %}">Ask again, or add another role</a></p>
   {% else %}
-    <h1 class="auth__title">Application approved</h1>
-    <p class="empty">{{ message }}</p>
+    <span class="done-mark" aria-hidden="true">✓</span>
+    <h1 class="title">Application approved</h1>
+    <p class="lede">{{ message }}</p>
   {% endif %}
-</section>
+</div>
 {% endblock %}

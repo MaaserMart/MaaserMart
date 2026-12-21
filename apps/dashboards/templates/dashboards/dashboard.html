@@ -1,49 +1,51 @@
 {% extends "base.html" %}
 {% block title %}Your dashboard &middot; MaaserMart{% endblock %}
 {% block content %}
-  <div class="member-dashboard">
-    <header>
-      <h1>Your dashboard</h1>
-      <p>Maaser owed: <strong>{{ summary.owed|floatformat:2 }}</strong> &middot; <a href="{% url 'tools:index' %}">Maaser tools</a></p>
-      {# Any signed-in account may apply once (D-YOSEF-roles-separate); the page shows the application if sent. #}
-      {% if can_apply %}<p>Want another role too? <a href="{% url 'accounts:apply' %}">Add a role</a></p>{% endif %}
-    </header>
-    {% if messages %}
-      {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-    {% endif %}
-    <div class="member-dashboard__columns">
-      <section aria-labelledby="history-heading">
-        <div class="member-dashboard__section-head">
-          <h2 id="history-heading">History</h2>
-          {% if history %}<form method="post" action="{% url 'dashboards:clear-history' %}">{% csrf_token %}<button type="submit">Clear all</button></form>{% endif %}
-        </div>
+<div class="page page--xwide page--dash">
+  <p class="corner-say">You still owe <strong>{{ summary.owed|floatformat:2 }}</strong> in maaser. <a href="{% url 'tools:index' %}">Maaser tools</a></p>
+  {% if messages %}
+    {% for message in messages %}<p class="note" role="status">{{ message }}</p>{% endfor %}
+  {% endif %}
+  <div class="split split--panes section-top">
+    <section aria-labelledby="history-heading">
+      <div class="section__head"><h2 class="label" id="history-heading">History</h2>
+        {% if history %}<form method="post" action="{% url 'dashboards:clear-history' %}">{% csrf_token %}<button class="textbtn" type="submit">Clear all</button></form>{% endif %}</div>
+      <div class="pane">
         {% if history %}
-          <ul class="member-dashboard__list">
+          <ul class="rows rows--reveal">
             {% for item, name, link in history %}
-              <li>
-                <a href="{% url 'charities:detail' item.charity_id %}">{{ name }}</a>
-                <p>{% if item.action == 'link_click' %}{% if link %}Clicked <a href="{% url 'charities:link' item.charity_id item.link_id %}">{{ link.label }}</a>: {{ link.url }}{% else %}Clicked a link (no longer available){% endif %}{% else %}Viewed charity{% endif %} &middot; <time datetime="{{ item.created|date:'c' }}">{{ item.created|date:'j M Y, H:i' }} UTC</time></p>
-                <form method="post" action="{% url 'dashboards:hide' item.id %}">{% csrf_token %}<button type="submit" aria-label="Hide activity for {{ name }}">Hide</button></form>
-              </li>
+              <li><div class="row">
+                <div class="row__main">
+                  <a href="{% url 'charities:detail' item.charity_id %}">{{ name }}</a>
+                  <p class="row__sub">{% if item.action == 'link_click' %}{% if link %}Clicked <a href="{% url 'charities:link' item.charity_id item.link_id %}">{{ link.label }}</a>: {{ link.url }}{% else %}Clicked a link (no longer available){% endif %}{% else %}Viewed charity{% endif %}</p>
+                </div>
+                <time class="row__meta" datetime="{{ item.created|date:'c' }}" title="{{ item.created|date:'j M Y, H:i' }} UTC">{{ item.created|date:'j M' }}</time>
+                <form class="row__actions" method="post" action="{% url 'dashboards:hide' item.id %}">{% csrf_token %}<button class="x" type="submit" aria-label="Hide activity for {{ name }}" title="Hide">×</button></form>
+              </div></li>
             {% endfor %}
           </ul>
-        {% else %}<p>Your charity activity will appear here.</p>{% endif %}
-      </section>
-      <section aria-labelledby="recommendations-heading">
-        <h2 id="recommendations-heading">Recommendations</h2>
+        {% else %}<p class="note">Your charity activity will appear here.</p>{% endif %}
+      </div>
+    </section>
+    <section aria-labelledby="recommendations-heading">
+      <div class="section__head"><h2 class="label" id="recommendations-heading">Recommendations</h2></div>
+      <div class="pane">
         {% if recommendations %}
-          <ul class="member-dashboard__list">
+          <ul class="rows rows--reveal">
             {% for charity in recommendations %}
-              <li>
-                <a href="{% url 'charities:detail' charity.id %}">{{ charity.name }}</a>
-                {% if charity.tagline %}<p>{{ charity.tagline }}</p>{% endif %}
-                <form method="post" action="{% url 'dashboards:reject' charity.id %}">{% csrf_token %}<button type="submit" aria-label="Remove recommendation for {{ charity.name }}">Remove</button></form>
-              </li>
+              <li><div class="row">
+                <div class="row__main">
+                  <a href="{% url 'charities:detail' charity.id %}">{{ charity.name }}</a>
+                  {% if charity.tagline %}<p class="row__sub">{{ charity.tagline }}</p>{% endif %}
+                </div>
+                <form class="row__actions" method="post" action="{% url 'dashboards:reject' charity.id %}">{% csrf_token %}<button class="x" type="submit" aria-label="Remove recommendation for {{ charity.name }}" title="Remove">×</button></form>
+              </div></li>
             {% endfor %}
           </ul>
-        {% elif not enough_history %}<p>Not enough history to recommend yet. Visit a few charities and check back.</p>
-        {% else %}<p>No recommendations available yet.</p>{% endif %}
-      </section>
-    </div>
+        {% elif not enough_history %}<p class="note">Not enough history to recommend yet. Visit a few charities and check back.</p>
+        {% else %}<p class="note">No recommendations available yet.</p>{% endif %}
+      </div>
+    </section>
   </div>
+</div>
 {% endblock %}

@@ -5,10 +5,12 @@ and the browser's Back button works (UC-03's implementation constraints).
 {% endcomment %}
 <form class="filters" method="get" action="{% url 'charities:listing' %}">
   <div class="filters__head">
-    <h2 class="filters__title">Filters</h2>
+    <h2 class="label filters__title">Filters{% if form.is_active %} <span class="soft">&middot; {{ form.filters.active_count }} group{{ form.filters.active_count|pluralize }} on</span>{% endif %}</h2>
+    <button class="btn btn--small" type="submit">Apply filters</button>
     {% if form.is_active %}
-      <span class="filters__count">{{ form.filters.active_count }} group{{ form.filters.active_count|pluralize }} on</span>
+      <a class="filters__clear" href="{% url 'charities:listing' %}?{{ page.clear_filters_query }}">Clear filters</a>
     {% endif %}
+    <button class="textbtn textbtn--soft" type="button" data-toggle-all hidden>Expand all</button>
   </div>
 
   {% comment %}Keep the page size, the search and the order the reader chose; a
@@ -20,13 +22,13 @@ and the browser's Back button works (UC-03's implementation constraints).
   {% comment %}A ticked value whose row is gone is dropped, not rejected (D-045);
   saying so is the difference between a narrower list and a mystery (issue #64).{% endcomment %}
   {% if form.dropped_note %}
-    <p class="filters__adjusted" role="status">{{ form.dropped_note }}</p>
+    <p class="note filters__adjusted" role="status">{{ form.dropped_note }}</p>
   {% endif %}
 
-  {% comment %}Each group is an open panel like Amazon's. <details> needs no
-  JavaScript and keeps the page working if Alpine fails to load.{% endcomment %}
+  {% comment %}Each group is a <details> panel, open when it narrows the list.
+  It needs no JavaScript; "Expand all" is the one script-only extra.{% endcomment %}
   {% for group in form.groups %}
-    <details class="filters__group" open>
+    <details class="filters__group"{% if group.selected or group.is_set %} open{% endif %}>
       <summary class="filters__summary">{{ group.legend }}</summary>
 
       {% if group.kind == "checkboxes" %}
@@ -63,7 +65,7 @@ and the browser's Back button works (UC-03's implementation constraints).
             <span class="filters__option-label">{{ group.label }}</span>
           </label>
           {% if group.adjusted_note %}
-            <p class="filters__adjusted" role="status">{{ group.adjusted_note }}</p>
+            <p class="filters__none filters__adjusted" role="status">{{ group.adjusted_note }}</p>
           {% elif group.none_note %}
             <p class="filters__none">{{ group.none_note }}</p>
           {% endif %}
@@ -72,10 +74,4 @@ and the browser's Back button works (UC-03's implementation constraints).
     </details>
   {% endfor %}
 
-  <div class="filters__actions">
-    <button class="filters__apply" type="submit">Apply filters</button>
-    {% if form.is_active %}
-      <a class="filters__clear" href="{% url 'charities:listing' %}?{{ page.clear_filters_query }}">Clear filters</a>
-    {% endif %}
-  </div>
 </form>

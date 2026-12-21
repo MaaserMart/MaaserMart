@@ -384,24 +384,24 @@ then the areas in the order the rest of this map reads them.
 │   │   │   └── signup.py  (82 lines)
 │   │   ├── templates/
 │   │   │   └── accounts/
-│   │   │       ├── _also_roles.html  (14 lines)
+│   │   │       ├── _also_roles.html  (19 lines)
 │   │   │       ├── _owner_charity_results.html  (16 lines)
 │   │   │       ├── _password_input.html  (12 lines)
-│   │   │       ├── _terms.html  (16 lines)
-│   │   │       ├── add_member.html  (19 lines)
-│   │   │       ├── choose_application.html  (42 lines)
-│   │   │       ├── choose_dashboard.html  (15 lines)
+│   │   │       ├── _terms.html  (20 lines)
+│   │   │       ├── add_member.html  (17 lines)
+│   │   │       ├── choose_application.html  (38 lines)
+│   │   │       ├── choose_dashboard.html  (13 lines)
 │   │   │       ├── login.html  (26 lines)
-│   │   │       ├── owner_application.html  (23 lines)
-│   │   │       ├── owner_signup.html  (32 lines)
-│   │   │       ├── password_reset.html  (20 lines)
-│   │   │       ├── password_reset_confirm.html  (32 lines)
-│   │   │       ├── password_reset_done.html  (14 lines)
-│   │   │       ├── pending.html  (17 lines)
+│   │   │       ├── owner_application.html  (24 lines)
+│   │   │       ├── owner_signup.html  (34 lines)
+│   │   │       ├── password_reset.html  (18 lines)
+│   │   │       ├── password_reset_confirm.html  (28 lines)
+│   │   │       ├── password_reset_done.html  (13 lines)
+│   │   │       ├── pending.html  (19 lines)
 │   │   │       ├── rabbi_application.html  (30 lines)
-│   │   │       ├── rabbi_signup.html  (32 lines)
-│   │   │       ├── signup.html  (33 lines)
-│   │   │       ├── signup_choice.html  (35 lines)
+│   │   │       ├── rabbi_signup.html  (34 lines)
+│   │   │       ├── signup.html  (35 lines)
+│   │   │       ├── signup_choice.html  (18 lines)
 │   │   │       └── signup_verify.html  (26 lines)
 │   │   ├── views/
 │   │   │   ├── __init__.py  (75 lines)
@@ -465,26 +465,27 @@ then the areas in the order the rest of this map reads them.
 │   │   │   └── writes.py  (131 lines)
 │   │   ├── templates/
 │   │   │   └── charities/
-│   │   │       ├── _request_field.html  (11 lines)
+│   │   │       ├── _request_field.html  (18 lines)
+│   │   │       ├── _request_fields.html  (13 lines)
 │   │   │       ├── add.html  (41 lines)
-│   │   │       ├── add_done.html  (9 lines)
-│   │   │       ├── detail.html  (172 lines)
-│   │   │       ├── edit.html  (16 lines)
-│   │   │       ├── edit_sent.html  (9 lines)
-│   │   │       ├── filters.html  (81 lines)
-│   │   │       ├── listing.html  (175 lines)
-│   │   │       ├── search.html  (45 lines)
-│   │   │       ├── sort.html  (43 lines)
+│   │   │       ├── add_done.html  (10 lines)
+│   │   │       ├── detail.html  (162 lines)
+│   │   │       ├── edit.html  (18 lines)
+│   │   │       ├── edit_sent.html  (10 lines)
+│   │   │       ├── filters.html  (77 lines)
+│   │   │       ├── listing.html  (133 lines)
+│   │   │       ├── search.html  (39 lines)
+│   │   │       ├── sort.html  (26 lines)
 │   │   │       └── state.html  (15 lines)
 │   │   ├── templatetags/
 │   │   │   ├── __init__.py  (0 lines)
-│   │   │   └── charity_images.py  (26 lines)
+│   │   │   └── charity_images.py  (33 lines)
 │   │   ├── __init__.py  (1 lines)
 │   │   ├── admin.py  (92 lines)
 │   │   ├── apps.py  (34 lines)
 │   │   ├── contracts.py  (227 lines)
 │   │   ├── filters.py  (408 lines)
-│   │   ├── forms.py  (84 lines)
+│   │   ├── forms.py  (86 lines)
 │   │   ├── models.py  (162 lines)
 │   │   ├── repositories.py  (624 lines)
 │   │   ├── search.py  (211 lines)
@@ -506,7 +507,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │       ├── _notice.html  (2 lines)
 │   │   │       ├── _pending.html  (2 lines)
 │   │   │       ├── _reply.html  (3 lines)
-│   │   │       └── panel.html  (24 lines)
+│   │   │       └── panel.html  (26 lines)
 │   │   ├── templatetags/
 │   │   │   ├── __init__.py  (0 lines)
 │   │   │   └── chat_text.py  (39 lines)
@@ -533,13 +534,14 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── templates/
 │   │   │   └── dashboards/
 │   │   │       ├── _charity_results.html  (9 lines)
+│   │   │       ├── _haskama_voice.html  (9 lines)
 │   │   │       ├── admin.html  (34 lines)
-│   │   │       ├── dashboard.html  (49 lines)
-│   │   │       ├── haskama_form.html  (34 lines)
-│   │   │       ├── owner.html  (105 lines)
-│   │   │       ├── rabbi.html  (51 lines)
-│   │   │       ├── supporter.html  (55 lines)
-│   │   │       └── supporter_logs.html  (39 lines)
+│   │   │       ├── dashboard.html  (51 lines)
+│   │   │       ├── haskama_form.html  (30 lines)
+│   │   │       ├── owner.html  (68 lines)
+│   │   │       ├── rabbi.html  (37 lines)
+│   │   │       ├── supporter.html  (59 lines)
+│   │   │       └── supporter_logs.html  (32 lines)
 │   │   ├── views/
 │   │   │   ├── __init__.py  (53 lines)
 │   │   │   ├── admin.py  (26 lines)
@@ -589,10 +591,10 @@ then the areas in the order the rest of this map reads them.
 │   │   │   └── support/
 │   │   │       ├── _guest_email.html  (24 lines)
 │   │   │       ├── _messages.html  (2 lines)
-│   │   │       ├── help.html  (30 lines)
-│   │   │       ├── report.html  (55 lines)
-│   │   │       ├── sent.html  (16 lines)
-│   │   │       └── ticket_queue.html  (79 lines)
+│   │   │       ├── help.html  (29 lines)
+│   │   │       ├── report.html  (50 lines)
+│   │   │       ├── sent.html  (17 lines)
+│   │   │       └── ticket_queue.html  (78 lines)
 │   │   ├── views/
 │   │   │   ├── __init__.py  (29 lines)
 │   │   │   ├── help.py  (86 lines)
@@ -602,7 +604,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── admin.py  (30 lines)
 │   │   ├── admin_urls.py  (15 lines)
 │   │   ├── apps.py  (15 lines)
-│   │   ├── context_processors.py  (113 lines)
+│   │   ├── context_processors.py  (130 lines)
 │   │   ├── contracts.py  (56 lines)
 │   │   ├── middleware.py  (137 lines)
 │   │   ├── models.py  (64 lines)
@@ -619,11 +621,13 @@ then the areas in the order the rest of this map reads them.
 │   │   │   └── __init__.py  (0 lines)
 │   │   ├── templates/
 │   │   │   └── tools/
+│   │   │       ├── _hero.html  (7 lines)
+│   │   │       ├── _matches.html  (10 lines)
 │   │   │       ├── _nav.html  (5 lines)
-│   │   │       ├── edit.html  (65 lines)
-│   │   │       ├── index.html  (20 lines)
-│   │   │       ├── ledger.html  (99 lines)
-│   │   │       └── maaser.html  (29 lines)
+│   │   │       ├── edit.html  (54 lines)
+│   │   │       ├── index.html  (16 lines)
+│   │   │       ├── ledger.html  (88 lines)
+│   │   │       └── maaser.html  (38 lines)
 │   │   ├── views/
 │   │   │   ├── __init__.py  (29 lines)
 │   │   │   ├── entries.py  (110 lines)
@@ -675,8 +679,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2946 lines)
-│   ├── DECISIONS.md  (1698 lines)
+│   ├── CODEBASE-MAP.md  (2956 lines)
+│   ├── DECISIONS.md  (1704 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -702,23 +706,23 @@ then the areas in the order the rest of this map reads them.
 │   │       ├── charity-11.svg  (7 lines)
 │   │       └── charity-12.svg  (7 lines)
 │   ├── css/
-│   │   ├── auth.css  (35 lines)
-│   │   └── site.css  (1404 lines)
+│   │   └── site.css  (866 lines)
 │   ├── js/
 │   │   ├── auth.js  (125 lines)
 │   │   ├── chat.js  (32 lines)
 │   │   ├── retry.js  (57 lines)
+│   │   ├── site.js  (143 lines)
 │   │   └── sort.js  (33 lines)
 │   └── vendor/
 │       └── htmx-2.0.4.min.js  (1 lines)
 ├── templates/
 │   ├── admin/
 │   │   └── index.html  (13 lines)
-│   ├── 403.html  (11 lines)
-│   ├── 404.html  (11 lines)
-│   ├── 500.html  (12 lines)
-│   ├── 503.html  (26 lines)
-│   └── base.html  (82 lines)
+│   ├── 403.html  (12 lines)
+│   ├── 404.html  (12 lines)
+│   ├── 500.html  (13 lines)
+│   ├── 503.html  (27 lines)
+│   └── base.html  (95 lines)
 ├── tests/
 │   ├── evals/
 │   │   ├── __init__.py  (0 lines)
@@ -736,16 +740,16 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_account_pages.py  (57 lines)
 │   │   ├── test_admin_role_sync.py  (84 lines)
 │   │   ├── test_base_template.py  (99 lines)
-│   │   ├── test_charity_addition.py  (546 lines)
+│   │   ├── test_charity_addition.py  (544 lines)
 │   │   ├── test_charity_admin.py  (112 lines)
 │   │   ├── test_charity_edit.py  (348 lines)
 │   │   ├── test_dashboard_router.py  (158 lines)
-│   │   ├── test_login_pages.py  (177 lines)
+│   │   ├── test_login_pages.py  (178 lines)
 │   │   ├── test_member_dashboard.py  (132 lines)
 │   │   ├── test_member_role_check.py  (99 lines)
 │   │   ├── test_multi_role_signup.py  (148 lines)
 │   │   ├── test_owner_signup.py  (333 lines)
-│   │   ├── test_owner_stats.py  (123 lines)
+│   │   ├── test_owner_stats.py  (133 lines)
 │   │   ├── test_password_reset.py  (99 lines)
 │   │   ├── test_rabbi_haskama.py  (303 lines)
 │   │   ├── test_rabbi_request.py  (593 lines)
@@ -796,7 +800,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_recommendations.py  (110 lines)
 │   │   ├── test_repositories.py  (227 lines)
 │   │   ├── test_reset_caches_command.py  (34 lines)
-│   │   ├── test_reviews.py  (140 lines)
+│   │   ├── test_reviews.py  (141 lines)
 │   │   ├── test_search.py  (181 lines)
 │   │   ├── test_search_rabbis.py  (51 lines)
 │   │   ├── test_search_repository.py  (151 lines)
@@ -812,7 +816,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_views.py  (11 lines)
 │   │   ├── test_views_clamp.py  (42 lines)
 │   │   ├── test_views_filter.py  (271 lines)
-│   │   ├── test_views_listing.py  (281 lines)
+│   │   ├── test_views_listing.py  (285 lines)
 │   │   ├── test_views_search.py  (177 lines)
 │   │   ├── test_views_sort.py  (150 lines)
 │   │   └── test_wake_db_command.py  (103 lines)
@@ -903,24 +907,24 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/accounts/services/signup.py` | python | 82 | The accounts services — signup. |
 | `apps/accounts/signup.py` | python | 342 | Member signup with an emailed 6-digit code (§6.2.2, D-YOSEF-member-signup). |
 | `apps/accounts/tasks.py` | python | 41 | Emails accounts sends, through Celery (§4.14). |
-| `apps/accounts/templates/accounts/_also_roles.html` | template | 14 | template |
+| `apps/accounts/templates/accounts/_also_roles.html` | template | 19 | template |
 | `apps/accounts/templates/accounts/_owner_charity_results.html` | template | 16 | template |
 | `apps/accounts/templates/accounts/_password_input.html` | template | 12 | A password box with an eye button that shows or hides what was typed. Without JavaScript the button stays hidden and the box stays a password box. Use |
-| `apps/accounts/templates/accounts/_terms.html` | template | 16 | The terms every account accepts (D-106). One file so the three signup pages cannot drift. |
-| `apps/accounts/templates/accounts/add_member.html` | template | 19 | page: Become a member · MaaserMart |
-| `apps/accounts/templates/accounts/choose_application.html` | template | 42 | page: Add a role · MaaserMart |
-| `apps/accounts/templates/accounts/choose_dashboard.html` | template | 15 | page: Choose a dashboard · MaaserMart |
+| `apps/accounts/templates/accounts/_terms.html` | template | 20 | The terms every account accepts (D-106). One file so the three signup pages cannot drift. |
+| `apps/accounts/templates/accounts/add_member.html` | template | 17 | page: Become a member · MaaserMart |
+| `apps/accounts/templates/accounts/choose_application.html` | template | 38 | page: Add a role · MaaserMart |
+| `apps/accounts/templates/accounts/choose_dashboard.html` | template | 13 | page: Choose a dashboard · MaaserMart |
 | `apps/accounts/templates/accounts/login.html` | template | 26 | page: Log in · MaaserMart |
-| `apps/accounts/templates/accounts/owner_application.html` | template | 23 | page: Claim your charity · MaaserMart |
-| `apps/accounts/templates/accounts/owner_signup.html` | template | 32 | page: Sign up as a charity owner · MaaserMart |
-| `apps/accounts/templates/accounts/password_reset.html` | template | 20 | page: Reset your password · MaaserMart |
-| `apps/accounts/templates/accounts/password_reset_confirm.html` | template | 32 | page: Choose a new password · MaaserMart |
-| `apps/accounts/templates/accounts/password_reset_done.html` | template | 14 | page: Check your email · MaaserMart |
-| `apps/accounts/templates/accounts/pending.html` | template | 17 | page: Your application · MaaserMart |
+| `apps/accounts/templates/accounts/owner_application.html` | template | 24 | page: Claim your charity · MaaserMart |
+| `apps/accounts/templates/accounts/owner_signup.html` | template | 34 | page: Sign up as a charity owner · MaaserMart |
+| `apps/accounts/templates/accounts/password_reset.html` | template | 18 | page: Reset your password · MaaserMart |
+| `apps/accounts/templates/accounts/password_reset_confirm.html` | template | 28 | page: Choose a new password · MaaserMart |
+| `apps/accounts/templates/accounts/password_reset_done.html` | template | 13 | page: Check your email · MaaserMart |
+| `apps/accounts/templates/accounts/pending.html` | template | 19 | page: Your application · MaaserMart |
 | `apps/accounts/templates/accounts/rabbi_application.html` | template | 30 | page: Rabbi application · MaaserMart |
-| `apps/accounts/templates/accounts/rabbi_signup.html` | template | 32 | page: Sign up as a rabbi · MaaserMart |
-| `apps/accounts/templates/accounts/signup.html` | template | 33 | page: Sign up · MaaserMart |
-| `apps/accounts/templates/accounts/signup_choice.html` | template | 35 | page: Sign up · MaaserMart |
+| `apps/accounts/templates/accounts/rabbi_signup.html` | template | 34 | page: Sign up as a rabbi · MaaserMart |
+| `apps/accounts/templates/accounts/signup.html` | template | 35 | page: Sign up · MaaserMart |
+| `apps/accounts/templates/accounts/signup_choice.html` | template | 18 | page: Sign up · MaaserMart |
 | `apps/accounts/templates/accounts/signup_verify.html` | template | 26 | page: Enter your code · MaaserMart |
 | `apps/accounts/urls.py` | python | 29 |  |
 | `apps/accounts/views/__init__.py` | python (package marker) | 75 | package marker. |
@@ -1237,7 +1241,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/charities/apps.py` | python | 34 | Django's app configuration for this app. |
 | `apps/charities/contracts.py` | python | 227 | Read models for the charity listing. |
 | `apps/charities/filters.py` | python | 408 | The listing's filter groups, as §6.2.4 defines them (D-045). |
-| `apps/charities/forms.py` | python | 84 | Forms for the charity page. |
+| `apps/charities/forms.py` | python | 86 | Forms for the charity page. |
 | `apps/charities/management/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/charities/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/charities/management/commands/log_listing_order.py` | python | 44 | Log the default charity listing order, for the audit trail (SRS 3.4.2). |
@@ -1259,19 +1263,20 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/charities/services/writes.py` | python | 131 | Charity writes: creating a value shape and recording every save (D-039, D-052). |
 | `apps/charities/sorting.py` | python | 188 | The listing's sort orders, as §6.2.5 defines them (D-048). |
 | `apps/charities/state.py` | python | 159 | The listing's whole URL state, in one value (audit S1, S7; D-068). |
-| `apps/charities/templates/charities/_request_field.html` | template | 11 | template |
+| `apps/charities/templates/charities/_request_field.html` | template | 18 | template |
+| `apps/charities/templates/charities/_request_fields.html` | template | 13 | template |
 | `apps/charities/templates/charities/add.html` | template | 41 | page: Add a charity · MaaserMart |
-| `apps/charities/templates/charities/add_done.html` | template | 9 | page: Request sent · MaaserMart |
-| `apps/charities/templates/charities/detail.html` | template | 172 | page: {{ charity.name }} &middot; MaaserMart |
-| `apps/charities/templates/charities/edit.html` | template | 16 | page: Edit {{ charity_name }} · MaaserMart |
-| `apps/charities/templates/charities/edit_sent.html` | template | 9 | page: Changes sent · MaaserMart |
-| `apps/charities/templates/charities/filters.html` | template | 81 | The listing's filter sidebar (§6.2.4, D-045). Amazon-style: groups on the left, results on the right. Everything is a plain GET form, so filters live  |
-| `apps/charities/templates/charities/listing.html` | template | 175 | page: Charities &middot; MaaserMart |
-| `apps/charities/templates/charities/search.html` | template | 45 | The listing's search bar (§6.2.6, D-054). A plain GET form, like the sort and filter controls, so the term lives in the URL and the browser's Back but |
-| `apps/charities/templates/charities/sort.html` | template | 43 | The listing's sort control (§6.2.5, D-048): one dropdown and two direction buttons, all in a plain GET form, so the order lives in the URL like the re |
+| `apps/charities/templates/charities/add_done.html` | template | 10 | page: Request sent · MaaserMart |
+| `apps/charities/templates/charities/detail.html` | template | 162 | page: {{ charity.name }} &middot; MaaserMart |
+| `apps/charities/templates/charities/edit.html` | template | 18 | page: Edit {{ charity_name }} · MaaserMart |
+| `apps/charities/templates/charities/edit_sent.html` | template | 10 | page: Changes sent · MaaserMart |
+| `apps/charities/templates/charities/filters.html` | template | 77 | The listing's filter sidebar (§6.2.4, D-045). Amazon-style: groups on the left, results on the right. Everything is a plain GET form, so filters live  |
+| `apps/charities/templates/charities/listing.html` | template | 133 | page: Charities &middot; MaaserMart |
+| `apps/charities/templates/charities/search.html` | template | 39 | The listing's search bar (§6.2.6, D-054). A plain GET form, like the sort and filter controls, so the term lives in the URL and the browser's Back but |
+| `apps/charities/templates/charities/sort.html` | template | 26 | The listing's sort control (§6.2.5, D-048): one dropdown and two direction buttons, all in a plain GET form, so the order lives in the URL like the re |
 | `apps/charities/templates/charities/state.html` | template | 15 | Every parameter that describes the current result set — the search, the filters and the order — as hidden inputs, so a form that changes one of them c |
 | `apps/charities/templatetags/__init__.py` | python (package marker) | 0 | package marker. |
-| `apps/charities/templatetags/charity_images.py` | python | 26 | The one place that turns a stored `Charity.image` into a safe `src` (audit B8). |
+| `apps/charities/templatetags/charity_images.py` | python | 33 | The one place that turns a stored `Charity.image` into a safe `src` (audit B8). |
 | `apps/charities/urls.py` | python | 21 | URL table for the charities app. |
 | `apps/charities/views.py` | python | 329 | Page logic for the charities app. |
 
@@ -1611,6 +1616,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | Function | Takes | Returns |
 |---|---|---|
 | `image_src` | value | str |
+| `initials` | name | str |
 
 **`apps/charities/views.py`**
 
@@ -1822,7 +1828,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/admin.py` | python | 30 | The Django admin's view of a Ticket: read only, like the approval requests. |
 | `apps/support/admin_urls.py` | python | 15 | The admin ticket queue at /admin/tickets/ (§7.3.10, D-027). |
 | `apps/support/apps.py` | python | 15 | Django's app configuration for this app. |
-| `apps/support/context_processors.py` | python | 113 | The nav bar's links, so the template cannot advertise a page that 404s. |
+| `apps/support/context_processors.py` | python | 130 | The nav bar's links, so the template cannot advertise a page that 404s. |
 | `apps/support/contracts.py` | python | 56 | Values support hands to its own templates (D-073). |
 | `apps/support/management/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/support/management/commands/__init__.py` | python (package marker) | 0 | package marker. |
@@ -1841,10 +1847,10 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/support/tasks.py` | python | 50 | Emails support sends, queued through Celery (§4.14: email goes out through SES). |
 | `apps/support/templates/support/_guest_email.html` | template | 24 | template |
 | `apps/support/templates/support/_messages.html` | template | 2 | template |
-| `apps/support/templates/support/help.html` | template | 30 | page: Help &middot; MaaserMart |
-| `apps/support/templates/support/report.html` | template | 55 | page: Report a charity &middot; MaaserMart |
-| `apps/support/templates/support/sent.html` | template | 16 | page: Sent &middot; MaaserMart |
-| `apps/support/templates/support/ticket_queue.html` | template | 79 | Page through the open tickets rather than one long page (issue #34); Prev and Next are enough for a queue somebody works through. |
+| `apps/support/templates/support/help.html` | template | 29 | page: Help &middot; MaaserMart |
+| `apps/support/templates/support/report.html` | template | 50 | page: Report a charity &middot; MaaserMart |
+| `apps/support/templates/support/sent.html` | template | 17 | page: Sent &middot; MaaserMart |
+| `apps/support/templates/support/ticket_queue.html` | template | 78 | Page through the open tickets rather than one long page (issue #34); Prev and Next are enough for a queue somebody works through. |
 | `apps/support/urls.py` | python | 12 | Support's pages under /support/ (D-026). |
 | `apps/support/verification.py` | python | 212 | A guest proves they own an email address before filing a ticket (§6.3 Tickets, D-072). |
 | `apps/support/views/__init__.py` | python (package marker) | 29 | The support pages: help, report, and the admin ticket queue (D-101). |
@@ -1868,7 +1874,7 @@ objects, functions and tables each module defines, with the kind of each name.
 
 | Name | Kind | Fields / notes |
 |---|---|---|
-| `NavDestination` | dataclass | `label: str`, `url: str`, `members_only: bool` |
+| `NavDestination` | dataclass | `label: str`, `url: str`, `members_only: bool`, `slot: str`, `current: bool` |
 | `TicketAlert` | dataclass | `label: str`, `url: str`, `count: int` |
 
 | Function | Takes | Returns |
@@ -1878,6 +1884,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | Name | Kind |
 |---|---|
 | `NAV_DESTINATIONS` | tuple |
+| `PREFIX_CURRENT` | frozenset |
 | `QUEUE_URL_NAME` | str |
 | `LOGIN_URL_NAME` | str |
 | `SIGNUP_URL_NAME` | str |
@@ -2081,11 +2088,13 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/tools/models.py` | python | 35 | Tables owned by tools (design doc §5.2.18). |
 | `apps/tools/repositories.py` | python | 114 | Data access for the maaser ledger (§5.2.18, SRS FR 20-22). |
 | `apps/tools/services.py` | python | 244 | Public interface of the tools app (§6.1: income and donation CRUD, maaser calculation). |
+| `apps/tools/templates/tools/_hero.html` | template | 7 | template |
+| `apps/tools/templates/tools/_matches.html` | template | 10 | template |
 | `apps/tools/templates/tools/_nav.html` | template | 5 | template |
-| `apps/tools/templates/tools/edit.html` | template | 65 | page: Edit {{ ledger.noun }} &middot; MaaserMart |
-| `apps/tools/templates/tools/index.html` | template | 20 | page: Maaser tools &middot; MaaserMart |
-| `apps/tools/templates/tools/ledger.html` | template | 99 | page: {{ ledger.title }} &middot; MaaserMart |
-| `apps/tools/templates/tools/maaser.html` | template | 29 | page: Maaser calculator &middot; MaaserMart |
+| `apps/tools/templates/tools/edit.html` | template | 54 | page: Edit {{ ledger.noun }} &middot; MaaserMart |
+| `apps/tools/templates/tools/index.html` | template | 16 | page: Maaser tools &middot; MaaserMart |
+| `apps/tools/templates/tools/ledger.html` | template | 88 | page: {{ ledger.title }} &middot; MaaserMart |
+| `apps/tools/templates/tools/maaser.html` | template | 38 | page: Maaser calculator &middot; MaaserMart |
 | `apps/tools/urls.py` | python | 16 | The maaser tools pages under /tools/ (D-026, D-027). |
 | `apps/tools/views/__init__.py` | python (package marker) | 29 | The maaser tool pages, one module per job (D-101). |
 | `apps/tools/views/entries.py` | python | 110 | The maaser tool pages — entries. |
@@ -2234,7 +2243,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/chatbot/templates/chatbot/_notice.html` | template | 2 | template |
 | `apps/chatbot/templates/chatbot/_pending.html` | template | 2 | template |
 | `apps/chatbot/templates/chatbot/_reply.html` | template | 3 | template |
-| `apps/chatbot/templates/chatbot/panel.html` | template | 24 | template |
+| `apps/chatbot/templates/chatbot/panel.html` | template | 26 | template |
 | `apps/chatbot/templatetags/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/chatbot/templatetags/chat_text.py` | python | 39 | Render a chatbot answer safely (D-076). |
 | `apps/chatbot/urls.py` | python | 14 | The chatbot panel's endpoints. |
@@ -2415,13 +2424,14 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/dashboards/migrations/__init__.py` | python (package marker) | 0 | package marker. |
 | `apps/dashboards/models.py` | python | 1 |  |
 | `apps/dashboards/templates/dashboards/_charity_results.html` | template | 9 | template |
+| `apps/dashboards/templates/dashboards/_haskama_voice.html` | template | 9 | template |
 | `apps/dashboards/templates/dashboards/admin.html` | template | 34 | template |
-| `apps/dashboards/templates/dashboards/dashboard.html` | template | 49 | page: Your dashboard &middot; MaaserMart |
-| `apps/dashboards/templates/dashboards/haskama_form.html` | template | 34 | page: Haskama for {{ charity_name }} · MaaserMart |
-| `apps/dashboards/templates/dashboards/owner.html` | template | 105 | page: Charity owner dashboard · MaaserMart |
-| `apps/dashboards/templates/dashboards/rabbi.html` | template | 51 | page: Rabbi dashboard · MaaserMart |
-| `apps/dashboards/templates/dashboards/supporter.html` | template | 55 | page: Technical supporter · MaaserMart |
-| `apps/dashboards/templates/dashboards/supporter_logs.html` | template | 39 | page: Ticket {{ log.ticket_id }} record · MaaserMart |
+| `apps/dashboards/templates/dashboards/dashboard.html` | template | 51 | page: Your dashboard &middot; MaaserMart |
+| `apps/dashboards/templates/dashboards/haskama_form.html` | template | 30 | page: Haskama for {{ charity_name }} · MaaserMart |
+| `apps/dashboards/templates/dashboards/owner.html` | template | 68 | page: Charity owner dashboard · MaaserMart |
+| `apps/dashboards/templates/dashboards/rabbi.html` | template | 37 | page: Rabbi dashboard · MaaserMart |
+| `apps/dashboards/templates/dashboards/supporter.html` | template | 59 | page: Technical supporter · MaaserMart |
+| `apps/dashboards/templates/dashboards/supporter_logs.html` | template | 32 | page: Ticket {{ log.ticket_id }} record · MaaserMart |
 | `apps/dashboards/urls.py` | python | 32 | Role dashboards and the member dashboard (§6.2.1, D-YOSEF-dashboard-router). |
 | `apps/dashboards/views/__init__.py` | python (package marker) | 53 | The dashboards: one module per role, and the router that picks one (D-101). |
 | `apps/dashboards/views/admin.py` | python | 26 | The role dashboards — admin. |
@@ -2685,12 +2695,12 @@ objects, functions and tables each module defines, with the kind of each name.
 
 | File | Kind | Lines | What it is |
 |---|---|---|---|
-| `templates/403.html` | template | 11 | page: Not allowed &middot; MaaserMart |
-| `templates/404.html` | template | 11 | page: Page not found &middot; MaaserMart |
-| `templates/500.html` | template | 12 | page: Something went wrong &middot; MaaserMart |
-| `templates/503.html` | template | 26 | page: MaaserMart is waking up |
+| `templates/403.html` | template | 12 | page: Not allowed &middot; MaaserMart |
+| `templates/404.html` | template | 12 | page: Page not found &middot; MaaserMart |
+| `templates/500.html` | template | 13 | page: Something went wrong &middot; MaaserMart |
+| `templates/503.html` | template | 27 | page: MaaserMart is waking up |
 | `templates/admin/index.html` | template | 13 | template |
-| `templates/base.html` | template | 82 | page: MaaserMart |
+| `templates/base.html` | template | 95 | page: MaaserMart |
 
 ### 5.14 static — CSS, JS, vendor, images
 
@@ -2708,11 +2718,11 @@ objects, functions and tables each module defines, with the kind of each name.
 | `static/charities/img/charity-10.svg` | image | 7 |  |
 | `static/charities/img/charity-11.svg` | image | 7 |  |
 | `static/charities/img/charity-12.svg` | image | 7 |  |
-| `static/css/auth.css` | stylesheet | 35 |  |
-| `static/css/site.css` | stylesheet | 1404 |  |
+| `static/css/site.css` | stylesheet | 866 |  |
 | `static/js/auth.js` | javascript | 125 |  |
 | `static/js/chat.js` | javascript | 32 |  |
 | `static/js/retry.js` | javascript | 57 |  |
+| `static/js/site.js` | javascript | 143 |  |
 | `static/js/sort.js` | javascript | 33 |  |
 | `static/vendor/htmx-2.0.4.min.js` | javascript | 1 |  |
 
@@ -2735,16 +2745,16 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/integration/test_account_pages.py` | python | 57 | Existing members can sign in safely and reach their dashboard. |
 | `tests/integration/test_admin_role_sync.py` | python | 84 | Django admin edits to CHARITY_OWNER keep the charity-owner role in step (C5). |
 | `tests/integration/test_base_template.py` | python | 99 | The base template and nav bar (design doc §7.2, D-026, D-029, D-037, audit B1, A3). |
-| `tests/integration/test_charity_addition.py` | python | 546 | Adding a charity: anyone asks, an admin approves (§6.2.14, D-YOSEF-charity-addition). |
+| `tests/integration/test_charity_addition.py` | python | 544 | Adding a charity: anyone asks, an admin approves (§6.2.14, D-YOSEF-charity-addition). |
 | `tests/integration/test_charity_admin.py` | python | 112 | Django admin changes charity visibility only through the services (D-038, D-039). |
 | `tests/integration/test_charity_edit.py` | python | 348 | Editing a charity: an owner asks, an admin approves each change (D-YOSEF-charity-edit). |
 | `tests/integration/test_dashboard_router.py` | python | 158 | The nav's Dashboard link and the charity owner dashboard (D-YOSEF-dashboard-router). |
-| `tests/integration/test_login_pages.py` | python | 177 | Login, logout and chooser pages (§6.2.1, D-YOSEF-accounts-login). |
+| `tests/integration/test_login_pages.py` | python | 178 | Login, logout and chooser pages (§6.2.1, D-YOSEF-accounts-login). |
 | `tests/integration/test_member_dashboard.py` | python | 132 | Member dashboard: private activity, recommendation actions, and navigation. |
 | `tests/integration/test_member_role_check.py` | python | 99 | The member dashboard and its actions are for the member role (D-YOSEF-member-check). |
 | `tests/integration/test_multi_role_signup.py` | python | 148 | One signup may ask for several roles at once (D-100). |
 | `tests/integration/test_owner_signup.py` | python | 333 | Charity owner signup: claiming a charity and the admin deciding it (D-YOSEF-owner-signup). |
-| `tests/integration/test_owner_stats.py` | python | 123 | The numbers on the charity owner dashboard (§6.2.12, FR 10, UC-09). |
+| `tests/integration/test_owner_stats.py` | python | 133 | The numbers on the charity owner dashboard (§6.2.12, FR 10, UC-09). |
 | `tests/integration/test_password_reset.py` | python | 99 | Password reset by email (SRS FR 14-16, D-088). |
 | `tests/integration/test_rabbi_haskama.py` | python | 303 | The rabbi dashboard and writing a haskama (§6.2.9, UC-06). |
 | `tests/integration/test_rabbi_request.py` | python | 593 | Rabbi signup, the application, its status page and the admin queue (D-YOSEF-rabbi-signup). |
@@ -2790,7 +2800,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_recommendations.py` | python | 110 | Recommendation ranking, privacy and activity semantics (§6.2.11). |
 | `tests/unit/test_repositories.py` | python | 227 | Tests for the Postgres-backed repository. |
 | `tests/unit/test_reset_caches_command.py` | python | 34 | Clearing the shared caches, and only on a development database (D-104). |
-| `tests/unit/test_reviews.py` | python | 140 | Members can write and edit one review; everyone can read it. |
+| `tests/unit/test_reviews.py` | python | 141 | Members can write and edit one review; everyone can read it. |
 | `tests/unit/test_search.py` | python | 181 | The §6.2.6 search vocabulary and the URL it reads (D-054). |
 | `tests/unit/test_search_rabbis.py` | python | 51 | search_rabbis lists only approved rabbis (D-058). |
 | `tests/unit/test_search_repository.py` | python | 151 | §6.2.6 search, applied to real rows (D-054). |
@@ -2806,7 +2816,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_views.py` | python | 11 | Black-box page contracts for the listing (design doc §6.2.x). |
 | `tests/unit/test_views_clamp.py` | python | 42 | Black-box page contracts: out-of-range numbers being clamped visibly (D-046). |
 | `tests/unit/test_views_filter.py` | python | 271 | Black-box page contracts: domain, location and rabbi filters. |
-| `tests/unit/test_views_listing.py` | python | 281 | Black-box page contracts: the listing, its page size and its pagination. |
+| `tests/unit/test_views_listing.py` | python | 285 | Black-box page contracts: the listing, its page size and its pagination. |
 | `tests/unit/test_views_search.py` | python | 177 | Black-box page contracts: the tracer-bullet search (D-050). |
 | `tests/unit/test_views_sort.py` | python | 150 | Black-box page contracts: ordering by name, rating, activity and recency. |
 | `tests/unit/test_wake_db_command.py` | python | 103 | `manage.py wake_db`: the CLI half of the wake gate (D-070). |
@@ -2819,8 +2829,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2939 |  |
-| `docs/DECISIONS.md` | markdown | 1698 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2946 |  |
+| `docs/DECISIONS.md` | markdown | 1704 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |

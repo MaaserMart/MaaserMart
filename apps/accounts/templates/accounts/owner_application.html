@@ -1,23 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Claim your charity · MaaserMart{% endblock %}
 {% block content %}
-<section class="auth">
-  <h1 class="auth__title">Claim your charity</h1>
-  <p class="empty">Search for your charity and choose it. An admin checks with you by email that you run it, then emails you when your charity owner account is open. Until then you can log in to see how your application is doing.</p>
-  {% if error %}<p class="auth__error" role="alert">{{ error }}</p>{% endif %}
+<div class="page">
+  <h1 class="title">Claim your charity</h1>
+  <p class="lede">Search for your charity and choose it. An admin checks with you by email that you run it, then emails you when your charity owner account is open. Until then you can log in to see how your application is doing.</p>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="get" action="{% url 'accounts:owner_application' %}" role="search">
-    <label class="auth__field">
-      <span class="auth__label">Your charity's name</span>
-      <input class="auth__input" type="search" name="q" value="{{ term }}" maxlength="100"
-             autocomplete="off" autofocus
+    <label class="field">
+      <span class="visually-hidden">Your charity's name</span>
+      <input class="in" type="search" name="q" value="{{ term }}" maxlength="100"
+             autocomplete="off" autofocus placeholder="Your charity's name"
              hx-get="{% url 'accounts:owner_application' %}"
              hx-trigger="input changed delay:300ms, search"
              hx-target="#charity-results">
     </label>
   </form>
   <div id="charity-results">{% include "accounts/_owner_charity_results.html" %}</div>
-
-  <h2 class="auth__label">Not listed?</h2>
-  <p><a class="filters__apply auth__submit" href="{{ add_charity_url }}">Add a charity</a></p>
-</section>
+  <section class="section">
+    <h2 class="label">Not listed?</h2>
+    <p><a class="btn btn--soft btn--small" href="{{ add_charity_url }}">Add a charity</a></p>
+  </section>
+</div>
 {% endblock %}

@@ -1,0 +1,10 @@
+{# The charity picker's results: plain links that carry the chosen id (D-091). #}
+{% if matches %}
+  <nav class="rows rows--links" aria-label="Matching charities">
+    {% for match in matches %}
+      <a class="row" href="{{ base_url }}?q={{ query|urlencode }}&charity={{ match.id }}">{{ match.name }}</a>
+    {% endfor %}
+  </nav>
+{% elif query %}
+  <p class="note">No charity matched "{{ query }}".</p>
+{% endif %}

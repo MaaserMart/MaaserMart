@@ -120,7 +120,7 @@ class ListingPageTest(TestCase):
 
         self.assertContains(response, 'id="jump-page"')
 
-    def test_divider_sits_between_domain_and_location_chips(self) -> None:
+    def test_domains_come_before_locations_as_separate_items(self) -> None:
         domain = Domain.objects.create(name="Free loans")
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")
         charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
@@ -134,19 +134,23 @@ class ListingPageTest(TestCase):
         # offers the same strings, so look inside the card only.
         card = body[body.index("charity-card") :]
         card = card[: card.index("</a>")]
-        self.assertIn("chip-divider", card)
-        chip_divider = card.index('class="chip-divider"')
-        self.assertLess(card.index("Free loans"), chip_divider)
-        self.assertLess(chip_divider, card.index("Lakewood, NJ, USA"))
+        # The meta line is a `dots` list: each item is its own span, and the
+        # stylesheet draws the separator between items (D-111).
+        self.assertLess(
+            card.index("<span>Free loans</span>"), card.index("<span>Lakewood, NJ, USA</span>")
+        )
 
-    def test_no_divider_when_a_charity_has_no_domains(self) -> None:
+    def test_no_empty_domain_item_when_a_charity_has_no_domains(self) -> None:
         location = Location.objects.create(name="Lakewood", region="NJ", country="USA")
         charity = Charity.objects.create(is_visible=True, name="Keren L'Dugma")
         charity.locations.add(location)
 
-        response = self.client.get(self.url)
+        body = self.client.get(self.url).content.decode()
 
-        self.assertNotContains(response, "chip-divider")
+        card = body[body.index("charity-card") :]
+        card = card[: card.index("</a>")]
+        self.assertIn("<span>Lakewood, NJ, USA</span>", card)
+        self.assertNotIn("<span></span>", card)
 
     def test_image_is_served_from_static(self) -> None:
         Charity.objects.create(

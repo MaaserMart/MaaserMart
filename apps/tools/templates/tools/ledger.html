@@ -3,97 +3,86 @@
 {% block title %}{{ ledger.title }} &middot; MaaserMart{% endblock %}
 
 {% block content %}
-  <section class="tools-page">
-    <h1>{{ ledger.title }}</h1>
+  {% url ledger.url_name as ledger_url %}
+  <div class="page page--wide">
+    <h1 class="visually-hidden">{{ ledger.title }}</h1>
     {% include "tools/_nav.html" %}
-    <p>{{ ledger.intro }}</p>
 
     {% for message in messages %}
-      <p class="ticket-form__notice" role="status">{{ message }}</p>
+      <p class="note section-top" role="status">{{ message }}</p>
     {% endfor %}
 
-    <form class="tools-form" method="post" action="{% url ledger.url_name %}">
+    <form class="section-top" method="post" action="{{ ledger_url }}">
       {% csrf_token %}
-      {% if error %}<p class="ticket-form__error" role="alert">{{ error }}</p>{% endif %}
-      <label>Amount
-        <input type="text" name="amount" inputmode="decimal" required value="{{ form.amount }}">
-      </label>
-      <label>Date
-        <input type="date" name="date" max="{{ today }}" value="{{ form.date|default:today }}">
-      </label>
-      <label class="tools-form__note">Note (optional)
-        <input type="text" name="note" maxlength="{{ max_note_length }}" value="{{ form.note }}">
-      </label>
-
-      {% if show_charity %}
-        {# SRS FR 20, D-091: a donation may name the charity it went to. #}
-        <fieldset class="tools-form__charity">
-          <legend>Charity (optional)</legend>
-          {% if chosen %}
-            <p>
-              {{ chosen.name }}
-              <a class="button button--link" href="{% url ledger.url_name %}">Change</a>
-            </p>
-            <input type="hidden" name="charity" value="{{ chosen.id }}">
-          {% else %}
-            <p class="tools-note">Leave it empty for a donation that is not tied to one charity.</p>
-          {% endif %}
-        </fieldset>
-      {% endif %}
-
-      <button class="button" type="submit">Add {{ ledger.noun }}</button>
+      {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+      <div class="sentence">
+        <span>{% if show_charity %}I gave{% else %}I earned{% endif %}</span>
+        <label class="visually-hidden" for="t-amount">Amount</label>
+        <input class="blank blank--money" id="t-amount" type="text" name="amount" inputmode="decimal" required value="{{ form.amount }}" placeholder="0">
+        <span>on</span>
+        <label class="visually-hidden" for="t-date">Date</label>
+        <input class="blank blank--date" id="t-date" type="date" name="date" max="{{ today }}" value="{{ form.date|default:today }}">
+        {% if show_charity %}
+          {# SRS FR 20, D-091: a donation may name the charity it went to. #}
+          <fieldset class="bare sentence__charity">
+            <legend class="visually-hidden">Charity (optional)</legend>
+            {% if chosen %}
+              <span>to</span>
+              <span class="sentence__chosen">{{ chosen.name }}<a class="textbtn textbtn--soft" href="{{ ledger_url }}">Change</a></span>
+              <input type="hidden" name="charity" value="{{ chosen.id }}">
+            {% endif %}
+          </fieldset>
+        {% endif %}
+        <button class="btn" type="submit">Add {{ ledger.noun }}</button>
+      </div>
+      <details class="more sentence-extra"{% if form.note %} open{% endif %}>
+        <summary>Add a note</summary>
+        <label class="visually-hidden" for="t-note">Note (optional)</label>
+        <input class="blank blank--note" id="t-note" type="text" name="note" maxlength="{{ max_note_length }}" value="{{ form.note }}" placeholder="Note (optional)">
+      </details>
     </form>
 
     {% if show_charity %}
-      <form class="tools-form" method="get" action="{% url ledger.url_name %}">
-        <label>Find a charity by name
-          <input type="search" name="q" value="{{ query }}">
-        </label>
-        <button class="button button--secondary" type="submit">Find</button>
+      <form class="find" method="get" action="{{ ledger_url }}">
+        <label for="t-find">Find a charity by name</label>
+        <input class="in in--small" id="t-find" type="search" name="q" value="{{ query }}">
+        <button class="btn btn--soft btn--small" type="submit">Find</button>
       </form>
-      {% if matches %}
-        <ul class="charity-list">
-          {% for match in matches %}
-            <li>
-              <a class="charity-card auth__choice"
-                 href="{% url ledger.url_name %}?q={{ query|urlencode }}&charity={{ match.id }}">{{ match.name }}</a>
-            </li>
-          {% endfor %}
-        </ul>
-      {% elif query %}
-        <p class="tools-note">No charity matched "{{ query }}".</p>
-      {% endif %}
+      {% include "tools/_matches.html" with base_url=ledger_url %}
+      {% if not chosen %}<p class="note">Leave the charity out for a donation that is not tied to one charity.</p>{% endif %}
     {% endif %}
 
+    <p class="note">{{ ledger.intro }}</p>
+
     {% if entries %}
-      <table class="tools-ledger">
+      <table class="ledger section">
         <thead>
-          <tr><th scope="col">Date</th><th scope="col">Amount</th>{% if show_charity %}<th scope="col">Charity</th>{% endif %}<th scope="col">Note</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+          <tr><th scope="col">Date</th>{% if show_charity %}<th scope="col">Charity</th>{% endif %}<th scope="col">Note</th><th scope="col" class="amt">Amount</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
         </thead>
         <tbody>
           {% for entry in entries %}
             <tr>
-              <td>{{ entry.date|date:"Y-m-d" }}</td>
-              <td>{{ entry.amount|floatformat:"2g" }}</td>
+              <td class="when"><time datetime="{{ entry.date|date:'Y-m-d' }}">{{ entry.date|date:"j M Y" }}</time></td>
               {% if show_charity %}<td>{{ entry.charity_name|default:"" }}</td>{% endif %}
               <td>{{ entry.note }}</td>
-              <td>
+              <td class="amt">{{ entry.amount|floatformat:"2g" }}</td>
+              <td class="acts">
                 {# SRS FR 20/21: a line can be changed as well as removed. #}
-                <a class="button button--link" href="{% url 'tools:edit' type entry.id %}">Edit</a>
+                <a class="textbtn" href="{% url 'tools:edit' type entry.id %}">Edit</a>
                 <form method="post" action="{% url 'tools:delete' type entry.id %}">
                   {% csrf_token %}
-                  <button class="button button--link" type="submit">Remove</button>
+                  <button class="textbtn textbtn--soft textbtn--danger" type="submit">Remove</button>
                 </form>
               </td>
             </tr>
           {% endfor %}
         </tbody>
         <tfoot>
-          <tr><th scope="row">Total</th><td>{{ total|floatformat:"2g" }}</td><td colspan="{% if show_charity %}3{% else %}2{% endif %}"></td></tr>
+          <tr><th scope="row" colspan="{% if show_charity %}3{% else %}2{% endif %}">Total</th><td class="amt">{{ total|floatformat:"2g" }}</td><td></td></tr>
         </tfoot>
       </table>
     {% else %}
-      <p class="tools-note">No {{ ledger.noun }} recorded yet.</p>
+      <p class="note section">No {{ ledger.noun }} recorded yet.</p>
     {% endif %}
-  </section>
+  </div>
 {% endblock %}

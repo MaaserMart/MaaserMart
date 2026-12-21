@@ -34,18 +34,25 @@ class NavDestination:
     label: str
     url: str
     members_only: bool = False
+    slot: str = "lead"
+    current: bool = False
 
 
-# §7.2's nav, in the order the bar shows it (D-026, D-027). The account links
-# are separate because they change with the session (D-033). Requesting and
-# reporting a charity are buttons on the charity pages, not nav links
-# (D-YOSEF-charity-buttons).
-NAV_DESTINATIONS: tuple[tuple[str, str, bool], ...] = (
-    ("charities:listing", "Charities", False),
-    ("tools:index", "Maaser tools", True),
-    ("dashboards:dashboard", "Dashboard", False),
-    ("support:help", "Help", False),
+# §7.2's nav (D-026, D-027). The account links are separate because they change
+# with the session (D-033). Requesting and reporting a charity are buttons on
+# the charity pages, not nav links (D-YOSEF-charity-buttons).
+#
+# The slot is where the site 3 bar puts the link (D-111): "lead" before the
+# role tabs, "end" after them, "tail" in the small grey group at the right.
+# A link whose page has sub-pages (the listing's /charity/<id>/) is current on
+# them too; the dashboard is not, because each role tab is its own sub-page.
+NAV_DESTINATIONS: tuple[tuple[str, str, bool, str], ...] = (
+    ("charities:listing", "Charities", False, "lead"),
+    ("dashboards:dashboard", "Dashboard", False, "lead"),
+    ("support:help", "Help", False, "end"),
+    ("tools:index", "Maaser tools", True, "tail"),
 )
+PREFIX_CURRENT = frozenset({"charities:listing", "tools:index"})
 
 
 @dataclass(frozen=True)
@@ -96,14 +103,24 @@ def nav(request) -> dict:
     link to a 404. The bar is then short, which is honest: the alternative was
     eight destinations and seven dead ends.
     """
+    path = getattr(request, "path", "")
     destinations = [
-        NavDestination(label=label, url=url, members_only=members_only)
-        for name, label, members_only in NAV_DESTINATIONS
+        NavDestination(
+            label=label,
+            url=url,
+            members_only=members_only,
+            slot=slot,
+            current=path == url or (name in PREFIX_CURRENT and path.startswith(url)),
+        )
+        for name, label, members_only, slot in NAV_DESTINATIONS
         if (url := _url_of(name)) is not None
     ]
     return {
         "nav": {
             "destinations": destinations,
+            "lead": [d for d in destinations if d.slot == "lead"],
+            "end": [d for d in destinations if d.slot == "end"],
+            "tail": [d for d in destinations if d.slot == "tail"],
             "login_url": _url_of(LOGIN_URL_NAME),
             "signup_url": _url_of(SIGNUP_URL_NAME),
             "logout_url": _url_of(LOGOUT_URL_NAME),

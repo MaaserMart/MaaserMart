@@ -12,55 +12,68 @@
   <script defer src="{% static 'js/retry.js' %}"></script>
   {# The password eye and the code boxes, plain script under the CSP (D-YOSEF-csp-widgets). #}
   <script defer src="{% static 'js/auth.js' %}"></script>
+  {# The site 3 behaviours: bar fold, listing search, filters, aside, 503 count (D-111). #}
+  <script defer src="{% static 'js/site.js' %}"></script>
 </head>
 <body>
-  {# A11y: the first thing on the page is a way past the eight-item nav (A3). #}
+  {# A11y: the first thing on the page is a way past the nav (A3). #}
   <a class="skip-link" href="#main">Skip to content</a>
 
   {# Nav bar from design doc §7.2. Every link is built from a URL pattern, so #}
   {# a route that does not exist yet is not advertised (B1, S4). #}
   <nav class="nav" aria-label="Main">
-    <ul class="nav__list">
-      {% for destination in nav.destinations %}
-        {# A link a member-only page answers 404 to is not offered (§6.3.1, D-098). #}
-        {# A visitor still sees it: it leads to the login page, then the member page. #}
-        {% if not destination.members_only or not user.is_authenticated or is_member %}
-          <li><a href="{{ destination.url }}">{{ destination.label }}</a></li>
-        {% endif %}
-      {% endfor %}
-
-      {% if user.is_authenticated %}
-        {% if can_apply %}
-          <li><a href="{% url 'accounts:apply' %}">Add a role</a></li>
-        {% endif %}
-        {% for tab in account_tabs %}
-          <li><a href="{{ tab.url }}">{{ tab.label }}</a></li>
+    <div class="nav__in">
+      {# The site 3 bar (D-111): the main links, then a small grey tail. On a #}
+      {# phone site.js folds it to the nav__keep links and a More button. #}
+      <div class="nav__links">
+        {% for d in nav.lead %}
+          {# A link a member-only page answers 404 to is not offered (§6.3.1, D-098). #}
+          {# A visitor still sees it: it leads to the login page, then the member page. #}
+          {% if not d.members_only or not user.is_authenticated or is_member %}
+            <a {% if forloop.first or user.is_authenticated %}class="nav__keep" {% endif %}href="{{ d.url }}"{% if d.current %} aria-current="page"{% endif %}>{{ d.label }}</a>
+          {% endif %}
         {% endfor %}
-        {# An admin sees how many tickets await an answer (D-093, FR 18). #}
-        {% if nav.ticket_alert %}
-          <li>
-            <a href="{{ nav.ticket_alert.url }}" class="nav__alert">
-              {{ nav.ticket_alert.label }}<span class="visually-hidden"> awaiting an answer</span>
-            </a>
-          </li>
+        {% if user.is_authenticated %}
+          {% for tab in account_tabs %}
+            <a href="{{ tab.url }}"{% if request.path == tab.url %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+          {% endfor %}
+          {# An admin sees how many tickets await an answer (D-093, FR 18). #}
+          {% if nav.ticket_alert %}
+            <a href="{{ nav.ticket_alert.url }}" class="nav__alert">{{ nav.ticket_alert.label }}<span class="visually-hidden"> awaiting an answer</span><span class="nav__dot" aria-hidden="true"></span></a>
+          {% endif %}
         {% endif %}
-        {% if nav.logout_url %}
-          <li>
-            <form method="post" action="{{ nav.logout_url }}">
+        {% for d in nav.end %}
+          {% if not d.members_only or not user.is_authenticated or is_member %}
+            <a href="{{ d.url }}"{% if d.current %} aria-current="page"{% endif %}>{{ d.label }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if user.is_authenticated %}
+          {% if nav.logout_url %}
+            <form class="nav__out" method="post" action="{{ nav.logout_url }}">
               {% csrf_token %}
               <button type="submit">Log out</button>
             </form>
-          </li>
+          {% endif %}
+        {% else %}
+          {% if nav.login_url %}
+            <a href="{{ nav.login_url }}"{% if request.path == nav.login_url %} aria-current="page"{% endif %}>Log in</a>
+          {% endif %}
+          {% if nav.signup_url %}
+            <a class="nav__signup nav__keep" href="{{ nav.signup_url }}"{% if request.path == nav.signup_url %} aria-current="page"{% endif %}>Sign up</a>
+          {% endif %}
         {% endif %}
-      {% else %}
-        {% if nav.login_url %}
-          <li><a href="{{ nav.login_url }}">Log in</a></li>
+      </div>
+      <div class="nav__tail">
+        {% for d in nav.tail %}
+          {% if not d.members_only or not user.is_authenticated or is_member %}
+            <a href="{{ d.url }}"{% if d.current %} aria-current="page"{% endif %}>{{ d.label }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if user.is_authenticated and can_apply %}
+          <a href="{% url 'accounts:apply' %}">Add a role</a>
         {% endif %}
-        {% if nav.signup_url %}
-          <li><a href="{{ nav.signup_url }}">Sign up</a></li>
-        {% endif %}
-      {% endif %}
-    </ul>
+      </div>
+    </div>
   </nav>
   <main id="main" tabindex="-1">
     {% block content %}{% endblock %}

@@ -32,7 +32,7 @@ def test_dashboard_displays_only_own_history_and_maaser(client):
     assert response.status_code == 200
     assert "Own activity" in response.content.decode()
     assert "Other activity" not in response.content.decode()
-    assert "Maaser owed" in response.content.decode()
+    assert "You still owe" in response.content.decode()
     assert "no-store" in response.headers["Cache-Control"]
 
 

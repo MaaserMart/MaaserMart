@@ -9,18 +9,19 @@
 {% block extra_head %}<meta http-equiv="refresh" content="{{ retry_after }}">{% endblock %}
 
 {% block content %}
-  <h1>MaaserMart is waking up</h1>
-  <p>
-    MaaserMart goes to sleep when nobody has used it for a while. Your visit woke
-    it, and it is starting now. That usually takes a few minutes.
-  </p>
-  <p>
-    <strong>Leave this page open.</strong> It reloads itself every
-    {{ retry_after }} seconds and shows what you asked for as soon as MaaserMart
-    is awake.
-  </p>
-  <p>
-    Still here after five minutes? Reload the page yourself, or come back a
-    little later. Nothing is broken: MaaserMart was simply asleep.
-  </p>
+  {# site.js counts down from data-retry and shows the bar; without JS the meta refresh still reloads. #}
+  <div class="page page--narrow page--center waking" data-retry="{{ retry_after }}">
+    <span class="waking__mark" aria-hidden="true"><span></span><span></span><span></span></span>
+    <h1 class="title">MaaserMart is waking up</h1>
+    <div class="lede stack-p">
+      <p>MaaserMart goes to sleep when nobody has used it for a while. Your visit woke it, and it is starting now. That usually takes a few minutes.</p>
+      <p><strong>Leave this page open.</strong> It reloads itself every {{ retry_after }} seconds and shows what you asked for as soon as MaaserMart is awake.</p>
+    </div>
+    <div class="waking__count" hidden>
+      <p aria-live="polite"><span data-waking-text>Trying again in {{ retry_after }} seconds</span></p>
+      <span class="waking__bar" aria-hidden="true"><span data-waking-bar></span></span>
+      <button class="btn btn--soft btn--small" type="button" data-waking-now>Try now</button>
+    </div>
+    <p class="note">Still here after five minutes? Reload the page yourself, or come back a little later. Nothing is broken: MaaserMart was simply asleep.</p>
+  </div>
 {% endblock %}

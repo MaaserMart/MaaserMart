@@ -532,9 +532,7 @@ def test_an_old_multi_line_name_still_gets_its_email(django_capture_on_commit_ca
 
 def test_the_listing_has_the_request_button_and_the_nav_does_not(client):
     page = client.get("/charity/").content.decode()
-    assert (
-        f'<a class="filters__apply listing__request" href="{ADD}">Request a charity +</a>' in page
-    )
+    assert f'<a class="btn btn--soft btn--small" href="{ADD}">Request a charity +</a>' in page
     assert page.count(f'href="{ADD}"') == 1
     assert 'href="/support/report/"' not in page
 

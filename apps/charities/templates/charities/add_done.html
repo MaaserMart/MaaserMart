@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Request sent · MaaserMart{% endblock %}
 {% block content %}
-<section class="auth">
-  <h1 class="auth__title">Thank you</h1>
-  <p class="empty">Your request to add {{ name }} is with an admin. Once it's approved, the charity appears in the listing, and we'll email you the decision either way.</p>
-  <p><a class="filters__apply auth__submit" href="{% url 'charities:listing' %}">Back to the charities</a></p>
-</section>
+<div class="page page--narrow page--center">
+  <span class="done-mark" aria-hidden="true">✓</span>
+  <h1 class="title">Thank you</h1>
+  <p class="lede">Your request to add {{ name }} is with an admin. Once it's approved, the charity appears in the listing, and we'll email you the decision either way.</p>
+  <p class="foot"><a class="btn btn--soft btn--small" href="{% url 'charities:listing' %}">Back to the charities</a></p>
+</div>
 {% endblock %}

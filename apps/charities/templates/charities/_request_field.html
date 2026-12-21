@@ -1,11 +1,18 @@
-<label class="auth__field">
-  <span class="auth__label">{{ field.label }}</span>
+{# One field of the add/edit request, styled as the page it will become: the name as the heading, the tagline as the lede, the description as the body (site3). #}
+{% if field.name == "name" or field.name == "tagline" or field.name == "description" %}
+  <label class="visually-hidden" for="{{ field.auto_id }}">{{ field.label }}</label>
   {% if field.name == "description" %}
-    <textarea class="auth__input" name="{{ field.html_name }}" rows="5">{{ field.value|default:'' }}</textarea>
+    <textarea class="in in--doc in--body" id="{{ field.auto_id }}" name="{{ field.html_name }}" rows="5" maxlength="{{ field.field.max_length }}" placeholder="What the charity does (optional)"{% if field.errors %} aria-invalid="true"{% endif %}>{{ field.value|default:'' }}</textarea>
   {% else %}
-    <input class="auth__input" type="{% if field.name == 'name' or field.name == 'tagline' %}text{% elif field.name == 'contact_email' %}email{% else %}url{% endif %}"
-           name="{{ field.html_name }}" value="{{ field.value|default:'' }}"
-           maxlength="{{ field.field.max_length }}"{% if field.field.required %} required{% endif %}>
+    <input class="in in--doc {% if field.name == 'name' %}in--h1{% else %}in--lede{% endif %}" id="{{ field.auto_id }}" type="text"
+           name="{{ field.html_name }}" value="{{ field.value|default:'' }}" maxlength="{{ field.field.max_length }}"
+           placeholder="{% if field.name == 'name' %}Charity name{% else %}A one-line tagline (optional){% endif %}"{% if field.field.required %} required{% endif %}{% if field.errors %} aria-invalid="true"{% endif %}>
   {% endif %}
-  {% for e in field.errors %}<span class="auth__field-error">{{ e }}</span>{% endfor %}
-</label>
+{% else %}
+  <label class="field">
+    <span class="field__label">{{ field.label|cut:" (optional)" }}</span>
+    <input class="in" type="{% if field.name == 'contact_email' %}email{% else %}url{% endif %}"
+           name="{{ field.html_name }}" value="{{ field.value|default:'' }}" maxlength="{{ field.field.max_length }}"{% if field.name != 'contact_email' %} placeholder="https://"{% endif %}{% if field.field.required %} required{% endif %}{% if field.errors %} aria-invalid="true"{% endif %}>
+  </label>
+{% endif %}
+{% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}

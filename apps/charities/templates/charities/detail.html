@@ -5,7 +5,7 @@
 
 {% block content %}
   <article class="charity-page">
-    <header class="charity-page__head">
+    <aside class="charity-page__aside">
       {% with image=charity.image|image_src %}
         {% if image %}
           <img class="charity-page__image" src="{{ image }}" alt="" width="160" height="160">
@@ -14,159 +14,149 @@
         {% endif %}
       {% endwith %}
 
-      <div class="charity-page__intro">
-        <h1 class="charity-page__name">{{ charity.name }}</h1>
-        <p class="charity-page__actions">
-          {% if can_edit %}
-            <a class="filters__apply" href="{% url 'charities:edit' charity.id %}">Edit this charity</a>
-          {% endif %}
-          {# FR 19: the report arrives with this charity already chosen (D-072, D-YOSEF-charity-buttons). #}
-          <a class="charity-page__report-button" href="{% url 'support:report' %}?charity={{ charity.id }}">Report this charity</a>
-        </p>
-        {% if charity.tagline %}
-          <p class="charity-page__tagline">{{ charity.tagline }}</p>
+      {% if can_edit %}
+        <a class="btn btn--line btn--block" href="{% url 'charities:edit' charity.id %}">Edit this charity</a>
+      {% endif %}
+
+      {% if charity.links %}
+        <ul class="go-links">
+          {% for link in charity.links %}
+            {# Each click is counted as a `link_click` EVENT before the redirect (M4). #}
+            <li>
+              <a class="btn{% if not forloop.first %} btn--soft{% endif %} btn--block" href="{% url 'charities:link' charity.id link.id %}" rel="noopener">{{ link.label }}</a>
+              <span class="url">{{ link.url }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <p class="charity-page__facts">
+        {% if charity.domains %}
+          <span class="where">{% for domain in charity.domains %}{{ domain.name }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}</span><br>
         {% endif %}
+        {% for location in charity.locations %}
+          <span class="where">{{ location.label }}</span><br>
+        {% endfor %}
+        {{ charity.activity.events }} interaction{{ charity.activity.events|pluralize }}<br>
+        {{ charity.activity.approving_haskamas }} approving haskama{{ charity.activity.approving_haskamas|pluralize }}<br>
+        Last changed {{ charity.activity.last_changed|date:"j M Y" }}
+      </p>
 
-        {# §5.3 / D-044: the same summary the card shows. #}
-        <p class="charity-page__rating">
-          {% if charity.review_summary.count %}
-            <span class="rating__value">{{ charity.review_summary.average|floatformat:1 }} out of 5</span>
-            <span class="rating__count">
-              ({{ charity.review_summary.count }} review{{ charity.review_summary.count|pluralize }})
-            </span>
-          {% else %}
-            <span class="charity-card__rating--empty">No reviews yet</span>
-          {% endif %}
-        </p>
+      {# FR 19: the report arrives with this charity already chosen (D-072, D-YOSEF-charity-buttons). #}
+      <p class="charity-page__aside-foot">
+        <a class="btn btn--ghost btn--small" href="{% url 'support:report' %}?charity={{ charity.id }}">Report this charity</a>
+      </p>
+    </aside>
 
-        <p class="charity-page__meta">
-          {% for domain in charity.domains %}
-            <span class="chip">{{ domain.name }}</span>
-          {% endfor %}
-          {% for location in charity.locations %}
-            <span class="chip chip--location">{{ location.label }}</span>
-          {% endfor %}
-        </p>
+    <div class="charity-page__body">
+      <h1 class="charity-page__name">{{ charity.name }}</h1>
+      {% if charity.tagline %}
+        <p class="charity-page__tagline">{{ charity.tagline }}</p>
+      {% endif %}
 
-        {% if charity.links %}
-          <ul class="charity-page__links">
-            {% for link in charity.links %}
-              {# Each click is counted as a `link_click` EVENT before the redirect (M4). #}
-              <li>
-                <a class="charity-page__link" href="{% url 'charities:link' charity.id link.id %}" rel="noopener">
-                  {{ link.label }}: {{ link.url }}
-                </a>
+      {# §5.3 / D-044: the same summary the card shows. #}
+      <p class="charity-page__rating">
+        {% if charity.review_summary.count %}
+          <span class="stars" aria-hidden="true">★</span>
+          {{ charity.review_summary.average|floatformat:1 }}<span class="visually-hidden"> out of 5</span><span class="soft"> &middot; {{ charity.review_summary.count }} review{{ charity.review_summary.count|pluralize }}</span>
+        {% else %}
+          <span class="soft">No reviews yet</span>
+        {% endif %}
+      </p>
+
+      {% if charity.description %}
+        <section class="charity-page__section" aria-labelledby="about-heading">
+          <h2 class="label" id="about-heading">About</h2>
+          <p class="charity-page__description">{{ charity.description|linebreaksbr }}</p>
+        </section>
+      {% endif %}
+
+      <section class="charity-page__section" aria-labelledby="haskamos-heading">
+        <h2 class="label" id="haskamos-heading">Haskamos <span class="counts">&middot; {{ charity.approving_haskamas }} approving &middot; {{ charity.disapproving_haskamas }} disapproving</span></h2>
+        {% if haskama_action %}
+          {# §6.2.9.1: a rabbi writes or edits his haskama from here; it opens his dashboard's box. #}
+          <p class="section-action"><a class="btn btn--line" href="{% url 'dashboards:rabbi_haskama' charity.id %}?from=charity">{{ haskama_action }}</a></p>
+        {% endif %}
+        {% if charity.haskamas %}
+          <ul>
+            {% for haskama in charity.haskamas %}
+              <li class="voice">
+                <p class="voice__head">
+                  <span class="voice__who">{{ haskama.rabbi }}</span>
+                  <span class="voice__verdict voice__verdict--{% if haskama.approving %}yes{% else %}no{% endif %}">{% if haskama.approving %}Approves{% else %}Does not approve{% endif %}</span>
+                  {% if haskama.importance %}
+                    <span class="soft small">Importance {{ haskama.importance }}/10</span>
+                  {% endif %}
+                </p>
+                {% if haskama.body %}
+                  <p class="voice__body">{{ haskama.body|linebreaksbr }}</p>
+                {% endif %}
+                {# §2.3.6: a haskama says when it was given; a later change is shown too. #}
+                <p class="voice__meta">
+                  Given {{ haskama.created|date:"j M Y" }}{% if haskama.updated|date:"Y-m-d" != haskama.created|date:"Y-m-d" %} &middot; updated {{ haskama.updated|date:"j M Y" }}{% endif %}
+                </p>
               </li>
             {% endfor %}
           </ul>
+        {% else %}
+          <p class="note">No haskamos yet.</p>
         {% endif %}
-      </div>
-    </header>
-
-    {% if charity.description %}
-      <section class="charity-page__section" aria-labelledby="about-heading">
-        <h2 class="charity-page__heading" id="about-heading">About</h2>
-        <p class="charity-page__description">{{ charity.description|linebreaksbr }}</p>
       </section>
-    {% endif %}
 
-    <section class="charity-page__section" aria-labelledby="haskamos-heading">
-      <h2 class="charity-page__heading" id="haskamos-heading">Haskamos</h2>
-      <p class="charity-page__counts">
-        {{ charity.approving_haskamas }} approving &middot;
-        {{ charity.disapproving_haskamas }} disapproving
-      </p>
-      {% if haskama_action %}
-        {# §6.2.9.1: a rabbi writes or edits his haskama from here; it opens his dashboard's box. #}
-        <p><a class="filters__apply" href="{% url 'dashboards:rabbi_haskama' charity.id %}?from=charity">{{ haskama_action }}</a></p>
-      {% endif %}
-      {% if charity.haskamas %}
-        <ul class="haskama-list">
-          {% for haskama in charity.haskamas %}
-            <li class="haskama">
-              <p class="haskama__head">
-                <span class="haskama__rabbi">{{ haskama.rabbi }}</span>
-                <span class="haskama__verdict{% if not haskama.approving %} haskama__verdict--no{% endif %}">
-                  {% if haskama.approving %}Approves{% else %}Does not approve{% endif %}
-                </span>
-                {% if haskama.importance %}
-                  <span class="haskama__importance">Importance {{ haskama.importance }}/10</span>
+      <section class="charity-page__section" aria-labelledby="reviews-heading">
+        <h2 class="label" id="reviews-heading">Reviews</h2>
+        {% if can_review %}
+          {# Open when there is something to fix, so an error is never hidden in a fold. #}
+          <details class="review-open"{% if review_form.errors %} open{% endif %}>
+            <summary class="btn btn--line">{% if own_review %}Edit your review{% else %}Write a review{% endif %}</summary>
+            <form method="post" action="{% url 'charities:review' charity.id %}">
+              {% csrf_token %}
+              <fieldset class="pills"{% if review_form.rating.errors %} aria-describedby="review-rating-errors"{% endif %}>
+                <legend class="label">Rating (required)</legend>
+                {% for choice in review_form.rating %}
+                  <label class="pill" for="{{ choice.id_for_label }}">{{ choice.tag }}<span><span aria-hidden="true">★</span> {{ choice.data.value }}<span class="visually-hidden"> out of 5</span></span></label>
+                {% endfor %}
+              </fieldset>
+              {% if review_form.rating.errors %}
+                <div id="review-rating-errors">{% for error in review_form.rating.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+              {% endif %}
+              <div>
+                <label class="visually-hidden" for="{{ review_form.body.id_for_label }}">{{ review_form.body.label }}</label>
+                {{ review_form.body }}
+                {% for error in review_form.body.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+              </div>
+              <button class="btn" type="submit">{% if own_review %}Update review{% else %}Submit review{% endif %}</button>
+            </form>
+          </details>
+        {% elif user.is_authenticated %}
+          <p class="note review-login">Only members can write reviews. You can add the member role to your account.</p>
+        {% else %}
+          <p class="review-login"><a class="btn btn--line" href="{{ login_url }}?next={{ request.path|urlencode }}">Log in to write a review</a></p>
+        {% endif %}
+        {% if charity.reviews %}
+          <ul>
+            {% for review in charity.reviews %}
+              <li class="voice">
+                <p class="voice__head">
+                  <span class="voice__who">{{ review.author }}</span>
+                  <span class="stars" aria-hidden="true">{% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% endif %}{% endfor %}<span class="off">{% for i in "12345" %}{% if forloop.counter > review.rating %}★{% endif %}{% endfor %}</span></span>
+                  <span class="visually-hidden">{{ review.rating }} out of 5</span>
+                </p>
+                {% if review.body %}
+                  <p class="voice__body">{{ review.body|linebreaksbr }}</p>
                 {% endif %}
-              </p>
-              {% if haskama.body %}
-                <p class="haskama__body">{{ haskama.body|linebreaksbr }}</p>
-              {% endif %}
-              {# §2.3.6: a haskama says when it was given; a later change is shown too. #}
-              <p class="haskama__date">
-                Given {{ haskama.created|date:"j M Y" }}{% if haskama.updated|date:"Y-m-d" != haskama.created|date:"Y-m-d" %} &middot; updated {{ haskama.updated|date:"j M Y" }}{% endif %}
-              </p>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="empty">No haskamos yet.</p>
-      {% endif %}
-    </section>
+                <p class="voice__meta">{{ review.created|date:"j M Y" }}</p>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="note">No reviews yet.</p>
+        {% endif %}
+      </section>
 
-    <section class="charity-page__section" aria-labelledby="reviews-heading">
-      <h2 class="charity-page__heading" id="reviews-heading">Reviews</h2>
-      {% if can_review %}
-        <form method="post" action="{% url 'charities:review' charity.id %}" class="ticket-form">
-          {% csrf_token %}
-          <h3>{% if own_review %}Edit your review{% else %}Write a review{% endif %}</h3>
-          <fieldset class="review-rating"{% if review_form.rating.errors %} aria-describedby="review-rating-errors"{% endif %}>
-            <legend>Rating (required)</legend>
-            <div class="review-rating__choices">
-              {% for choice in review_form.rating %}
-                <label class="review-rating__choice" for="{{ choice.id_for_label }}">
-                  {{ choice.tag }} <span aria-hidden="true">★</span> {{ choice.choice_label }}
-                </label>
-              {% endfor %}
-            </div>
-            {% if review_form.rating.errors %}
-              <div id="review-rating-errors">{% for error in review_form.rating.errors %}<p class="ticket-form__error" role="alert">{{ error }}</p>{% endfor %}</div>
-            {% endif %}
-          </fieldset>
-          <div>
-            {{ review_form.body.label_tag }}<br>
-            {{ review_form.body }}
-            {% for error in review_form.body.errors %}<p class="ticket-form__error" role="alert">{{ error }}</p>{% endfor %}
-          </div>
-          <button class="button" type="submit">{% if own_review %}Update review{% else %}Submit review{% endif %}</button>
-        </form>
-      {% elif user.is_authenticated %}
-        <p class="empty">Only members can write reviews. You can add the member role to your account.</p>
-      {% else %}
-        <p><a href="{{ login_url }}?next={{ request.path|urlencode }}">Log in to write a review</a></p>
-      {% endif %}
-      {% if charity.reviews %}
-        <ul class="review-list">
-          {% for review in charity.reviews %}
-            <li class="review">
-              <p class="review__head">
-                <span class="review__author">{{ review.author }}</span>
-                <span class="review__rating">{{ review.rating }} out of 5</span>
-              </p>
-              {% if review.body %}
-                <p class="review__body">{{ review.body|linebreaksbr }}</p>
-              {% endif %}
-              <p class="review__date">{{ review.created|date:"j M Y" }}</p>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="empty">No reviews yet.</p>
-      {% endif %}
-    </section>
-
-    <footer class="charity-page__foot">
-      <p>
-        {{ charity.activity.events }} interaction{{ charity.activity.events|pluralize }} &middot;
-        {{ charity.activity.approving_haskamas }} approving haskama{{ charity.activity.approving_haskamas|pluralize }} &middot;
-        Last changed {{ charity.activity.last_changed|date:"j M Y" }}
-      </p>
-      <p><a href="{% url 'charities:listing' %}">Back to all charities</a></p>
-    </footer>
-
+      <footer class="charity-page__foot">
+        <a class="btn btn--soft btn--small" href="{% url 'charities:listing' %}">&larr; Back to all charities</a>
+      </footer>
+    </div>
   </article>
 {% endblock %}

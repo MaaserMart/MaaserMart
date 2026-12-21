@@ -195,7 +195,7 @@ def test_a_missing_charity_is_404(client):
 def test_bad_values_are_refused_and_nothing_is_written(client, changes):
     response = logged_in(client, rabbi()).post(box(CharityFactory().id), {**APPROVE, **changes})
     assert response.status_code == 200
-    assert b"auth__field-error" in response.content
+    assert b"field-error" in response.content
     assert not Haskama.objects.exists()
 
 
