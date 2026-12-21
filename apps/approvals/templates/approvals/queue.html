@@ -1,58 +1,53 @@
-{% extends "admin/base_site.html" %}
-{% block bodyclass %}{{ block.super }} change-list{% endblock %}
-{% block nav-sidebar %}{% endblock %}
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-  <a href="{% url 'dashboards:admin' %}">Admin dashboard</a> › Approval queue
-</div>
-{% endblock %}
+{% extends "base.html" %}
+
+{% block title %}Approval queue &middot; MaaserMart{% endblock %}
+
 {% block content %}
-<div id="content-main">
-  {% if batches %}
+<div class="page page--wide">
+  <p class="small soft"><a class="btn btn--soft btn--small" href="{% url 'dashboards:admin' %}">Admin dashboard</a> › Approval queue</p>
+  <h1 class="visually-hidden">Approval queue</h1>
+
+  <div class="page--center section-top">
+    <p class="say"><strong>{{ decidable_count }}</strong> waiting for a decision</p>
+    <p class="say-sub"><strong>{{ batches|length }}</strong> submission{{ batches|length|pluralize }} · <strong>{{ request_count }}</strong> request{{ request_count|pluralize }}</p>
+  </div>
+
+  {% for message in messages %}
+    <p class="note" role="status">{{ message }}</p>
+  {% endfor %}
+
+  <section class="section">
+    <h2 class="visually-hidden">Submissions</h2>
     {% for batch in batches %}
-      <div class="module">
-        <table style="width: 100%">
-          <thead>
-            {# §7.1.6: one submission is one group, not one row per part. #}
-            <tr>
-              <th scope="colgroup" colspan="5">
-                One submission &middot; {{ batch.items|length }} request{{ batch.items|length|pluralize }}
-              </th>
-            </tr>
-            <tr>
-              <th scope="col">Request</th>
-              <th scope="col">Details</th>
-              <th scope="col">From</th>
-              <th scope="col">Submitted (UTC)</th>
-              <th scope="col">Decision</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in batch.items %}
-              <tr>
-                <td>{{ item.kind_label }}</td>
-                <td>{{ item.detail|default:"–" }}</td>
-                <td>{% if item.username %}{{ item.username }}<br><a href="mailto:{{ item.email }}">{{ item.email }}</a>{% elif item.email %}a visitor<br><a href="mailto:{{ item.email }}">{{ item.email }}</a>{% elif item.kind == "new_charity" %}a visitor or a deleted account{% else %}a deleted account{% endif %}</td>
-                <td>{{ item.submitted_at|date:"j M Y, H:i" }}</td>
-                <td>
-                  {% if item.decidable %}
-                    <form method="post" action="{% url 'approvals:decide' item.id %}">
-                      {% csrf_token %}
-                      <button type="submit" class="button default" name="decision" value="approve">Approve</button>
-                      <button type="submit" class="button" name="decision" value="reject">Reject</button>
-                    </form>
-                  {% else %}
-                    <span class="quiet">Shown for information</span>
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      {# §7.1.6: one submission is one group, not one row per part. #}
+      <div class="batch">
+        <p class="label">One submission &middot; {{ batch.items|length }} request{{ batch.items|length|pluralize }}</p>
+        <ul class="rows">
+          {% for item in batch.items %}
+            <li>
+              <div class="row row--req">
+                <div class="row__main">
+                  <p><span class="tag">{{ item.kind_label }}</span></p>
+                  <p>{{ item.detail|default:"–" }}</p>
+                  <p class="row__sub">{% if item.username %}{{ item.username }} · <a href="mailto:{{ item.email }}">{{ item.email }}</a>{% elif item.email %}a visitor · <a href="mailto:{{ item.email }}">{{ item.email }}</a>{% elif item.kind == "new_charity" %}a visitor or a deleted account{% else %}a deleted account{% endif %} · <time datetime="{{ item.submitted_at|date:'c' }}">{{ item.submitted_at|date:"j M Y, H:i" }} UTC</time></p>
+                </div>
+                {% if item.decidable %}
+                  <form class="decide" method="post" action="{% url 'approvals:decide' item.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--small" name="decision" value="approve">Approve</button>
+                    <button type="submit" class="btn btn--line btn--small" name="decision" value="reject">Reject</button>
+                  </form>
+                {% else %}
+                  <span class="soft small">Shown for information</span>
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
       </div>
+    {% empty %}
+      <p class="soft page--center">Nothing is waiting.</p>
     {% endfor %}
-  {% else %}
-    <p>Nothing is waiting.</p>
-  {% endif %}
+  </section>
 </div>
 {% endblock %}

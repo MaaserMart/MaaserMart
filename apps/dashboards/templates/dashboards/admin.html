@@ -1,34 +1,18 @@
-{% extends "admin/base_site.html" %}
-{% load static %}
-{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/dashboard.css' %}">{% endblock %}
-{% block coltype %}colMS{% endblock %}
-{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
-{% block nav-breadcrumbs %}{% endblock %}
-{% block nav-sidebar %}{% endblock %}
+{% extends "base.html" %}
+
+{% block title %}Admin dashboard &middot; MaaserMart{% endblock %}
+
 {% block content %}
-<div id="content-main">
-  <div class="module">
-    <table>
-      <caption>MaaserMart queues</caption>
-      <tr>
-        <th scope="row"><a href="{% url 'approvals:queue' %}">Approval queue</a></th>
-        <td>{{ pending_count }} waiting</td>
-      </tr>
-      {# §6.2.13.1: the dashboard links both queues and Django admin. #}
-      <tr>
-        <th scope="row"><a href="{% url 'support_admin:tickets' %}">Ticket queue</a></th>
-        <td>{{ ticket_count }} awaiting an answer</td>
-      </tr>
-    </table>
-  </div>
-  <div class="module">
-    <table>
-      <caption>All data</caption>
-      <tr>
-        <th scope="row"><a href="{% url 'admin:index' %}">Open the full data</a></th>
-        <td>Users, charities, requests and haskamos, and every field on them.</td>
-      </tr>
-    </table>
-  </div>
+<div class="page page--center">
+  <h1 class="visually-hidden">Admin dashboard</h1>
+  <p class="say"><strong>{{ pending_count }}</strong> waiting for approval</p>
+  <p class="say-sub"><strong>{{ ticket_count }}</strong> ticket{{ ticket_count|pluralize }} awaiting an answer</p>
+
+  {# §6.2.13.1: the dashboard links both queues and Django admin. #}
+  <nav class="choices section" aria-label="Admin pages">
+    <a href="{% url 'approvals:queue' %}"><span><b>Approval queue</b><span>Review new charities, edits and applications.</span></span></a>
+    <a href="{% url 'support_admin:tickets' %}"><span><b>Ticket queue</b><span>Answer and close help tickets and reports.</span></span></a>
+    <a href="{% url 'admin:index' %}"><span><b>Open the full data</b><span>Users, charities, requests and haskamos, and every field on them.</span></span></a>
+  </nav>
 </div>
 {% endblock %}

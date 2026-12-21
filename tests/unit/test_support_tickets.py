@@ -455,4 +455,4 @@ class TestAdminBadge:
         submit_help("Hello", email="a@b.co")
         client.force_login(self._admin())
         html = client.get(reverse("dashboards:admin")).content.decode()
-        assert "1 awaiting an answer" in html
+        assert "<strong>1</strong> ticket awaiting an answer" in html

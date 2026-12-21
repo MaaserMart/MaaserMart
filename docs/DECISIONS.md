@@ -1673,9 +1673,9 @@ Rules for this file:
   - The page templates and `static/css/site.css` are rewritten to follow `prototypes/site3/` from the `prototypes` branch.
   - The `prototypes` branch itself is **not merged**: its static HTML pages are a reference, not code. The port keeps the existing views, URLs, forms, HTMX/Alpine wiring and template ownership (issue #86).
   - The nav comes from `apps/support/context_processors.py`, which hands `base.html` three slots: `lead` (before the role tabs), `end` (after them) and `tail` (the small grey group at the right, after the divider). Page behaviour the prototype did inline lives in `static/js/site.js` (CSP: no inline script). `static/css/auth.css` is removed; its pages use `site.css`.
-  - The Django-admin-chrome pages (`dashboards/admin.html`, `approvals/queue.html`) keep the admin look for now. The prototype has no design for them.
+  - The admin dashboard and the approval queue follow the prototype's `dashboard-admin.html` and `approvals-queue.html`. They extend `base.html` and no longer borrow Django admin's chrome, so their views stop passing `admin.site.each_context`. The queue view adds `request_count` and `decidable_count` for its headline. Only `/django-admin/` itself keeps Django's look.
   - The listing sidebar keeps its own scroll (D-047), although the prototype's sidebar has none: with every filter group open it is taller than the window.
-  - Filter groups are collapsed unless one of their filters is on. A script-only "Expand all" button opens them all.
+  - Filter groups are collapsed by default, and each opens on its own. A group with a filter on starts open, so an active filter is never hidden. A script-only "Expand all" button opens them all; the site already needs script for HTMX, so this costs nothing.
   - On cards, domains and locations are a `dots` list (the stylesheet draws the separator) instead of chips with a divider. A charity without an image shows its initials.
   - The tools pages show only what their views already pass: the index tiles have no entry counts and the maaser page has no per-entry tables. Adding either is a view change, left for later.
 - Why: site 3 is the chosen design; copying its markup into the Django templates keeps one source of truth for behaviour (the views) and drops the 171 prototype files from the product tree.

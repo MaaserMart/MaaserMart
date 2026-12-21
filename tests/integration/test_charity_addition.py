@@ -429,7 +429,7 @@ def test_the_queue_does_not_call_a_visitor_a_deleted_account(client):
     submit(AnonymousUser(), contact_email="visitor@example.com")
     client.force_login(admin())
     page = client.get("/admin/approvals/").content.decode()
-    assert "a visitor<br>" in page and "mailto:visitor@example.com" in page
+    assert "a visitor · <a" in page and "mailto:visitor@example.com" in page
 
 
 # --- Review fixes: a hidden charity stays private (D-YOSEF-published-only) ------------

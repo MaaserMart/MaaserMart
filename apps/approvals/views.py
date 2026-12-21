@@ -1,6 +1,6 @@
 """The admin approval queue (§6.2.13, §7.1.6). Admins only; anyone else gets 404."""
 
-from django.contrib import admin, messages
+from django.contrib import messages
 from django.http import HttpResponseBadRequest, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
@@ -22,11 +22,12 @@ DECIDE_MESSAGES = {
 @require_GET
 def queue_view(request):
     require_admin(request)
+    batches = services.get_batches()
+    items = [item for batch in batches for item in batch.items]
     context = {
-        # Django admin's header, nav and styles, so the queue looks like the rest of it.
-        **admin.site.each_context(request),
-        "title": "Approval queue",
-        "batches": services.get_batches(),
+        "batches": batches,
+        "request_count": len(items),
+        "decidable_count": sum(item.decidable for item in items),
     }
     return render(request, "approvals/queue.html", context)
 

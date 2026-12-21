@@ -460,8 +460,8 @@ def test_the_dashboard_counts_what_waits(client):
     submitted(applicant())
     client.force_login(admin())
     page = client.get(reverse("dashboards:admin")).content.decode()
-    assert "2 waiting" in page
-    assert "MaaserMart administration" in page  # Django admin's look.
+    assert "<strong>2</strong> waiting" in page
+    assert "MaaserMart administration" not in page  # The site's look now, not Django admin's.
     assert reverse("admin:index") in page
 
 

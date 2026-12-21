@@ -432,7 +432,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │   └── __init__.py  (0 lines)
 │   │   ├── templates/
 │   │   │   └── approvals/
-│   │   │       └── queue.html  (58 lines)
+│   │   │       └── queue.html  (53 lines)
 │   │   ├── __init__.py  (1 lines)
 │   │   ├── admin.py  (30 lines)
 │   │   ├── apps.py  (16 lines)
@@ -441,7 +441,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── services.py  (511 lines)
 │   │   ├── tasks.py  (10 lines)
 │   │   ├── urls.py  (10 lines)
-│   │   └── views.py  (53 lines)
+│   │   └── views.py  (54 lines)
 │   ├── charities/
 │   │   ├── management/
 │   │   │   ├── commands/
@@ -535,7 +535,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │   └── dashboards/
 │   │   │       ├── _charity_results.html  (9 lines)
 │   │   │       ├── _haskama_voice.html  (9 lines)
-│   │   │       ├── admin.html  (34 lines)
+│   │   │       ├── admin.html  (18 lines)
 │   │   │       ├── dashboard.html  (51 lines)
 │   │   │       ├── haskama_form.html  (30 lines)
 │   │   │       ├── owner.html  (68 lines)
@@ -544,7 +544,7 @@ then the areas in the order the rest of this map reads them.
 │   │   │       └── supporter_logs.html  (32 lines)
 │   │   ├── views/
 │   │   │   ├── __init__.py  (53 lines)
-│   │   │   ├── admin.py  (26 lines)
+│   │   │   ├── admin.py  (22 lines)
 │   │   │   ├── member.py  (90 lines)
 │   │   │   ├── owner.py  (61 lines)
 │   │   │   ├── rabbi.py  (95 lines)
@@ -1716,9 +1716,9 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/approvals/repositories.py` | python | 234 | Data access for APPROVAL_REQUEST and its child tables (§5.2.5-5.2.8). |
 | `apps/approvals/services.py` | python | 511 | Public interface of the approvals app. |
 | `apps/approvals/tasks.py` | python | 10 | Emails approvals sends itself, through Celery (§4.14). |
-| `apps/approvals/templates/approvals/queue.html` | template | 58 | template |
+| `apps/approvals/templates/approvals/queue.html` | template | 53 | page: Approval queue &middot; MaaserMart |
 | `apps/approvals/urls.py` | python | 10 |  |
-| `apps/approvals/views.py` | python | 53 | The admin approval queue (§6.2.13, §7.1.6). |
+| `apps/approvals/views.py` | python | 54 | The admin approval queue (§6.2.13, §7.1.6). |
 
 **`apps/approvals/admin.py`**
 
@@ -2425,7 +2425,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/dashboards/models.py` | python | 1 |  |
 | `apps/dashboards/templates/dashboards/_charity_results.html` | template | 9 | template |
 | `apps/dashboards/templates/dashboards/_haskama_voice.html` | template | 9 | template |
-| `apps/dashboards/templates/dashboards/admin.html` | template | 34 | template |
+| `apps/dashboards/templates/dashboards/admin.html` | template | 18 | page: Admin dashboard &middot; MaaserMart |
 | `apps/dashboards/templates/dashboards/dashboard.html` | template | 51 | page: Your dashboard &middot; MaaserMart |
 | `apps/dashboards/templates/dashboards/haskama_form.html` | template | 30 | page: Haskama for {{ charity_name }} · MaaserMart |
 | `apps/dashboards/templates/dashboards/owner.html` | template | 68 | page: Charity owner dashboard · MaaserMart |
@@ -2434,7 +2434,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/dashboards/templates/dashboards/supporter_logs.html` | template | 32 | page: Ticket {{ log.ticket_id }} record · MaaserMart |
 | `apps/dashboards/urls.py` | python | 32 | Role dashboards and the member dashboard (§6.2.1, D-YOSEF-dashboard-router). |
 | `apps/dashboards/views/__init__.py` | python (package marker) | 53 | The dashboards: one module per role, and the router that picks one (D-101). |
-| `apps/dashboards/views/admin.py` | python | 26 | The role dashboards — admin. |
+| `apps/dashboards/views/admin.py` | python | 22 | The role dashboards — admin. |
 | `apps/dashboards/views/member.py` | python | 90 | The role dashboards — member. |
 | `apps/dashboards/views/owner.py` | python | 61 | The role dashboards — owner. |
 | `apps/dashboards/views/rabbi.py` | python | 95 | The role dashboards — rabbi. |
@@ -2829,7 +2829,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2946 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2956 |  |
 | `docs/DECISIONS.md` | markdown | 1704 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
