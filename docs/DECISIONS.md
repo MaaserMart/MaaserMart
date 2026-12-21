@@ -1677,7 +1677,7 @@ Rules for this file:
   - The listing sidebar keeps its own scroll (D-047), although the prototype's sidebar has none: with every filter group open it is taller than the window.
   - Filter groups are collapsed by default, and each opens on its own. A group with a filter on starts open, so an active filter is never hidden. A script-only "Expand all" button opens them all; the site already needs script for HTMX, so this costs nothing.
   - On cards, domains and locations are a `dots` list (the stylesheet draws the separator) instead of chips with a divider. A charity without an image shows its initials.
-  - The tools pages show only what their views already pass: the index tiles have no entry counts and the maaser page has no per-entry tables. Adding either is a view change, left for later.
+  - The maaser page lists the income and donation entries under its working, as the prototype does; its view passes both lists. The tools index tiles have no entry counts: the user saw no need for them.
 - Why: site 3 is the chosen design; copying its markup into the Django templates keeps one source of truth for behaviour (the views) and drops the 171 prototype files from the product tree.
 - Not covered: anything the prototype shows that the site does not do yet; those parts are left out rather than faked.
 - Where in code: `templates/base.html`, `apps/*/templates/`, `static/css/site.css`, `static/js/site.js`, `apps/support/context_processors.py`, `apps/charities/forms.py` (the review box's classes)

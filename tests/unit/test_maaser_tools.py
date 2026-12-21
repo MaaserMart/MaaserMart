@@ -273,6 +273,18 @@ class TestPages:
         assert "more than the maaser due" in html
         assert "50.00" in html
 
+    def test_calculator_lists_the_entries_behind_the_sums(self, client, member):
+        TransactionFactory(user=member, amount=Decimal("1000.00"), note="Salary")
+        TransactionFactory(user=member, type=DONATION, amount=Decimal("40.00"), note="Pushka")
+        TransactionFactory(type=DONATION, note="Someone else's")
+        html = client.get(MAASER).content.decode()
+        assert "Salary" in html and "Pushka" in html
+        assert "Someone else&#x27;s" not in html
+
+    def test_calculator_says_when_nothing_is_recorded(self, client, member):
+        html = client.get(MAASER).content.decode()
+        assert "No income recorded yet." in html and "No donations recorded yet." in html
+
     def test_adding_income_redirects_back_with_a_notice(self, client, member):
         response = client.post(INCOME_URL, {"amount": "800", "date": "", "note": "Salary"})
         assert response.status_code == 302 and response.url == INCOME_URL

@@ -48,7 +48,13 @@ def index(request: HttpRequest) -> HttpResponse:
 @member_required
 def maaser(request: HttpRequest) -> HttpResponse:
     """The maaser calculator (FR 20): income / 10 − donations, never below zero."""
-    return render(request, "tools/maaser.html", {"summary": maaser_summary(request.user.id)})
+    context = {
+        "summary": maaser_summary(request.user.id),
+        # The entries the sums come from, so the page shows its working (site 3).
+        "income_entries": list_transactions(request.user.id, INCOME),
+        "donation_entries": list_transactions(request.user.id, DONATION),
+    }
+    return render(request, "tools/maaser.html", context)
 
 
 def _ledger(request: HttpRequest, type: str) -> HttpResponse:
