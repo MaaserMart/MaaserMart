@@ -115,9 +115,7 @@ def test_openrouter_uses_its_address_headers_and_default_model():
 
 
 def test_openrouter_sends_reasoning_temperature_and_token_cap():
-    provider = OpenRouterProvider(
-        api_key="k", temperature=0.2, max_tokens=1000, reasoning="none"
-    )
+    provider = OpenRouterProvider(api_key="k", temperature=0.2, max_tokens=1000, reasoning="none")
     with _respond({"choices": [{"message": {"content": "ok"}}]}) as urlopen:
         provider.complete([Message("user", "x")])
     sent = json.loads(urlopen.call_args.args[0].data)
