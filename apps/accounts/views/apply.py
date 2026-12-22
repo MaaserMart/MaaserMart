@@ -58,7 +58,7 @@ def _after_submit(request, outcome, role):
 
 
 def _add_charity_url():
-    """Where "Add a charity" goes, with `owner=1` ticking "I run this charity"."""
+    """Where "Request a charity" goes, with `owner=1` ticking "I run this charity"."""
     return reverse("charities:add") + "?owner=1"
 
 

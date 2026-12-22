@@ -242,8 +242,8 @@ def add(request: HttpRequest) -> HttpResponse:
     """§6.2.14: anyone asks for a new charity; an admin approves it (D-YOSEF-charity-addition).
 
     A look-alike (same name or same website) is a warning, not a block: the page
-    shows it and the person may click "Add it anyway". A logged-in user who may
-    still apply can also ask to own the charity (the owner signup's "Add a
+    shows it and the person may click "Request it anyway". A logged-in user who may
+    still apply can also ask to own the charity (the owner signup's "Request a
     charity" button ticks that box with `?owner=1`).
     """
     offer_claim = approvals.can_apply(request.user)

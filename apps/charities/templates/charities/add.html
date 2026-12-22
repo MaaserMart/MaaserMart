@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Add a charity · MaaserMart{% endblock %}
+{% block title %}{% if user.is_admin %}Add a charity{% else %}Request a charity{% endif %} · MaaserMart{% endblock %}
 {% block content %}
 <div class="page page--wide">
-  <h1 class="label">Add a charity</h1>
+  <h1 class="label">{% if user.is_admin %}Add a charity{% else %}Request a charity{% endif %}</h1>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 
   {% if similar %}
@@ -14,7 +14,7 @@
           <li><a href="{% url 'charities:detail' charity.id %}">{{ charity.name }}</a></li>
         {% endfor %}
       </ul>
-      <p>If yours is a different charity, check the details below and click "Add it anyway".</p>
+      <p>If yours is a different charity, check the details below and click "{% if user.is_admin %}Add it anyway{% else %}Request it anyway{% endif %}".</p>
     </div>
   {% endif %}
 
@@ -30,7 +30,7 @@
     {% endif %}
     <div class="doc__send">
       {% if similar %}
-        <button class="btn" type="submit" name="add_anyway" value="1">Add it anyway</button>
+        <button class="btn" type="submit" name="add_anyway" value="1">{% if user.is_admin %}Add it anyway{% else %}Request it anyway{% endif %}</button>
       {% else %}
         <button class="btn" type="submit">{% if user.is_admin %}Add charity{% else %}Send request{% endif %}</button>
       {% endif %}

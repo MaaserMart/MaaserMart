@@ -1727,3 +1727,13 @@ Rules for this file:
 - Decision: The rabbi's "Add a haskama" search still lists charities he already wrote for, but marks them as written and to be edited. The edit box says when the haskama was given and that saving replaces it. Saving a haskama or a review, and an admin adding or editing a charity, show a confirmation.
 - Why: Picking an already-written charity under "Add" opened an edit page with no explanation, and a save gave no sign it had happened.
 - Where in code: `apps/dashboards/views/rabbi.py`, `apps/dashboards/templates/dashboards/`, `apps/charities/views.py`, `apps/charities/templates/charities/detail.html`
+
+## D-115: The page to ask for a charity says "Request"; a haskama is edited, not withdrawn
+
+- Date: 2026-12-21
+- Decided by: Platform Lead (Shaul)
+- Status: Active. Rewords the hashkafa statement and the D-YOSEF-charity-addition page.
+- Design doc ref: §6.2.14
+- Decision: The page and links for asking for a new charity say "Request a charity" and "Request it anyway", matching the listing. An admin, whose charity appears at once, still sees "Add". The rabbi hashkafa statement says "I will edit a haskama if that changes" where it said "withdraw".
+- Why: The listing already said "Request a charity" while the page it opened said "Add". No page can withdraw a haskama; a rabbi can only edit it.
+- Where in code: `apps/charities/templates/charities/add.html`, `apps/accounts/templates/accounts/owner_application.html`, `apps/accounts/templates/accounts/rabbi_application.html`
