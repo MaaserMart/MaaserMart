@@ -32,9 +32,9 @@
       {% if similar %}
         <button class="btn" type="submit" name="add_anyway" value="1">Add it anyway</button>
       {% else %}
-        <button class="btn" type="submit">Send request</button>
+        <button class="btn" type="submit">{% if user.is_admin %}Add charity{% else %}Send request{% endif %}</button>
       {% endif %}
-      <p class="note">Tell us about a charity that isn't on MaaserMart yet. An admin checks every request before the charity appears in the listing.</p>
+      <p class="note">{% if user.is_admin %}You are an admin, so the charity appears in the listing as soon as you add it.{% else %}Tell us about a charity that isn't on MaaserMart yet. An admin checks every request before the charity appears in the listing.{% endif %}</p>
     </div>
   </form>
 </div>

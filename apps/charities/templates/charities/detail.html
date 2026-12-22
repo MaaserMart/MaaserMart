@@ -38,7 +38,7 @@
           <span class="where">{{ location.label }}</span><br>
         {% endfor %}
         {{ charity.activity.events }} interaction{{ charity.activity.events|pluralize }}<br>
-        {{ charity.activity.approving_haskamas }} approving haskama{{ charity.activity.approving_haskamas|pluralize }}<br>
+        {{ charity.activity.approving_haskamas }} approving haskam{{ charity.activity.approving_haskamas|pluralize:"a,os" }}<br>
         Last changed {{ charity.activity.last_changed|date:"j M Y" }}
       </p>
 
@@ -130,7 +130,7 @@
             </form>
           </details>
         {% elif user.is_authenticated %}
-          <p class="note review-login">Only members can write reviews. You can add the member role to your account.</p>
+          <p class="note review-login">Only members can write reviews. <a href="{% url 'accounts:member_signup' %}">Add the member role</a> to your account.</p>
         {% else %}
           <p class="review-login"><a class="btn btn--line" href="{{ login_url }}?next={{ request.path|urlencode }}">Log in to write a review</a></p>
         {% endif %}

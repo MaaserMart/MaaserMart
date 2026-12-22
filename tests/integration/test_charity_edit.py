@@ -346,3 +346,15 @@ def test_the_owner_dashboard_links_to_edit(client):
     charity = aish()
     client.force_login(owner_of(charity))
     assert edit_url(charity) in client.get("/dashboard/owner/").content.decode()
+
+
+@pytest.mark.parametrize("is_admin", [True, False])
+def test_the_pages_only_promise_a_review_when_there_will_be_one(client, is_admin):
+    charity = aish()
+    user = admin() if is_admin else owner_of(charity)
+    client.force_login(user)
+
+    for url in (edit_url(charity), "/charity/add/"):
+        page = client.get(url).content.decode()
+        assert ("An admin checks" in page) is not is_admin
+        assert ("You are an admin" in page) is is_admin

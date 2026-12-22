@@ -2,7 +2,7 @@
 {% block title %}Your dashboard &middot; MaaserMart{% endblock %}
 {% block content %}
 <div class="page page--xwide page--dash">
-  <p class="corner-say">You still owe <strong>{{ summary.owed|floatformat:2 }}</strong> in maaser. <a href="{% url 'tools:index' %}">Maaser tools</a></p>
+  <p class="corner-say">You still owe <strong>{{ summary.owed|floatformat:"2g" }}</strong> in maaser. <a href="{% url 'tools:index' %}">Maaser tools</a></p>
   {% if messages %}
     {% for message in messages %}<p class="note" role="status">{{ message }}</p>{% endfor %}
   {% endif %}
