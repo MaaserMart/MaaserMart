@@ -5,6 +5,8 @@
   <h1 class="visually-hidden">Rabbi dashboard</h1>
   <p class="say page--center">You've written <strong>{{ haskamas|length }}</strong> haskam{{ haskamas|length|pluralize:"a,os" }}.</p>
 
+  {% for message in messages %}<p class="note" role="status">{{ message }}</p>{% endfor %}
+
   {# §6.2.9.1: "Add a haskama" opens a search for the charity. #}
   <section class="section" aria-labelledby="add-heading">
     <h2 class="label" id="add-heading">Add a haskama</h2>

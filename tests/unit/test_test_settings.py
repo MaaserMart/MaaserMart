@@ -28,6 +28,8 @@ def _import_test_settings(**overrides):
         for key, value in os.environ.items()
         if not key.startswith(("DJANGO_", "RDS_", "DATABASE_", "ALLOW_", "TEST_DATABASE"))
     }
+    # CI has no .env to read it from.
+    env["DJANGO_SECRET_KEY"] = "test-only-not-secret"
     env.update(overrides)
     return subprocess.run(
         [sys.executable, "-c", "import config.settings.test"],

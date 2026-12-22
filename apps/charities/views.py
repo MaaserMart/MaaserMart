@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError
@@ -195,7 +196,9 @@ def review(request: HttpRequest, charity_id: int) -> HttpResponse:
         return render(
             request, "charities/detail.html", _review_context(request, charity, form), status=400
         )
+    had_review = get_user_review(request.user, charity_id) is not None
     save_review(request.user, charity_id, **form.cleaned_data)
+    messages.success(request, f"Your review was {'updated' if had_review else 'added'}.")
     return redirect(f"{detail_url}#reviews-heading")
 
 
@@ -239,8 +242,8 @@ def add(request: HttpRequest) -> HttpResponse:
     """§6.2.14: anyone asks for a new charity; an admin approves it (D-YOSEF-charity-addition).
 
     A look-alike (same name or same website) is a warning, not a block: the page
-    shows it and the person may click "Add it anyway". A logged-in user who may
-    still apply can also ask to own the charity (the owner signup's "Add a
+    shows it and the person may click "Request it anyway". A logged-in user who may
+    still apply can also ask to own the charity (the owner signup's "Request a
     charity" button ticks that box with `?owner=1`).
     """
     offer_claim = approvals.can_apply(request.user)
@@ -267,6 +270,7 @@ def add(request: HttpRequest) -> HttpResponse:
             context["error"] = CLAIM_REFUSED[result.outcome]
             return render(request, "charities/add.html", context, status=400)
         if result.published:
+            messages.success(request, f"{data['name']} was added.")
             return redirect("charities:detail", charity_id=result.charity_id)
         if claim:
             return redirect("accounts:pending")
@@ -313,6 +317,7 @@ def edit(request: HttpRequest, charity_id: int) -> HttpResponse:
             return render(request, "charities/edit.html", context, status=400)
         approvals.submit_edit(request.user, charity_id, changes)
         if request.user.is_admin:
+            messages.success(request, "Your changes were saved.")
             return redirect("charities:detail", charity_id=charity_id)
         request.session["charity_edited"] = current["name"]
         return redirect("charities:edit_sent", charity_id=charity_id)

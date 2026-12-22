@@ -9,8 +9,8 @@
     {% csrf_token %}
     {% include "charities/_request_fields.html" %}
     <div class="doc__send">
-      <button class="btn" type="submit">Send changes</button>
-      <p class="note">Change what you need and send it. An admin checks each change before it shows on the charity's page, and we'll email you the decision. If a field already has a change waiting, your new one replaces it.</p>
+      <button class="btn" type="submit">{% if user.is_admin %}Save changes{% else %}Send changes{% endif %}</button>
+      <p class="note">{% if user.is_admin %}You are an admin, so your changes show on the charity's page as soon as you save. They replace any change still waiting on the same field.{% else %}Change what you need and send it. An admin checks each change before it shows on the charity's page, and we'll email you the decision. If a field already has a change waiting, your new one replaces it.{% endif %}</p>
     </div>
   </form>
   <p class="foot"><a class="btn btn--soft btn--small" href="{% url 'charities:detail' charity_id %}">Back to {{ charity_name }}</a></p>

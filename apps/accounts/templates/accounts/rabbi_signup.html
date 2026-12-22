@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page page--narrow page--center">
   <h1 class="title">Sign up as a rabbi</h1>
-  <p class="lede">First create your account. Next you'll fill in your rabbi application, and an admin checks it before your rabbi account opens. Already have an account? <a href="{% url 'accounts:login' %}?next={% url 'accounts:apply' %}">Log in and apply from it</a>.</p>
+  <p class="lede">First create your account. Next you'll fill in your rabbi application, and an admin checks it before your rabbi account opens. Already have an account? <a href="{% url 'accounts:login' %}?next={% url 'accounts:apply' %}">Log in and apply</a>.</p>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form class="stack" method="post" action="{% url 'accounts:rabbi_signup' %}" novalidate>
     {% csrf_token %}

@@ -6,7 +6,7 @@
   {% if stats %}
     <div class="page--center">
       <p class="say"><strong>{{ totals.views }}</strong> page view{{ totals.views|pluralize }} and <strong>{{ totals.link_clicks }}</strong> link click{{ totals.link_clicks|pluralize }}</p>
-      <p class="say-sub">{% if totals.charities == 1 %}Your charity{% else %}Across {{ totals.charities }} charities{% endif %} · <strong>{{ totals.reviews }}</strong> review{{ totals.reviews|pluralize }} · <strong>{{ totals.approving_haskamas }}</strong> approving haskama{{ totals.approving_haskamas|pluralize }}</p>
+      <p class="say-sub">{% if totals.charities == 1 %}Your charity{% else %}Across {{ totals.charities }} charities{% endif %} · <strong>{{ totals.reviews }}</strong> review{{ totals.reviews|pluralize }} · <strong>{{ totals.approving_haskamas }}</strong> approving haskam{{ totals.approving_haskamas|pluralize:"a,os" }}</p>
       <p class="note">Counts only: MaaserMart never shows an owner who visited or clicked.</p>
     </div>
 
@@ -23,7 +23,7 @@
           <span>{{ stat.views }} view{{ stat.views|pluralize }}</span>
           <span>{{ stat.link_clicks }} link click{{ stat.link_clicks|pluralize }}</span>
           <span>{% if stat.review_summary.count %}{{ stat.review_summary.average|floatformat:1 }} out of 5 from {{ stat.review_summary.count }} review{{ stat.review_summary.count|pluralize }}{% else %}No reviews yet{% endif %}</span>
-          <span>{{ stat.approving_haskamas }} approving, {{ stat.disapproving_haskamas }} disapproving haskama{{ stat.disapproving_haskamas|pluralize }}</span>
+          <span>{{ stat.approving_haskamas }} approving, {{ stat.disapproving_haskamas }} disapproving haskam{{ stat.disapproving_haskamas|pluralize:"a,os" }}</span>
           <span>Last changed {{ stat.last_changed|date:"j M Y" }}</span>
         </p>
         <div class="owner__parts">

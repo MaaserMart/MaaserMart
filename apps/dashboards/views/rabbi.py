@@ -1,5 +1,6 @@
 """The role dashboards — rabbi."""
 
+from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -33,15 +34,16 @@ def rabbi_dashboard_view(request):
     _require_rabbi(request)
     term = request.GET.get("q", "")
     results = charities.search_charities(term)
-    if request.headers.get("HX-Request"):
-        return render(
-            request, "dashboards/_charity_results.html", {"results": results, "term": term}
-        )
+    haskamas = charities.list_own_haskamas(request.user.id)
     context = {
-        "haskamas": charities.list_own_haskamas(request.user.id),
+        "haskamas": haskamas,
+        # So a result he already wrote for says so, instead of opening as an edit unannounced.
+        "written_ids": {haskama.charity_id for haskama in haskamas},
         "results": results,
         "term": term,
     }
+    if request.headers.get("HX-Request"):
+        return render(request, "dashboards/_charity_results.html", context)
     return render(request, "dashboards/rabbi.html", context)
 
 
@@ -80,6 +82,8 @@ def rabbi_haskama_view(request, charity_id):
         refused = (charities.HaskamaOutcome.NOT_A_RABBI, charities.HaskamaOutcome.NO_SUCH_CHARITY)
         if outcome in refused:
             raise Http404  # Lost the role or the charity between the checks and the write.
+        done = "added" if outcome is charities.HaskamaOutcome.CREATED else "updated"
+        messages.success(request, f"Your haskama for {name} was {done}.")
         if back_to_charity:
             return redirect("charities:detail", charity_id=charity_id)
         return redirect("dashboards:rabbi")
@@ -87,7 +91,7 @@ def rabbi_haskama_view(request, charity_id):
         "form": form,
         "charity_id": charity_id,
         "charity_name": name,
-        "editing": existing is not None,
+        "existing": existing,
         "back_to_charity": back_to_charity,
         "action": reverse("dashboards:rabbi_haskama", args=[charity_id])
         + (f"?from={FROM_CHARITY}" if back_to_charity else ""),
