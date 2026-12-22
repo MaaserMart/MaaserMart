@@ -316,6 +316,7 @@ textarea.in { line-height: 1.55; min-height: 6rem; resize: vertical; }
 }
 .password__toggle:hover { color: var(--ink); }
 .password__toggle svg { display: block; }
+.password__toggle svg[hidden] { display: none; }
 
 /* Six code boxes. */
 .code { display: flex; gap: 0.5rem; justify-content: center; }
