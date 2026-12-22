@@ -301,3 +301,41 @@ def test_save_haskama_creates_then_updates():
         charities.HaskamaOutcome.UPDATED
     )
     assert Haskama.objects.count() == 1
+
+
+# --- Adding never turns into editing unannounced (D-114) ----------------------
+
+
+@pytest.mark.parametrize("headers", [{}, {"HX-Request": "true"}])
+def test_the_add_search_marks_a_charity_already_written_for(client, headers):
+    user = rabbi()
+    written = CharityFactory(name="Zebra Written")
+    CharityFactory(name="Zebra Fresh")
+    HaskamaFactory(rabbi_user=user, charity=written)
+    page = logged_in(client, user).get(DASHBOARD, {"q": "Zebra"}, headers=headers)
+    assert page.content.count(b"You wrote a haskama. Edit it") == 1
+
+
+def test_the_edit_box_says_a_haskama_already_exists(client):
+    user = rabbi()
+    haskama = HaskamaFactory(rabbi_user=user, charity=CharityFactory())
+    page = logged_in(client, user).get(box(haskama.charity_id))
+    assert b"You already gave this charity a haskama" in page.content
+
+
+@pytest.mark.parametrize("source", ["", "?from=charity"])
+def test_saving_a_haskama_says_so(client, source):
+    charity = CharityFactory()
+    logged_in(client, rabbi())
+    first = client.post(box(charity.id) + source, APPROVE, follow=True)
+    assert b"was added." in first.content
+    second = client.post(box(charity.id) + source, APPROVE, follow=True)
+    assert b"was updated." in second.content
+
+
+def test_saving_a_review_says_so(client):
+    charity = CharityFactory()
+    url = reverse("charities:review", args=[charity.id])
+    logged_in(client, member())
+    assert b"Your review was added." in client.post(url, {"rating": "4"}, follow=True).content
+    assert b"Your review was updated." in client.post(url, {"rating": "5"}, follow=True).content

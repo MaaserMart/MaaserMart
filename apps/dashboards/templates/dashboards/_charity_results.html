@@ -1,7 +1,7 @@
 {% if results %}
   <ul class="rows rows--links">
     {% for charity in results %}
-      <li><a class="row" href="{% url 'dashboards:rabbi_haskama' charity.id %}"><span class="row__main">{{ charity.name }}</span><span class="row__go" aria-hidden="true">→</span></a></li>
+      <li><a class="row" href="{% url 'dashboards:rabbi_haskama' charity.id %}"><span class="row__main">{{ charity.name }}{% if charity.id in written_ids %} <span class="soft small">· You wrote a haskama. Edit it</span>{% endif %}</span><span class="row__go" aria-hidden="true">→</span></a></li>
     {% endfor %}
   </ul>
 {% elif term %}

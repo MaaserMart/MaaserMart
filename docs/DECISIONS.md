@@ -1717,3 +1717,13 @@ Rules for this file:
 - Why: a member asking the chatbot what to give to got a search at best, with no rule against the bot endorsing a charity itself, and the site's own ranking (§6.2.11) was only on the dashboard.
 - Not covered: the bot does not explain *why* a charity was recommended (which tier), since `Recommendation` carries no reason; rejecting a recommendation stays on the dashboard, because the tools are read-only.
 - Where in code: `apps/chatbot/lookups.py` (`my_recommendations`, `_RECOMMEND`), `apps/chatbot/prompt.py`, `tests/unit/test_chatbot_panel.py`, `tests/evals/test_chatbot.py`
+
+## D-114: Saving says what it did, and an existing haskama is announced
+
+- Date: 2026-12-21
+- Decided by: Platform Lead (Shaul)
+- Status: Active
+- Design doc ref: §6.2.9.1
+- Decision: The rabbi's "Add a haskama" search still lists charities he already wrote for, but marks them as written and to be edited. The edit box says when the haskama was given and that saving replaces it. Saving a haskama or a review, and an admin adding or editing a charity, show a confirmation.
+- Why: Picking an already-written charity under "Add" opened an edit page with no explanation, and a save gave no sign it had happened.
+- Where in code: `apps/dashboards/views/rabbi.py`, `apps/dashboards/templates/dashboards/`, `apps/charities/views.py`, `apps/charities/templates/charities/detail.html`

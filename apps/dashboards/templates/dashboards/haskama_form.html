@@ -2,8 +2,9 @@
 {% block title %}Haskama for {{ charity_name }} · MaaserMart{% endblock %}
 {% block content %}
 <div class="page">
-  <h1 class="title">{% if editing %}Edit your haskama{% else %}Add a haskama{% endif %}</h1>
+  <h1 class="title">{% if existing %}Edit your haskama{% else %}Add a haskama{% endif %}</h1>
   <p class="lede">For <a href="{% url 'charities:detail' charity_id %}">{{ charity_name }}</a></p>
+  {% if existing %}<p class="note">You already gave this charity a haskama on {{ existing.created|date:"j M Y" }}. Saving replaces it.</p>{% endif %}
   <form class="stack" method="post" action="{{ action }}" novalidate>
     {% csrf_token %}
     <fieldset class="pills">
@@ -20,7 +21,7 @@
     <label class="visually-hidden" for="h-body">Message (optional)</label>
     <textarea class="in" id="h-body" name="body" rows="6" maxlength="5000" placeholder="Message (optional)">{{ form.body.value|default_if_none:'' }}</textarea>
     {% for e in form.body.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
-    <button class="btn" type="submit">{% if editing %}Save changes{% else %}Submit haskama{% endif %}</button>
+    <button class="btn" type="submit">{% if existing %}Save changes{% else %}Submit haskama{% endif %}</button>
   </form>
   <p class="foot">
     {% if back_to_charity %}<a class="btn btn--soft btn--small" href="{% url 'charities:detail' charity_id %}">Back to the charity</a>
