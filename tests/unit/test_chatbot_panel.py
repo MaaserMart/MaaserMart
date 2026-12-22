@@ -1,6 +1,8 @@
 """The chatbot panel: job store, services, task, lookups and views (§6.3.2, §7, D-076)."""
 
 import time
+from datetime import date
+from decimal import Decimal
 from unittest import mock
 
 import pytest
@@ -14,8 +16,15 @@ from apps.chatbot.loop import ToolError
 from apps.chatbot.providers import FakeProvider, ProviderError, Reply, ToolCall
 from apps.chatbot.templatetags.chat_text import chat_text
 from tests.factories import CharityFactory, TransactionFactory, UserFactory
-from tests.factories.accounts import DEFAULT_PASSWORD
-from tests.factories.charities import CharityDomainFactory, DomainFactory
+from tests.factories.accounts import DEFAULT_PASSWORD, RabbiProfileFactory
+from tests.factories.charities import (
+    CharityDomainFactory,
+    CharityLocationFactory,
+    DomainFactory,
+    HaskamaFactory,
+    LocationFactory,
+    ReviewFactory,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -268,6 +277,58 @@ class TestLookups:
         assert len(found) == charity_services.CHAT_RESULT_LIMIT
         assert all("Eliezer" in c["name"] for c in found)
 
+    def test_search_with_no_arguments_lists_top_rated(self):
+        top = CharityFactory(name="Top Rated")
+        ReviewFactory(charity=top, rating=5)
+        CharityFactory(name="No Reviews")
+
+        found = lookups.search_charities()
+
+        assert found[0]["id"] == top.id
+        assert found[0]["average_rating"] == 5.0
+
+    def test_search_filters_by_rating_and_review_count(self):
+        top = CharityFactory(name="Top Rated")
+        ReviewFactory(charity=top, rating=5)
+        ReviewFactory(charity=top, rating=5)
+        low = CharityFactory(name="Low Rated")
+        ReviewFactory(charity=low, rating=3)
+
+        by_rating = lookups.search_charities(min_rating=5)
+        by_reviews = lookups.search_charities(min_reviews=2)
+
+        assert [card["id"] for card in by_rating] == [top.id]
+        assert [card["id"] for card in by_reviews] == [top.id]
+
+    def test_search_filters_by_haskama_rabbi(self):
+        approved = CharityFactory(name="Approved")
+        other = CharityFactory(name="Other")
+        rabbi = RabbiProfileFactory(display_name="Yisroel Cohen")
+        HaskamaFactory(rabbi_user=rabbi.user, charity=approved, verdict="approve")
+        HaskamaFactory(rabbi_user=UserFactory(), charity=other, verdict="disapprove")
+
+        found = lookups.search_charities(haskama_rabbi="Yisroel Cohen")
+        by_approving = lookups.search_charities(min_approving_haskamas=1)
+
+        assert [card["id"] for card in found] == [approved.id]
+        assert [card["id"] for card in by_approving] == [approved.id]
+        assert [card["id"] for card in lookups.search_charities(max_disapproving_haskamas=0)] == [
+            approved.id
+        ]
+        assert lookups.search_charities(haskama_rabbi="Nobody At All") == []
+
+    def test_search_rejects_a_non_numeric_filter(self):
+        with pytest.raises(ToolError, match="whole number"):
+            lookups.search_charities(min_rating="five")
+
+    def test_a_multi_word_name_missing_a_word_still_finds_the_charity(self):
+        wanted = CharityFactory(name="Bikur Cholim of Lakewood")
+        CharityFactory(name="Lakewood Wedding Fund")
+
+        found = lookups.search_charities(query="Bikur Cholim Lakewood")
+
+        assert found[0]["id"] == wanted.id
+
     def test_get_charity(self):
         charity = CharityFactory(description="x" * 5000)
         found = lookups.get_charity(charity.id)
@@ -288,13 +349,105 @@ class TestLookups:
         TransactionFactory(user=other, type="income", amount=1000)
         mine = {f.tool.name: f for f in lookups.functions_for(user.id)}["my_maaser"]
         assert mine.run()["income_recorded"] == 0
-        assert mine.tool.parameters.get("properties", {}) == {}
+        assert set(mine.tool.parameters.get("properties", {})) == {
+            "type",
+            "charity",
+            "since",
+            "until",
+            "limit",
+        }
+
+    def test_my_maaser_includes_entries_and_pages(self):
+        charity = CharityFactory(name="Food Fund")
+        user = UserFactory()
+        TransactionFactory(user=user, type="income", amount=Decimal("5000.00"))
+        TransactionFactory(
+            user=user,
+            type="donation",
+            amount=Decimal("300.00"),
+            charity=charity,
+            note="Shabbos",
+        )
+        mine = {f.tool.name: f for f in lookups.functions_for(user.id)}["my_maaser"]
+
+        found = mine.run()
+
+        assert found["still_owed"] == Decimal("200.00")
+        entry = found["entries"][0]
+        assert entry["type"] == "donation"
+        assert entry["amount"] == Decimal("300.00")
+        assert entry["charity"] == "Food Fund"
+        assert entry["charity_page"] == f"/charity/{charity.id}/"
+        assert found["entries_totals"]["donation"] == Decimal("300.00")
+        assert found["page"] == reverse("tools:maaser")
+        assert found["donations_page"] == reverse("tools:donations")
+
+    def test_my_maaser_filters_by_charity_and_dates(self):
+        tomchei = CharityFactory(name="Tomchei Shabbos")
+        bikur = CharityFactory(name="Bikur Cholim")
+        user = UserFactory()
+        TransactionFactory(
+            user=user,
+            type="donation",
+            amount=Decimal("100.00"),
+            date=date(2026, 11, 20),
+            charity=tomchei,
+        )
+        TransactionFactory(
+            user=user,
+            type="donation",
+            amount=Decimal("50.00"),
+            date=date(2026, 6, 10),
+            charity=tomchei,
+        )
+        TransactionFactory(
+            user=user,
+            type="donation",
+            amount=Decimal("30.00"),
+            date=date(2024, 5, 5),
+            charity=tomchei,
+        )
+        TransactionFactory(
+            user=user,
+            type="donation",
+            amount=Decimal("200.00"),
+            date=date(2025, 12, 1),
+            charity=bikur,
+        )
+        mine = {f.tool.name: f for f in lookups.functions_for(user.id)}["my_maaser"]
+
+        found = mine.run(charity="tomchei", since="2026-01-01", until="2026-12-31")
+
+        assert found["entries_count"] == 2
+        assert found["entries_totals"]["donation"] == Decimal("150.00")
+        assert found["donations_by_charity"] == [
+            {
+                "charity": "Tomchei Shabbos",
+                "total": Decimal("150.00"),
+                "count": 2,
+                "charity_page": f"/charity/{tomchei.id}/",
+            }
+        ]
+
+    def test_my_maaser_rejects_bad_filters(self):
+        mine = {f.tool.name: f for f in lookups.functions_for(UserFactory().id)}["my_maaser"]
+        with pytest.raises(ToolError, match="income.*donation"):
+            mine.run(type="gift")
+        with pytest.raises(ToolError, match="date"):
+            mine.run(since="yesterday")
+        with pytest.raises(ToolError, match="between 1 and 25"):
+            mine.run(limit=0)
 
     def test_my_recommendations_come_from_the_members_own_history(self):
         from tests.factories.events import EventFactory
 
         user, other = UserFactory(), UserFactory()
         visited = CharityFactory(name="Visited", is_visible=True)
+        CharityDomainFactory(charity=visited, domain=DomainFactory(name="Family Support"))
+        CharityLocationFactory(
+            charity=visited,
+            location=LocationFactory(name="Lakewood", region="New Jersey", country="USA"),
+        )
         for _ in range(3):
             EventFactory(user=user, charity=visited)
             EventFactory(user=other, charity=CharityFactory(is_visible=True))
@@ -302,7 +455,13 @@ class TestLookups:
         found = mine.run()
         assert found["enough_history"] is True
         assert [r["name"] for r in found["recommendations"]] == ["Visited"]
-        assert found["recommendations"][0]["page"] == f"/charity/{visited.id}/"
+        pick = found["recommendations"][0]
+        assert pick["page"] == f"/charity/{visited.id}/"
+        assert pick["domains"] == ["Family Support"]
+        assert pick["locations"] == ["Lakewood, New Jersey, USA"]
+        assert pick["reason"] == "You browsed this charity"
+        assert pick["tier"] == 0
+        assert pick["matched"] == []
         assert found["dashboard"] == reverse("dashboards:member")
         assert mine.tool.parameters.get("properties", {}) == {}
 
@@ -312,6 +471,20 @@ class TestLookups:
         ].run()
         assert found["enough_history"] is False
         assert found["recommendations"] == []
+        assert "Not enough browsing history" in found["note"]
+
+    def test_my_recommendations_say_when_enough_history_has_no_picks(self):
+        from tests.factories.events import EventFactory
+
+        user = UserFactory()
+        charity = CharityFactory(is_visible=True)
+        for _ in range(3):
+            EventFactory(user=user, charity=charity, hidden_by_user=True)
+        found = {f.tool.name: f for f in lookups.functions_for(user.id)}["my_recommendations"].run()
+
+        assert found["enough_history"] is True
+        assert found["recommendations"] == []
+        assert "Do not say they have not browsed enough" in found["note"]
 
 
 # --- views -------------------------------------------------------------------

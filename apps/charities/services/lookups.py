@@ -11,11 +11,12 @@ from operator import or_
 from urllib.parse import urlsplit
 
 from django.contrib.postgres.search import SearchHeadline, SearchQuery, SearchRank, SearchVector
+from django.db.models import Exists, OuterRef
 from django.db.models.functions import Coalesce
 
 from ..contracts import CharityCard, CharityPage
-from ..filters import CharityFilters
-from ..models import Charity, Link
+from ..filters import CharityFilters, clamp_number
+from ..models import Charity, CharityDomain, CharityLocation, Link
 from ..repositories import (
     CharityRepository,
     DjangoCharityRepository,
@@ -104,7 +105,12 @@ RETRIEVAL_RESULT_LIMIT = 5
 
 
 def search_charities_by_text(
-    term: str, limit: int = RETRIEVAL_RESULT_LIMIT
+    term: str,
+    limit: int = RETRIEVAL_RESULT_LIMIT,
+    *,
+    domain: str = "",
+    location: str = "",
+    options_repository: FilterOptionsRepository | None = None,
 ) -> tuple[CharityExcerpt, ...]:
     """Published charities whose written text matches `term`, best match first.
 
@@ -115,9 +121,17 @@ def search_charities_by_text(
     the model can quote the source instead of summarising the whole page
     (D-092). Nothing is stored: the index is built per query, which is enough for
     a catalogue this size and needs no new table.
+
+    `domain` and `location` narrow the hits the same way the listing filters do:
+    a name that matches no option yields no hits rather than being ignored (D-117).
     """
     term = " ".join((term or "").split())
     if not term:
+        return ()
+    options = options_repository or DjangoFilterOptionsRepository()
+    domains = _matching_ids(options.domains(), domain)
+    locations = _matching_ids(options.locations(), location)
+    if domains == () or locations == ():
         return ()
     # Any of the member's words is a match, and the rank puts pages that share
     # more of them first. `plain` mode would AND them, so "help for new mothers"
@@ -128,11 +142,19 @@ def search_charities_by_text(
         + SearchVector("tagline", weight="B", config="english")
         + SearchVector("description", weight="C", config="english")
     )
+    queryset = Charity.objects.filter(is_visible=True)
+    if domains:
+        queryset = queryset.filter(
+            Exists(CharityDomain.objects.filter(charity=OuterRef("pk"), domain__in=domains))
+        )
+    if locations:
+        queryset = queryset.filter(
+            Exists(CharityLocation.objects.filter(charity=OuterRef("pk"), location__in=locations))
+        )
     rows = (
         # `document=query` is the real match test; ts_rank alone returns a tiny
         # non-zero number for a row that shares no term, which is not a match.
-        Charity.objects.filter(is_visible=True)
-        .annotate(document=vector)
+        queryset.annotate(document=vector)
         .filter(document=query)
         .annotate(rank=SearchRank(vector, query))
         .annotate(
@@ -143,6 +165,10 @@ def search_charities_by_text(
                 start_sel="",
                 stop_sel="",
                 max_words=EXCERPT_WORDS,
+                # Postgres trims ts_headline to a fragment around the matches; with
+                # only MaxWords=60 a short description lost its first half (meal and
+                # cleaning help for new mothers). MinWords keeps a full window.
+                min_words=EXCERPT_WORDS - 1,
             )
         )
         .order_by("-rank", "name", "id")[: max(1, min(limit, RETRIEVAL_RESULT_LIMIT))]
@@ -180,7 +206,11 @@ def _matching_ids(options, wanted: str) -> tuple[int, ...] | None:
     wanted = (wanted or "").strip().lower()
     if not wanted:
         return None
-    return tuple(o.id for o in options if wanted in getattr(o, "label", o.name).lower())
+    return tuple(
+        option.id
+        for option in options
+        if wanted in (option.label if hasattr(option, "label") else option.name).lower()
+    )
 
 
 def search_charities(
@@ -188,18 +218,25 @@ def search_charities(
     *,
     domain: str = "",
     location: str = "",
+    haskama_rabbi: str = "",
+    min_rating: int | None = None,
+    min_reviews: int | None = None,
+    min_approving_haskamas: int | None = None,
+    max_disapproving_haskamas: int | None = None,
     sort: str = RATING.value,
     limit: int | None = None,
     repository: CharityRepository | None = None,
     options_repository: FilterOptionsRepository | None = None,
 ) -> tuple[CharityCard, ...]:
-    """Up to `limit` charities matching a name, a domain and a location, best first.
+    """Up to `limit` charities matching the listing's search and filters, best first.
 
-    `domain` and `location` are matched by name, case-insensitively, against the
-    filter options; one that matches no option yields no charities rather than
-    being ignored. `sort` is a §6.2.5 mechanism value; an unknown one means
-    highest rated. Nothing asked for at all returns nothing, so a caller with an
-    empty box never dumps the table (§6.2.9.6).
+    The repeatable filters (`domain`, `location`, `haskama_rabbi`) are matched by
+    label, case-insensitively, against the filter options; one that matches no
+    option yields no charities rather than being ignored. The numeric filters are
+    clamped into their scale the same way the listing clamps a URL (§6.2.4).
+    `sort` is a §6.2.5 mechanism value; an unknown one means highest rated.
+    Nothing asked for at all returns nothing, so a caller with an empty box never
+    dumps the table (§6.2.9.6).
     """
     term = " ".join((term or "").split())
     if len(term) > MAX_TERM_LENGTH:
@@ -207,9 +244,21 @@ def search_charities(
     options = options_repository or DjangoFilterOptionsRepository()
     domains = _matching_ids(options.domains(), domain)
     locations = _matching_ids(options.locations(), location)
-    if domains == () or locations == ():
+    haskama_rabbis = _matching_ids(options.rabbis(), haskama_rabbi)
+    if domains == () or locations == () or haskama_rabbis == ():
         return ()
-    if not term and not domains and not locations:
+    filters = CharityFilters(
+        domains=domains or (),
+        locations=locations or (),
+        haskama_rabbis=haskama_rabbis or (),
+        min_rating=clamp_number("min_rating", min_rating),
+        min_reviews=clamp_number("min_reviews", min_reviews),
+        min_approving_haskamas=clamp_number("min_approving_haskamas", min_approving_haskamas),
+        max_disapproving_haskamas=clamp_number(
+            "max_disapproving_haskamas", max_disapproving_haskamas
+        ),
+    )
+    if not term and filters.is_empty:
         return ()
     mechanism = next((m for m in MECHANISMS if m.value == sort), RATING)
     wanted = MAX_SEARCH_RESULTS if limit is None else max(1, min(limit, MAX_SEARCH_RESULTS))
@@ -217,9 +266,33 @@ def search_charities(
     return (repository or DjangoCharityRepository()).page(
         offset=0,
         limit=wanted,
-        filters=CharityFilters(domains=domains or (), locations=locations or ()),
+        filters=filters,
         sort=CharitySort(mechanism, mechanism.descending_by_default),
         search=Search(term=term),
+    )
+
+
+def browse_charities(
+    sort: str = RATING.value,
+    *,
+    limit: int = CHAT_RESULT_LIMIT,
+    repository: CharityRepository | None = None,
+) -> tuple[CharityCard, ...]:
+    """Published charities with no filter or search, in `sort` order.
+
+    The listing's own search_charities deliberately returns nothing when nothing is
+    asked for, so an empty search bar never dumps the table (§6.2.9.6). The chatbot
+    does sometimes need the catalogue itself — "which charities are highest rated?"
+    — and gets it through this read instead of an empty search (D-116).
+    """
+    mechanism = next((m for m in MECHANISMS if m.value == sort), RATING)
+    wanted = max(1, min(limit, MAX_SEARCH_RESULTS))
+    return (repository or DjangoCharityRepository()).page(
+        offset=0,
+        limit=wanted,
+        filters=CharityFilters(),
+        sort=CharitySort(mechanism, mechanism.descending_by_default),
+        search=Search(),
     )
 
 
@@ -248,6 +321,10 @@ class RecommendationCharity:
     is_visible: bool
     domain_ids: frozenset[int]
     location_ids: frozenset[int]
+    domain_names: tuple[str, ...] = ()
+    location_labels: tuple[str, ...] = ()
+    domain_labels: tuple[tuple[int, str], ...] = ()
+    location_labels_by_id: tuple[tuple[int, str], ...] = ()
 
 
 def recommendation_charities(history_ids) -> tuple[RecommendationCharity, ...]:
@@ -269,6 +346,23 @@ def recommendation_charities(history_ids) -> tuple[RecommendationCharity, ...]:
             is_visible=row.is_visible,
             domain_ids=frozenset(domain.pk for domain in row.domains.all()),
             location_ids=frozenset(location.pk for location in row.locations.all()),
+            domain_names=tuple(sorted(domain.name for domain in row.domains.all())),
+            location_labels=tuple(
+                sorted(
+                    f"{location.name}, {location.region}, {location.country}"
+                    for location in row.locations.all()
+                )
+            ),
+            domain_labels=tuple(sorted((domain.pk, domain.name) for domain in row.domains.all())),
+            location_labels_by_id=tuple(
+                sorted(
+                    (
+                        location.pk,
+                        f"{location.name}, {location.region}, {location.country}",
+                    )
+                    for location in row.locations.all()
+                )
+            ),
         )
         for row in rows
     )

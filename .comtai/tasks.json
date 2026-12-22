@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 56,
+  "next_id": 62,
   "tasks": [
     {
       "id": 1,
@@ -793,7 +793,91 @@
       },
       "created": "2026-12-21T00:29:27.124569300Z",
       "updated": "2026-12-21T00:29:27.133380503Z"
+    },
+    {
+      "id": 56,
+      "title": "Improve chatbot evals: richer scenarios and judging",
+      "state": "done",
+      "branch": "finish",
+      "location": {
+        "file": "tests/evals/test_chatbot.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-22T17:45:03.483818494Z",
+      "updated": "2026-12-22T18:38:34.778208687Z"
+    },
+    {
+      "id": 57,
+      "title": "Rewrite chatbot system prompt for useful answers",
+      "state": "done",
+      "branch": "finish",
+      "location": {
+        "file": "apps/chatbot/prompt.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-22T17:45:03.495471200Z",
+      "updated": "2026-12-22T18:38:34.806784451Z"
+    },
+    {
+      "id": 58,
+      "title": "Iterate free-model eval runs and fix findings",
+      "state": "done",
+      "branch": "finish",
+      "location": {
+        "file": "tests/evals/test_chatbot.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-22T17:45:03.506434289Z",
+      "updated": "2026-12-22T18:38:34.826363965Z"
+    },
+    {
+      "id": 59,
+      "title": "Add chatbot tool filters, scoped research, ledger filters and recommendation strength",
+      "state": "done",
+      "branch": "chatbot/evals-and-prompt",
+      "location": {
+        "file": "apps/chatbot/lookups.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-22T19:10:36.672112641Z",
+      "updated": "2026-12-22T20:05:52.310538625Z"
+    },
+    {
+      "id": 60,
+      "title": "Add realistic eval catalogue, precision/ranking/filter/multi-turn evals and retrieval benchmark",
+      "state": "done",
+      "branch": "chatbot/evals-and-prompt",
+      "location": {
+        "file": "tests/evals/test_chatbot.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-22T19:10:36.712512929Z",
+      "updated": "2026-12-22T20:05:52.336718012Z"
+    },
+    {
+      "id": 61,
+      "title": "Run free-model evals, iterate and document D-117",
+      "state": "done",
+      "branch": "chatbot/evals-and-prompt",
+      "location": {
+        "file": "docs/DECISIONS.md"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-22T19:10:36.734416686Z",
+      "updated": "2026-12-22T20:05:52.364531877Z"
     }
   ],
-  "last_commit": "b4b853094acb769ecb10b6a8d52f217113389097"
+  "last_commit": "cb2c5a1a9b0f6ad0af8720f96bcfd316e997851b"
 }
