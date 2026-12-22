@@ -14,7 +14,13 @@ from apps.chatbot import jobs, lookups, tasks
 from apps.chatbot.loop import ToolError
 from apps.chatbot.prompt import system_prompt
 from apps.chatbot.providers import FakeProvider, Reply, ToolCall
-from tests.factories import CharityFactory
+from tests.factories import (
+    CharityDomainFactory,
+    CharityFactory,
+    CharityLocationFactory,
+    DomainFactory,
+    LocationFactory,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -49,6 +55,37 @@ def test_a_need_matches_without_every_word_on_the_page():
     found = charities.search_charities_by_text("help for new mothers")
 
     assert [hit.id for hit in found] == [wanted.id]
+
+
+def test_text_retrieval_can_be_scoped_to_domain_and_location():
+    wanted = CharityFactory(description="Meals for new mothers after birth.")
+    CharityDomainFactory(charity=wanted, domain=DomainFactory(name="Family Support"))
+    CharityLocationFactory(
+        charity=wanted,
+        location=LocationFactory(name="Lakewood", region="New Jersey", country="USA"),
+    )
+    CharityFactory(description="Meals for new mothers after birth.")
+
+    assert [
+        hit.id for hit in charities.search_charities_by_text("new mothers", domain="Family Support")
+    ] == [wanted.id]
+    assert [
+        hit.id for hit in charities.search_charities_by_text("new mothers", location="Lakewood")
+    ] == [wanted.id]
+    assert charities.search_charities_by_text("new mothers", domain="No such cause") == ()
+
+
+def test_the_research_tool_passes_the_scope_through():
+    wanted = CharityFactory(description="Meals for new mothers after birth.")
+    CharityLocationFactory(
+        charity=wanted,
+        location=LocationFactory(name="Lakewood", region="New Jersey", country="USA"),
+    )
+    CharityFactory(description="Meals for new mothers after birth.")
+
+    found = lookups.research_charities(topic="new mothers", location="Lakewood")
+
+    assert [hit["id"] for hit in found] == [wanted.id]
 
 
 def test_the_excerpt_keeps_the_whole_short_description():

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 59,
+  "next_id": 62,
   "tasks": [
     {
       "id": 1,
@@ -835,7 +835,49 @@
       },
       "created": "2026-12-22T17:45:03.506434289Z",
       "updated": "2026-12-22T18:38:34.826363965Z"
+    },
+    {
+      "id": 59,
+      "title": "Add chatbot tool filters, scoped research, ledger filters and recommendation strength",
+      "state": "done",
+      "branch": "chatbot/evals-and-prompt",
+      "location": {
+        "file": "apps/chatbot/lookups.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-22T19:10:36.672112641Z",
+      "updated": "2026-12-22T20:05:52.310538625Z"
+    },
+    {
+      "id": 60,
+      "title": "Add realistic eval catalogue, precision/ranking/filter/multi-turn evals and retrieval benchmark",
+      "state": "done",
+      "branch": "chatbot/evals-and-prompt",
+      "location": {
+        "file": "tests/evals/test_chatbot.py"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-22T19:10:36.712512929Z",
+      "updated": "2026-12-22T20:05:52.336718012Z"
+    },
+    {
+      "id": 61,
+      "title": "Run free-model evals, iterate and document D-117",
+      "state": "done",
+      "branch": "chatbot/evals-and-prompt",
+      "location": {
+        "file": "docs/DECISIONS.md"
+      },
+      "origin": {
+        "kind": "manual"
+      },
+      "created": "2026-12-22T19:10:36.734416686Z",
+      "updated": "2026-12-22T20:05:52.364531877Z"
     }
   ],
-  "last_commit": "b4b853094acb769ecb10b6a8d52f217113389097"
+  "last_commit": "09d1baa07c09c3fe2999a8d6053cfdc6b2708b4a"
 }
