@@ -1,6 +1,7 @@
 """The chatbot panel: job store, services, task, lookups and views (§6.3.2, §7, D-076)."""
 
 import time
+from decimal import Decimal
 from unittest import mock
 
 import pytest
@@ -15,7 +16,13 @@ from apps.chatbot.providers import FakeProvider, ProviderError, Reply, ToolCall
 from apps.chatbot.templatetags.chat_text import chat_text
 from tests.factories import CharityFactory, TransactionFactory, UserFactory
 from tests.factories.accounts import DEFAULT_PASSWORD
-from tests.factories.charities import CharityDomainFactory, DomainFactory
+from tests.factories.charities import (
+    CharityDomainFactory,
+    CharityLocationFactory,
+    DomainFactory,
+    LocationFactory,
+    ReviewFactory,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -268,6 +275,24 @@ class TestLookups:
         assert len(found) == charity_services.CHAT_RESULT_LIMIT
         assert all("Eliezer" in c["name"] for c in found)
 
+    def test_search_with_no_arguments_lists_top_rated(self):
+        top = CharityFactory(name="Top Rated")
+        ReviewFactory(charity=top, rating=5)
+        CharityFactory(name="No Reviews")
+
+        found = lookups.search_charities()
+
+        assert found[0]["id"] == top.id
+        assert found[0]["average_rating"] == 5.0
+
+    def test_a_multi_word_name_missing_a_word_still_finds_the_charity(self):
+        wanted = CharityFactory(name="Bikur Cholim of Lakewood")
+        CharityFactory(name="Lakewood Wedding Fund")
+
+        found = lookups.search_charities(query="Bikur Cholim Lakewood")
+
+        assert found[0]["id"] == wanted.id
+
     def test_get_charity(self):
         charity = CharityFactory(description="x" * 5000)
         found = lookups.get_charity(charity.id)
@@ -290,11 +315,40 @@ class TestLookups:
         assert mine.run()["income_recorded"] == 0
         assert mine.tool.parameters.get("properties", {}) == {}
 
+    def test_my_maaser_includes_recent_entries_and_pages(self):
+        charity = CharityFactory(name="Food Fund")
+        user = UserFactory()
+        TransactionFactory(user=user, type="income", amount=Decimal("5000.00"))
+        TransactionFactory(
+            user=user,
+            type="donation",
+            amount=Decimal("300.00"),
+            charity=charity,
+            note="Shabbos",
+        )
+        mine = {f.tool.name: f for f in lookups.functions_for(user.id)}["my_maaser"]
+
+        found = mine.run()
+
+        assert found["still_owed"] == Decimal("200.00")
+        entry = found["recent_entries"][0]
+        assert entry["type"] == "donation"
+        assert entry["amount"] == Decimal("300.00")
+        assert entry["charity"] == "Food Fund"
+        assert entry["charity_page"] == f"/charity/{charity.id}/"
+        assert found["page"] == reverse("tools:maaser")
+        assert found["donations_page"] == reverse("tools:donations")
+
     def test_my_recommendations_come_from_the_members_own_history(self):
         from tests.factories.events import EventFactory
 
         user, other = UserFactory(), UserFactory()
         visited = CharityFactory(name="Visited", is_visible=True)
+        CharityDomainFactory(charity=visited, domain=DomainFactory(name="Family Support"))
+        CharityLocationFactory(
+            charity=visited,
+            location=LocationFactory(name="Lakewood", region="New Jersey", country="USA"),
+        )
         for _ in range(3):
             EventFactory(user=user, charity=visited)
             EventFactory(user=other, charity=CharityFactory(is_visible=True))
@@ -302,7 +356,10 @@ class TestLookups:
         found = mine.run()
         assert found["enough_history"] is True
         assert [r["name"] for r in found["recommendations"]] == ["Visited"]
-        assert found["recommendations"][0]["page"] == f"/charity/{visited.id}/"
+        pick = found["recommendations"][0]
+        assert pick["page"] == f"/charity/{visited.id}/"
+        assert pick["domains"] == ["Family Support"]
+        assert pick["locations"] == ["Lakewood, New Jersey, USA"]
         assert found["dashboard"] == reverse("dashboards:member")
         assert mine.tool.parameters.get("properties", {}) == {}
 
@@ -312,6 +369,20 @@ class TestLookups:
         ].run()
         assert found["enough_history"] is False
         assert found["recommendations"] == []
+        assert "Not enough browsing history" in found["note"]
+
+    def test_my_recommendations_say_when_enough_history_has_no_picks(self):
+        from tests.factories.events import EventFactory
+
+        user = UserFactory()
+        charity = CharityFactory(is_visible=True)
+        for _ in range(3):
+            EventFactory(user=user, charity=charity, hidden_by_user=True)
+        found = {f.tool.name: f for f in lookups.functions_for(user.id)}["my_recommendations"].run()
+
+        assert found["enough_history"] is True
+        assert found["recommendations"] == []
+        assert "Do not say they have not browsed enough" in found["note"]
 
 
 # --- views -------------------------------------------------------------------

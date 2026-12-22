@@ -48,7 +48,13 @@ def test_ranking_tiers_published_rejections_and_user_isolation():
     EventFactory(user=user, charity=rejected, action="reject", hidden_by_user=True)
     EventFactory(user=UserFactory(), charity=pair_a, action="reject")
 
-    assert names(user) == ["Z visited", "A pair", "B pair", "A domain only"]
+    picks = {charity.name: charity for charity in recommend_for(user.id)}
+    assert list(picks) == ["Z visited", "A pair", "B pair", "A domain only"]
+    assert picks["Z visited"].reason == "You browsed this charity"
+    assert picks["A pair"].reason == "Same cause and location as charities you browsed"
+    assert picks["A domain only"].reason == "Same cause as charities you browsed"
+    assert picks["A pair"].domains == (domain.name,)
+    assert picks["A pair"].locations == (f"{location.name}, {location.region}, {location.country}",)
 
 
 @override_settings(

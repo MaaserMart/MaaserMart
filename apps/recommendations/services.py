@@ -20,6 +20,9 @@ class Recommendation:
     id: int
     name: str
     tagline: str | None
+    domains: tuple[str, ...] = ()
+    locations: tuple[str, ...] = ()
+    reason: str = ""
 
 
 def thresholds() -> tuple[int, Fraction, Fraction, Fraction]:
@@ -83,11 +86,13 @@ def recommend_for(user_id) -> tuple[Recommendation, ...]:
             location_counts[location_id] += count
 
     tiers = [[], [], []]
+    reasons: dict[int, str] = {}
     for charity in shown:
         if not charity.is_visible or charity.id in rejected:
             continue
         if Fraction(counts.get(charity.id, 0), total) > x:
             tiers[0].append(charity)
+            reasons[charity.id] = "You browsed this charity"
         else:
             if any(
                 Fraction(pair_counts[domain_id, location_id], total) > x + z
@@ -95,14 +100,24 @@ def recommend_for(user_id) -> tuple[Recommendation, ...]:
                 for location_id in charity.location_ids
             ):
                 tiers[1].append(charity)
-            elif any(
-                Fraction(domain_counts[domain_id], total) > x + y
-                for domain_id in charity.domain_ids
-            ) or any(
-                Fraction(location_counts[location_id], total) > x + y
-                for location_id in charity.location_ids
-            ):
-                tiers[2].append(charity)
+                reasons[charity.id] = "Same cause and location as charities you browsed"
+            else:
+                domain_match = any(
+                    Fraction(domain_counts[domain_id], total) > x + y
+                    for domain_id in charity.domain_ids
+                )
+                location_match = any(
+                    Fraction(location_counts[location_id], total) > x + y
+                    for location_id in charity.location_ids
+                )
+                if domain_match or location_match:
+                    tiers[2].append(charity)
+                    if domain_match and location_match:
+                        reasons[charity.id] = "Same cause and location as charities you browsed"
+                    elif domain_match:
+                        reasons[charity.id] = "Same cause as charities you browsed"
+                    else:
+                        reasons[charity.id] = "Same location as charities you browsed"
 
     for tier in tiers:
         tier.sort(key=lambda item: (item.name.casefold(), item.id))
@@ -116,4 +131,14 @@ def recommend_for(user_id) -> tuple[Recommendation, ...]:
         {key: value / total for key, value in location_counts.items()},
         [[charity.id for charity in tier] for tier in tiers],
     )
-    return tuple(Recommendation(item.id, item.name, item.tagline) for item in ordered)
+    return tuple(
+        Recommendation(
+            item.id,
+            item.name,
+            item.tagline,
+            item.domain_names,
+            item.location_labels,
+            reasons.get(item.id, ""),
+        )
+        for item in ordered
+    )

@@ -31,24 +31,54 @@ def _page_url(charity_id: int) -> str:
     return reverse("charities:detail", args=[charity_id])
 
 
-def search_charities(query: str = "", domain: str = "", location: str = "", sort: str = "rating"):
-    cards = charities.search_charities(
-        query, domain=domain, location=location, sort=sort, limit=charities.CHAT_RESULT_LIMIT
+def _card(card) -> dict:
+    return {
+        "id": card.id,
+        "name": card.name,
+        "tagline": card.tagline or "",
+        "page": _page_url(card.id),
+        "domains": [d.name for d in card.domains],
+        "locations": [loc.label for loc in card.locations],
+        "average_rating": card.reviews.average,
+        "reviews": card.reviews.count,
+        "approving_haskamos": card.activity.approving_haskamas,
+    }
+
+
+def _token_matches(term: str, domain: str, location: str, sort: str):
+    """Name cards matching most of a multi-word name, best first.
+
+    The site's search matches the typed term as one substring, which is right for
+    a search bar but misses "Bikur Cholim Lakewood" for "Bikur Cholim of Lakewood".
+    Trying each distinctive word and ranking by how many matched recovers that
+    without changing the site's search (D-116).
+    """
+    found: dict[int, tuple[int, object]] = {}
+    for word in dict.fromkeys(term.split()):
+        if len(word) < 3:
+            continue
+        for card in charities.search_charities(
+            word, domain=domain, location=location, sort=sort, limit=charities.CHAT_RESULT_LIMIT
+        ):
+            count, _ = found.get(card.id, (0, card))
+            found[card.id] = (count + 1, card)
+    ranked = sorted(
+        found.values(), key=lambda pair: (-pair[0], pair[1].name.casefold(), pair[1].id)
     )
-    return [
-        {
-            "id": card.id,
-            "name": card.name,
-            "tagline": card.tagline or "",
-            "page": _page_url(card.id),
-            "domains": [d.name for d in card.domains],
-            "locations": [loc.label for loc in card.locations],
-            "average_rating": card.reviews.average,
-            "reviews": card.reviews.count,
-            "approving_haskamos": card.activity.approving_haskamas,
-        }
-        for card in cards
-    ]
+    return tuple(card for _, card in ranked[: charities.CHAT_RESULT_LIMIT])
+
+
+def search_charities(query: str = "", domain: str = "", location: str = "", sort: str = "rating"):
+    term = (query or "").strip()
+    if not (term or (domain or "").strip() or (location or "").strip()):
+        cards = charities.browse_charities(sort=sort, limit=charities.CHAT_RESULT_LIMIT)
+    else:
+        cards = charities.search_charities(
+            term, domain=domain, location=location, sort=sort, limit=charities.CHAT_RESULT_LIMIT
+        )
+        if term and not cards and len(term.split()) > 1:
+            cards = _token_matches(term, domain, location, sort)
+    return [_card(card) for card in cards]
 
 
 def get_charity(charity_id: int):
@@ -107,13 +137,29 @@ def list_domains():
 def _maaser_for(user_id: int):
     def my_maaser():
         summary = tools.maaser_summary(user_id)
+        entries = tools.list_transactions(user_id, tools.INCOME)[:5]
+        entries += tools.list_transactions(user_id, tools.DONATION)[:5]
+        entries.sort(key=lambda entry: (entry.date, entry.id), reverse=True)
         return {
             "income_recorded": summary.income,
             "donations_recorded": summary.donations,
             "maaser_due": summary.due,
             "still_owed": summary.owed,
             "given_beyond_due": summary.given_beyond,
+            "recent_entries": [
+                {
+                    "type": entry.type,
+                    "amount": entry.amount,
+                    "date": entry.date,
+                    "note": entry.note,
+                    "charity": entry.charity_name,
+                    "charity_page": _page_url(entry.charity_id) if entry.charity_id else None,
+                }
+                for entry in entries[:5]
+            ],
             "page": reverse("tools:maaser"),
+            "income_page": reverse("tools:income"),
+            "donations_page": reverse("tools:donations"),
         }
 
     return my_maaser
@@ -122,13 +168,28 @@ def _maaser_for(user_id: int):
 def _recommendations_for(user_id: int):
     def my_recommendations():
         picks = recommendations.recommend_for(user_id)[: charities.CHAT_RESULT_LIMIT]
+        enough = recommendations.has_enough_history(user_id)
+        if not enough:
+            note = "Not enough browsing history yet."
+        elif not picks:
+            note = (
+                "The member has browsed enough, but there are no usable personal "
+                "suggestions right now (history may be hidden or suggestions turned down). "
+                "Do not say they have not browsed enough."
+            )
+        else:
+            note = ""
         return {
-            "enough_history": recommendations.has_enough_history(user_id),
+            "enough_history": enough,
+            "note": note,
             "recommendations": [
                 {
                     "id": pick.id,
                     "name": pick.name,
                     "tagline": pick.tagline or "",
+                    "domains": list(pick.domains),
+                    "locations": list(pick.locations),
+                    "reason": pick.reason,
                     "page": _page_url(pick.id),
                 }
                 for pick in picks
@@ -144,11 +205,17 @@ SORTS = ["rating", "haskamos", "popular", "trending", "newest", "updated", "alph
 _SEARCH = Tool(
     "search_charities",
     "Find charities on MaaserMart. Every argument is optional and they combine; "
-    f"at most {charities.CHAT_RESULT_LIMIT} results come back, best first.",
+    "with no arguments it lists charities by `sort`, for example the highest rated. "
+    "If the exact phrase is not a name match, it tries the distinctive words. "
+    f"At most {charities.CHAT_RESULT_LIMIT} results come back, best first. Results are "
+    "index cards only; call get_charity before describing the charity.",
     {
         "type": "object",
         "properties": {
-            "query": {"type": "string", "description": "Part of the charity's name."},
+            "query": {
+                "type": "string",
+                "description": "Part of the charity's name; use just the distinctive words.",
+            },
             "domain": {
                 "type": "string",
                 "description": "A cause, such as 'Hachnasas Kallah'. See list_domains.",
@@ -162,7 +229,8 @@ _SEARCH = Tool(
 
 _GET = Tool(
     "get_charity",
-    "One charity in full: description, links, recent reviews and rabbis' haskamos.",
+    "One charity in full: description, links, recent reviews and rabbis' haskamos. "
+    "Call this before describing a charity's work, reviews, haskamos or links.",
     {
         "type": "object",
         "properties": {"charity_id": {"type": "integer"}},
@@ -176,7 +244,8 @@ _RESEARCH = Tool(
     "Search the written descriptions of every published charity. Use it when the "
     "member describes a need or a kind of help rather than a name; each result "
     "carries an excerpt and the page it came from. A name is better searched with "
-    "search_charities. Nothing found means the catalogue does not mention it.",
+    "search_charities. If nothing useful comes back, try a shorter topic or another "
+    "word for the need. Nothing found means the catalogue does not mention it.",
     {
         "type": "object",
         "properties": {
@@ -195,15 +264,18 @@ _DOMAINS = Tool("list_domains", "The causes charities on MaaserMart are grouped 
 _MAASER = Tool(
     "my_maaser",
     "The signed-in member's own maaser figures from their Maaser Tools entries: "
-    "income, donations, what is due (a tenth of income) and what is still owed.",
+    "income, donations, what is due (a tenth of income), what is still owed, their "
+    "recent ledger entries, and the pages to add or edit them.",
 )
 
 _RECOMMEND = Tool(
     "my_recommendations",
     "Charities suggested for the signed-in member from their own browsing on "
-    "MaaserMart, best match first; charities they rejected are left out. "
-    "enough_history is false when they have not browsed enough for suggestions yet. "
-    "The same list is on their dashboard page.",
+    "MaaserMart, best match first; charities they rejected are left out. Each "
+    "suggestion includes its cause areas, locations and why it matched. "
+    "enough_history is false when they have not browsed enough for suggestions yet; "
+    "if it is true and the list is empty, there are no usable suggestions right now; "
+    "follow the note when present. The same list is on their dashboard page.",
 )
 
 

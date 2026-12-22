@@ -143,6 +143,10 @@ def search_charities_by_text(
                 start_sel="",
                 stop_sel="",
                 max_words=EXCERPT_WORDS,
+                # Postgres trims ts_headline to a fragment around the matches; with
+                # only MaxWords=60 a short description lost its first half (meal and
+                # cleaning help for new mothers). MinWords keeps a full window.
+                min_words=EXCERPT_WORDS - 1,
             )
         )
         .order_by("-rank", "name", "id")[: max(1, min(limit, RETRIEVAL_RESULT_LIMIT))]
@@ -223,6 +227,30 @@ def search_charities(
     )
 
 
+def browse_charities(
+    sort: str = RATING.value,
+    *,
+    limit: int = CHAT_RESULT_LIMIT,
+    repository: CharityRepository | None = None,
+) -> tuple[CharityCard, ...]:
+    """Published charities with no filter or search, in `sort` order.
+
+    The listing's own search_charities deliberately returns nothing when nothing is
+    asked for, so an empty search bar never dumps the table (§6.2.9.6). The chatbot
+    does sometimes need the catalogue itself — "which charities are highest rated?"
+    — and gets it through this read instead of an empty search (D-116).
+    """
+    mechanism = next((m for m in MECHANISMS if m.value == sort), RATING)
+    wanted = max(1, min(limit, MAX_SEARCH_RESULTS))
+    return (repository or DjangoCharityRepository()).page(
+        offset=0,
+        limit=wanted,
+        filters=CharityFilters(),
+        sort=CharitySort(mechanism, mechanism.descending_by_default),
+        search=Search(),
+    )
+
+
 def get_charity(charity_id, repository: CharityRepository | None = None) -> CharityPage | None:
     """One charity in full, as its page shows it, or None."""
     try:
@@ -248,6 +276,8 @@ class RecommendationCharity:
     is_visible: bool
     domain_ids: frozenset[int]
     location_ids: frozenset[int]
+    domain_names: tuple[str, ...] = ()
+    location_labels: tuple[str, ...] = ()
 
 
 def recommendation_charities(history_ids) -> tuple[RecommendationCharity, ...]:
@@ -269,6 +299,13 @@ def recommendation_charities(history_ids) -> tuple[RecommendationCharity, ...]:
             is_visible=row.is_visible,
             domain_ids=frozenset(domain.pk for domain in row.domains.all()),
             location_ids=frozenset(location.pk for location in row.locations.all()),
+            domain_names=tuple(sorted(domain.name for domain in row.domains.all())),
+            location_labels=tuple(
+                sorted(
+                    f"{location.name}, {location.region}, {location.country}"
+                    for location in row.locations.all()
+                )
+            ),
         )
         for row in rows
     )
