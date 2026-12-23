@@ -38,16 +38,6 @@ def status_url(task_id):
     return reverse("chatbot:status", args=[task_id])
 
 
-@pytest.fixture(autouse=True)
-def inline_eager_tasks(monkeypatch):
-    """Run the eager-mode thread inline so each test sees the answer at once."""
-
-    def run_inline(job_id, user_id, turns):
-        services._run_eager_task(job_id, user_id, turns)
-
-    monkeypatch.setattr(services, "_start_eager_thread", run_inline)
-
-
 @pytest.fixture
 def member(client):
     """The panel is for a member (or a rabbi/owner); a roleless account gets 404."""
@@ -186,25 +176,12 @@ class TestServices:
             services.enqueue_question(5, "Two")
         assert "limit reached" in caplog.text
 
-    @override_settings(CELERY_TASK_ALWAYS_EAGER=False)
     def test_queue_failure(self, caplog):
         with mock.patch.object(tasks.answer_question, "delay", side_effect=OSError("down")):
             with pytest.raises(services.SubmitFailed, match="Could not submit"):
                 services.enqueue_question(5, "Q")
         assert jobs.uses_today(5) == 0
         assert "could not be queued" in caplog.text
-
-    def test_start_task_hands_to_the_queue_when_not_eager(self):
-        with override_settings(CELERY_TASK_ALWAYS_EAGER=False):
-            with mock.patch.object(tasks.answer_question, "delay") as delay:
-                services._start_task("job", 5, [["user", "Q"]])
-        delay.assert_called_once_with("job", 5, [["user", "Q"]])
-
-    def test_start_task_uses_a_thread_when_eager(self):
-        with override_settings(CELERY_TASK_ALWAYS_EAGER=True):
-            with mock.patch.object(services, "_start_eager_thread") as start:
-                services._start_task("job", 5, [["user", "Q"]])
-        start.assert_called_once_with("job", 5, [["user", "Q"]])
 
     def test_unknown_or_foreign_task(self, caplog):
         job_id = jobs.create(5, "Q")
@@ -565,14 +542,16 @@ class TestViews:
         assert len(client.session[views.HISTORY_KEY]) == 1
         assert "Which charity?" in client.get(PANEL).content.decode()
 
-    def test_eager_send_returns_before_the_answer(self, client, member, scripted, monkeypatch):
-        """Pressing Send must show the question at once, not wait for the model."""
+    def test_ask_queues_and_returns_before_the_model_runs(
+        self, client, member, scripted, monkeypatch
+    ):
+        """Press Send: the question shows at once; the worker answers later."""
         scripted(Reply(text="The answer is 42."))
-        started = []
+        queued = []
         monkeypatch.setattr(
-            services,
-            "_start_eager_thread",
-            lambda job_id, user_id, turns: started.append((job_id, user_id, turns)),
+            tasks.answer_question,
+            "delay",
+            lambda *args, **kwargs: queued.append(args),
         )
 
         response = client.post(ASK, {"question": "Life, the universe?"})
@@ -580,11 +559,12 @@ class TestViews:
         body = response.content.decode()
         assert "Life, the universe?" in body and "Thinking" in body
         assert "The answer is 42." not in body
-        assert len(started) == 1
+        assert len(queued) == 1
         task_id = body.split("/chatbot/status/")[1].split("/")[0]
-        assert started[0][0] == task_id
+        job_id, user_id, turns = queued[0]
+        assert job_id == task_id
 
-        services._run_eager_task(*started[0])
+        tasks.answer_question.apply(args=[job_id, user_id, turns])
         assert "The answer is 42." in client.get(status_url(task_id)).content.decode()
 
     def test_pending_keeps_polling(self, client, member):

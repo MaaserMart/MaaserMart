@@ -520,7 +520,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── loop.py  (129 lines)
 │   │   ├── models.py  (1 lines)
 │   │   ├── prompt.py  (170 lines)
-│   │   ├── services.py  (142 lines)
+│   │   ├── services.py  (95 lines)
 │   │   ├── tasks.py  (54 lines)
 │   │   ├── urls.py  (14 lines)
 │   │   └── views.py  (79 lines)
@@ -651,9 +651,9 @@ then the areas in the order the rest of this map reads them.
 │   ├── settings/
 │   │   ├── __init__.py  (0 lines)
 │   │   ├── base.py  (252 lines)
-│   │   ├── local.py  (20 lines)
-│   │   ├── prod.py  (119 lines)
-│   │   └── test.py  (47 lines)
+│   │   ├── local.py  (30 lines)
+│   │   ├── prod.py  (118 lines)
+│   │   └── test.py  (46 lines)
 │   ├── __init__.py  (3 lines)
 │   ├── celery.py  (9 lines)
 │   ├── urls.py  (22 lines)
@@ -661,7 +661,7 @@ then the areas in the order the rest of this map reads them.
 ├── deploy/
 │   ├── Caddyfile  (35 lines)
 │   ├── predeploy.sh  (14 lines)
-│   └── start.sh  (21 lines)
+│   └── start.sh  (19 lines)
 ├── dilbert/
 │   ├── charity-list.md  (1158 lines)
 │   ├── filter.md  (3195 lines)
@@ -680,8 +680,8 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2990 lines)
-│   ├── DECISIONS.md  (1809 lines)
+│   ├── CODEBASE-MAP.md  (2987 lines)
+│   ├── DECISIONS.md  (1826 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
 │   ├── member-dashboard-plan.md  (17 lines)
@@ -744,7 +744,6 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_charity_addition.py  (544 lines)
 │   │   ├── test_charity_admin.py  (112 lines)
 │   │   ├── test_charity_edit.py  (360 lines)
-│   │   ├── test_chatbot_eager.py  (48 lines)
 │   │   ├── test_dashboard_router.py  (158 lines)
 │   │   ├── test_login_pages.py  (178 lines)
 │   │   ├── test_member_dashboard.py  (132 lines)
@@ -774,7 +773,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_charity_link_reads.py  (208 lines)
 │   │   ├── test_charity_page.py  (200 lines)
 │   │   ├── test_charity_services.py  (225 lines)
-│   │   ├── test_chatbot_panel.py  (642 lines)
+│   │   ├── test_chatbot_panel.py  (622 lines)
 │   │   ├── test_chatbot_providers.py  (403 lines)
 │   │   ├── test_chatbot_retrieval.py  (195 lines)
 │   │   ├── test_codebase_map.py  (61 lines)
@@ -824,15 +823,15 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_views_sort.py  (150 lines)
 │   │   └── test_wake_db_command.py  (103 lines)
 │   ├── __init__.py  (0 lines)
-│   └── conftest.py  (126 lines)
+│   └── conftest.py  (142 lines)
 ├── .dockerignore  (17 lines)
-├── .env.example  (92 lines)
-├── .gitignore  (43 lines)
+├── .env.example  (90 lines)
+├── .gitignore  (46 lines)
 ├── .python-version  (1 lines)
 ├── CLAUDE.md  (62 lines)
-├── dev.sh  (239 lines)
+├── dev.sh  (250 lines)
 ├── Dockerfile  (41 lines)
-├── live.sh  (158 lines)
+├── live.sh  (166 lines)
 ├── manage.py  (23 lines)
 ├── pyproject.toml  (67 lines)
 ├── railway.json  (12 lines)
@@ -852,14 +851,14 @@ objects, functions and tables each module defines, with the kind of each name.
 | `.comtai/.gitignore` | file | 10 |  |
 | `.comtai/tasks.json` | json | 911 |  |
 | `.dockerignore` | file | 17 |  |
-| `.env.example` | example | 92 |  |
+| `.env.example` | example | 90 |  |
 | `.github/workflows/ci.yml` | yaml | 32 |  |
-| `.gitignore` | file | 43 |  |
+| `.gitignore` | file | 46 |  |
 | `.python-version` | file | 1 |  |
 | `CLAUDE.md` | markdown | 62 |  |
 | `Dockerfile` | file | 41 |  |
 | `README.md` | markdown | 144 |  |
-| `dev.sh` | shell script | 239 |  |
+| `dev.sh` | shell script | 250 |  |
 | `dilbert/charity-list.md` | markdown | 1158 |  |
 | `dilbert/filter.md` | markdown | 3195 |  |
 | `dilbert/pr-17-search.md` | markdown | 1380 |  |
@@ -868,7 +867,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `dilbert/pr-20-defects.md` | markdown | 1023 |  |
 | `dilbert/pr-21-url-state.md` | markdown | 797 |  |
 | `dilbert/sort.md` | markdown | 2140 |  |
-| `live.sh` | shell script | 158 |  |
+| `live.sh` | shell script | 166 |  |
 | `manage.py` | python | 23 | Django's command-line utility for administrative tasks. |
 | `pyproject.toml` | config | 67 |  |
 | `railway.json` | json | 12 |  |
@@ -2262,7 +2261,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/chatbot/providers/base.py` | python | 120 | The provider-neutral shapes every chat model speaks through (D-075). |
 | `apps/chatbot/providers/fake.py` | python | 33 | A provider that needs no network: for tests and for local work without a key (D-075). |
 | `apps/chatbot/providers/openai_compat.py` | python | 195 | Providers that speak the OpenAI Chat Completions API (D-075, D-105). |
-| `apps/chatbot/services.py` | python | 142 | Public interface of the chatbot app. |
+| `apps/chatbot/services.py` | python | 95 | Public interface of the chatbot app. |
 | `apps/chatbot/tasks.py` | python | 54 | The Celery task that asks the model (§6.3.2, D-076). |
 | `apps/chatbot/templates/chatbot/_exchange.html` | template | 3 | template |
 | `apps/chatbot/templates/chatbot/_notice.html` | template | 2 | template |
@@ -2598,9 +2597,9 @@ objects, functions and tables each module defines, with the kind of each name.
 | `config/celery.py` | python | 9 |  |
 | `config/settings/__init__.py` | python (package marker) | 0 | package marker. |
 | `config/settings/base.py` | python | 252 | Settings shared by every environment. |
-| `config/settings/local.py` | python | 20 | Local development: DEBUG on, console email unless SES is asked for, Celery inline. |
-| `config/settings/prod.py` | python | 119 | Production: behind Caddy + Gunicorn, Postgres on RDS, SQS for Celery, SES for email. |
-| `config/settings/test.py` | python | 47 | Test runs: fast hashing, in-memory email, Celery inline. |
+| `config/settings/local.py` | python | 30 | Local development: DEBUG on, console email unless SES is asked for, local queue. |
+| `config/settings/prod.py` | python | 118 | Production: behind Caddy + Gunicorn, Postgres on RDS, SQS for Celery, SES for email. |
+| `config/settings/test.py` | python | 46 | Test runs: fast hashing, in-memory email, tasks run inline by conftest. |
 | `config/urls.py` | python | 22 | Root URLconf. |
 | `config/wsgi.py` | python | 16 | WSGI config for config project. |
 
@@ -2641,7 +2640,6 @@ objects, functions and tables each module defines, with the kind of each name.
 | `CHARITY_IMAGE_HOSTS` | list |
 | `DEFAULT_AUTO_FIELD` | str |
 | `CELERY_BROKER_URL` | env |
-| `CELERY_TASK_ALWAYS_EAGER` | bool |
 | `DEFAULT_FROM_EMAIL` | env |
 | `CHATBOT_PROVIDER` | env |
 | `CHATBOT_MODEL` | env |
@@ -2671,7 +2669,9 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|
 | `DEBUG` | bool |
 | `ALLOWED_HOSTS` | list |
-| `CELERY_TASK_ALWAYS_EAGER` | bool |
+| `_CELERY_QUEUE` | expression |
+| `CELERY_BROKER_URL` | env |
+| `CELERY_BROKER_TRANSPORT_OPTIONS` | dict |
 
 **`config/settings/prod.py`**
 
@@ -2700,7 +2700,6 @@ objects, functions and tables each module defines, with the kind of each name.
 | `CELERY_BROKER_URL` | env |
 | `CELERY_BROKER_TRANSPORT_OPTIONS` | dict |
 | `CELERY_TASK_DEFAULT_QUEUE` | env |
-| `CELERY_TASK_ALWAYS_EAGER` | bool |
 | `CHATBOT_PROVIDER` | env |
 | `LOG_DIR` | path |
 | `LOGGING` | dict |
@@ -2712,7 +2711,6 @@ objects, functions and tables each module defines, with the kind of each name.
 | `DEBUG` | bool |
 | `PASSWORD_HASHERS` | list |
 | `EMAIL_BACKEND` | str |
-| `CELERY_TASK_ALWAYS_EAGER` | bool |
 | `CELERY_BROKER_URL` | str |
 | `RDS_INSTANCE_ID` | str |
 | `MIDDLEWARE` | expression |
@@ -2763,7 +2761,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | File | Kind | Lines | What it is |
 |---|---|---|---|
 | `tests/__init__.py` | python (package marker) | 0 | package marker. |
-| `tests/conftest.py` | python | 126 | Test-wide fixtures. |
+| `tests/conftest.py` | python | 142 | Test-wide fixtures. |
 | `tests/evals/__init__.py` | python (package marker) | 0 | package marker. |
 | `tests/evals/conftest.py` | python | 28 | Chatbot evals run only when asked, and only on a free model (D-112). |
 | `tests/evals/test_chatbot.py` | python | 1142 | Scenario evals of the chatbot on a real (free) model (D-112, D-117). |
@@ -2780,7 +2778,6 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/integration/test_charity_addition.py` | python | 544 | Adding a charity: anyone asks, an admin approves (§6.2.14, D-YOSEF-charity-addition). |
 | `tests/integration/test_charity_admin.py` | python | 112 | Django admin changes charity visibility only through the services (D-038, D-039). |
 | `tests/integration/test_charity_edit.py` | python | 360 | Editing a charity: an owner asks, an admin approves each change (D-YOSEF-charity-edit). |
-| `tests/integration/test_chatbot_eager.py` | python | 48 | The eager-mode background thread, end to end (D-118). |
 | `tests/integration/test_dashboard_router.py` | python | 158 | The nav's Dashboard link and the charity owner dashboard (D-YOSEF-dashboard-router). |
 | `tests/integration/test_login_pages.py` | python | 178 | Login, logout and chooser pages (§6.2.1, D-YOSEF-accounts-login). |
 | `tests/integration/test_member_dashboard.py` | python | 132 | Member dashboard: private activity, recommendation actions, and navigation. |
@@ -2805,7 +2802,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_charity_link_reads.py` | python | 208 | Reading a charity's own linked web page (§6.2.7, D-119). |
 | `tests/unit/test_charity_page.py` | python | 200 | The charity page (§6.2.7, D-057) and the events it writes (audit M4). |
 | `tests/unit/test_charity_services.py` | python | 225 | Charity visibility through the charities services (D-038, D-039). |
-| `tests/unit/test_chatbot_panel.py` | python | 642 | The chatbot panel: job store, services, task, lookups and views (§6.3.2, §7, D-076). |
+| `tests/unit/test_chatbot_panel.py` | python | 622 | The chatbot panel: job store, services, task, lookups and views (§6.3.2, §7, D-076). |
 | `tests/unit/test_chatbot_providers.py` | python | 403 | The chatbot's provider layer and tool loop (D-075). |
 | `tests/unit/test_chatbot_retrieval.py` | python | 195 | The chatbot's retrieval over written charity text (§6.3.2, D-092). |
 | `tests/unit/test_codebase_map.py` | python | 61 | The map lists every tracked file (#63). |
@@ -2863,8 +2860,8 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `docs/AUDIT-2026-11-17.md` | markdown | 712 |  |
 | `docs/AUDIT-2026-12-06.md` | markdown | 509 |  |
-| `docs/CODEBASE-MAP.md` | markdown | 2988 |  |
-| `docs/DECISIONS.md` | markdown | 1809 |  |
+| `docs/CODEBASE-MAP.md` | markdown | 2994 |  |
+| `docs/DECISIONS.md` | markdown | 1826 |  |
 | `docs/DEMO-SCRIPT.md` | markdown | 197 |  |
 | `docs/NOTES.md` | markdown | 127 |  |
 | `docs/design.docx` | document | 0 |  |
@@ -2882,7 +2879,7 @@ objects, functions and tables each module defines, with the kind of each name.
 |---|---|---|---|
 | `deploy/Caddyfile` | file | 35 |  |
 | `deploy/predeploy.sh` | shell script | 14 |  |
-| `deploy/start.sh` | shell script | 21 |  |
+| `deploy/start.sh` | shell script | 19 |  |
 
 ### 5.18 scripts — the map's generator and the page's renderer
 

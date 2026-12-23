@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run Gunicorn (and optionally a Celery worker) behind Caddy. If any of them
-# exits, exit too, so Railway restarts the container (D-YOSEF-railway).
+# Run Gunicorn and a Celery worker behind Caddy. If any of them exits, exit too,
+# so Railway restarts the container (D-YOSEF-railway, D-120).
 set -euo pipefail
 
 gunicorn config.wsgi \
@@ -9,11 +9,9 @@ gunicorn config.wsgi \
   --access-logfile - \
   --error-logfile - &
 
-# Off by default: with CELERY_TASK_ALWAYS_EAGER=true, emails send inside the
-# request and no worker or SQS queue is needed.
-if [ "${RUN_CELERY_WORKER:-false}" = "true" ]; then
-  celery -A config worker --loglevel=info --concurrency=1 &
-fi
+# The worker is not optional: emails and chatbot answers are queued to SQS and
+# only run here, never inside a web request (D-120).
+celery -A config worker --loglevel=info --concurrency=1 &
 
 caddy run --config /app/deploy/Caddyfile --adapter caddyfile &
 

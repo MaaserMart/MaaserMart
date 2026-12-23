@@ -190,9 +190,9 @@ CHARITY_IMAGE_HOSTS = env.list("CHARITY_IMAGE_HOSTS", default=[])
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Celery (broker is SQS in production; see prod.py).
+# Celery (broker is SQS in production; see prod.py; local uses the filesystem
+# transport with its own worker, tests inline the task in conftest).
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="memory://")
-CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@maasermart.com")
 

@@ -1784,7 +1784,7 @@ Rules for this file:
 
 - Date: 2026-12-23
 - Decided by: Platform Lead (Shaul), on the live-site report that the panel pauses after Send
-- Status: Active. Extends D-076 and D-105.
+- Status: Superseded by D-120 on 2026-12-23
 - Design doc ref: §6.3.2, §7
 - Decision:
   - **The model call never runs inside the ask request.** `chatbot.services.enqueue_question` hands the task off through `_start_task`: with a real broker it calls `answer_question.delay` as before; when Celery is eager (local dev, and any host with no worker), it starts `answer_question` on a short-lived daemon thread (`_answer_eagerly`) that closes its own database connections afterwards. The ask view therefore returns the sent question and the pending bubble immediately, and the panel's existing `/status/` poll collects the answer.
@@ -1807,3 +1807,20 @@ Rules for this file:
 - Why: MaaserMart already stores each charity's about, donate and contact links, but the chatbot could only repeat the URL and had to answer from a short description. Reading the charity's own about or donate page lets it answer what the charity actually does and how to give, while the safety bounds keep the server from fetching arbitrary addresses or unbounded pages.
 - Not covered: no link crawling beyond the one stored page requested; no JavaScript rendering, so a script-only page returns "no readable text"; no robots.txt check; DNS is checked at each hop before the request but not pinned against a host that changes its answer between lookup and connect; the production worker needs outbound internet access for this tool.
 - Where in code: `apps/charities/services/web.py` (`read_charity_link`, `LinkPage`, `LinkReadError`, `_fetch`, `_extract_html`), `apps/charities/services/__init__.py`, `apps/chatbot/lookups.py` (`read_charity_link`, `_READ_LINK`, `functions_for`), `apps/chatbot/prompt.py`, `config/settings/base.py`, `.env.example`, `tests/unit/test_charity_link_reads.py`, `tests/unit/test_chatbot_panel.py`, `tests/unit/test_chatbot_retrieval.py`
+
+
+## D-120: Celery is never eager; every task runs on a worker, over SQS in production
+
+- Date: 2026-12-23
+- Decided by: Platform Lead (Shaul), on the request that the chatbot POST wait for nothing and that the app not use Celery's eager mode
+- Status: Active. Supersedes the eager-thread half of D-118 and extends D-105.
+- Design doc ref: §4.14, §6.3.2, §7
+- Decision:
+  - **Eager mode is gone.** `CELERY_TASK_ALWAYS_EAGER` is removed from `base.py`, `local.py`, `prod.py`, `test.py` and `.env.example`, and the eager thread helpers are removed from `chatbot.services`. `enqueue_question` calls `answer_question.delay(...)` and returns the sent question at once; the model only runs on the worker.
+  - **Production uses SQS and always runs the worker.** `prod.py` keeps `CELERY_BROKER_URL=sqs://` (region `us-east-2`, queue `maasermart-tasks`, credentials from env or instance role; D-081/D-105). `deploy/start.sh` now starts `celery -A config worker --loglevel=info --concurrency=1` beside gunicorn and Caddy unconditionally; the `RUN_CELERY_WORKER` switch is removed because the app now depends on a worker.
+  - **Local development uses a filesystem broker and its own worker.** `local.py` sets `filesystem://` with the queue in `.celery/` (git-ignored, messages moved to `.celery/processed`), and `dev.sh` and `live.sh` start a local Celery worker beside the dev server (log `/tmp/maasermart-celery.log`), shut down with the shell.
+  - **Emails follow the same path.** All email tasks already used `.delay()`; with eager gone, signup codes, password resets, approval decisions, support codes and ticket replies are queued to SQS (filesystem locally) and sent by the worker off the request.
+  - **Tests inline the task without eager mode.** `tests/conftest.py` adds an autouse fixture that points `Task.delay` at `Task.apply` in the test process only, so tests can still assert an email or chatbot job without a running worker. Nothing in the application settings or code is eager.
+- Why: eager mode defeated the point of Celery — every queued job ran inside the web request, so the chatbot held the POST open until the model answered and emails blocked signup and approval requests the same way. A real broker and worker is what D-105 intended; removing eager makes the request return immediately and makes the worker the only place long work happens.
+- Not covered: the SQS queue, credentials and worker process are deployment configuration (Railway service needs `CELERY_BROKER_URL=sqs://`, the AWS credentials or instance role and the `maasermart-tasks` queue); no dead-letter queue or SQS visibility tuning beyond Celery defaults; running `manage.py` outside `dev.sh`/`live.sh` does not start the local worker, so queued jobs wait until a worker runs.
+- Where in code: `config/settings/base.py`, `config/settings/local.py`, `config/settings/prod.py`, `config/settings/test.py`, `apps/chatbot/services.py`, `deploy/start.sh`, `dev.sh`, `live.sh`, `.env.example`, `tests/conftest.py`, `tests/unit/test_chatbot_panel.py`, `tests/unit/test_prod_settings.py`

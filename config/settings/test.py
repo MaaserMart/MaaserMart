@@ -1,4 +1,4 @@
-"""Test runs: fast hashing, in-memory email, Celery inline. Uses DATABASE_URL (Postgres)."""
+"""Test runs: fast hashing, in-memory email, tasks run inline by conftest. Uses DATABASE_URL."""
 
 import os
 
@@ -8,7 +8,6 @@ from .base import MIDDLEWARE
 DEBUG = False
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
-CELERY_TASK_ALWAYS_EAGER = True
 CELERY_BROKER_URL = "memory://"
 # The suite never talks to AWS, whatever the developer's .env says, so no test
 # can describe a status or start the instance that .env names (D-070). `base`
