@@ -186,3 +186,10 @@ def test_the_prompt_asks_for_the_full_charity_before_describing_it():
     prompt = system_prompt()
     assert "get_charity for each charity" in prompt
     assert "Call list_domains first" in prompt
+
+
+def test_the_prompt_points_at_the_charitys_own_links():
+    prompt = system_prompt()
+    assert "read_charity_link" in prompt
+    assert "own website page" in prompt
+    assert "fetched charity web page" in prompt

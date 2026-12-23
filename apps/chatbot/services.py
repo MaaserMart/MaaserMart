@@ -7,6 +7,7 @@ Other apps call only the functions defined here, never this app's models.
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -51,6 +52,54 @@ def clean_question(text: str) -> str:
     return " ".join((text or "").split())[:MAX_QUESTION_CHARS]
 
 
+def _run_eager_task(job_id: str, user_id: int, turns: list[list[str]]) -> None:
+    """Run the answer task in this thread, failing the job if it raises."""
+    from .tasks import answer_question
+
+    try:
+        answer_question.apply(args=[job_id, user_id, turns])
+    except Exception:
+        logger.exception("Chatbot eager task failed for job %s", job_id)
+        jobs.fail(job_id)
+
+
+def _answer_eagerly(job_id: str, user_id: int, turns: list[list[str]]) -> None:
+    """Run the task on a background thread when Celery is in eager mode.
+
+    Eager `.delay()` would run the whole model conversation inside the ask
+    request, so the visitor would see nothing until the answer was ready and
+    then see question and answer together. A daemon thread lets the POST return
+    the sent question at once; the panel's poll picks up the answer.
+    """
+    from django.db import connections
+
+    try:
+        _run_eager_task(job_id, user_id, turns)
+    finally:
+        # The thread has its own DB connection; close it so gunicorn does not
+        # hold one per answered question.
+        connections.close_all()
+
+
+def _start_eager_thread(job_id: str, user_id: int, turns: list[list[str]]) -> None:
+    threading.Thread(
+        target=_answer_eagerly,
+        args=(job_id, user_id, turns),
+        daemon=True,
+        name=f"chatbot-{job_id[:8]}",
+    ).start()
+
+
+def _start_task(job_id: str, user_id: int, turns: list[list[str]]) -> None:
+    """Hand the job to the broker, or to a thread when tasks run eagerly."""
+    if settings.CELERY_TASK_ALWAYS_EAGER:
+        _start_eager_thread(job_id, user_id, turns)
+        return
+    from .tasks import answer_question  # the task module imports the providers
+
+    answer_question.delay(job_id, user_id, turns)
+
+
 def enqueue_question(user_id: int, question: str, history: Sequence[tuple[str, str]] = ()) -> str:
     """Put a question on the queue and return the task id to poll.
 
@@ -58,8 +107,6 @@ def enqueue_question(user_id: int, question: str, history: Sequence[tuple[str, s
     the model can follow up. Raises LimitReached past the daily cap and
     SubmitFailed when the queue cannot take the job (§6.3).
     """
-    from .tasks import answer_question  # the task module imports the providers
-
     if jobs.uses_today(user_id) >= settings.CHATBOT_DAILY_LIMIT:
         logger.info("Chatbot limit reached for user %s", user_id)
         raise LimitReached()
@@ -69,7 +116,7 @@ def enqueue_question(user_id: int, question: str, history: Sequence[tuple[str, s
     turns.append(["user", question])
     job_id = jobs.create(user_id, question)
     try:
-        answer_question.delay(job_id, user_id, turns)
+        _start_task(job_id, user_id, turns)
     except Exception:
         logger.exception("Chatbot question could not be queued")
         jobs.delete(job_id)
