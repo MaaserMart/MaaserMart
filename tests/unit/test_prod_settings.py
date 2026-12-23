@@ -178,10 +178,10 @@ def test_the_celery_app_is_configured_and_discovers_the_signup_task():
     from config.celery import app
 
     assert app.main == "maasermart"
-    # Settings arrive through the CELERY_ namespace; the test settings use the
-    # in-memory broker and nothing runs eagerly (D-120).
+    # Settings arrive through the CELERY_ namespace; the test settings ask for
+    # an inline broker and eager tasks, and those are what the app must see.
     assert app.conf.broker_url == "memory://"
-    assert app.conf.task_always_eager is False
+    assert app.conf.task_always_eager is True
     # The tasks so far: signup, password reset and admin decision mail.
     assert sorted(name for name in app.tasks if not name.startswith("celery.")) == [
         "apps.accounts.tasks.send_notice",
@@ -204,13 +204,13 @@ def test_caddy_forwards_https_and_predeploy_logs_the_listing_order():
 
 
 def test_prod_defaults_to_openrouter_and_the_aws_queue():
-    """D-105/D-120: production uses OpenRouter and the SQS queue named in D-081."""
+    """D-105: production uses OpenRouter and the SQS queue named in D-081."""
     result = _run_script(
         "import config.settings.prod as s\n"
         "print(s.CHATBOT_PROVIDER)\n"
         "print(s.CELERY_TASK_DEFAULT_QUEUE)\n"
-        "print(s.CELERY_BROKER_URL)\n"
+        "print(s.CELERY_TASK_ALWAYS_EAGER)\n"
     )
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip().splitlines() == ["openrouter", "maasermart-tasks", "sqs://"]
+    assert result.stdout.strip().splitlines() == ["openrouter", "maasermart-tasks", "False"]

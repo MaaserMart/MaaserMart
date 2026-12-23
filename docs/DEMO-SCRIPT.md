@@ -86,7 +86,7 @@ Reading order: config -> accounts -> charities -> events -> the rest.
 
 ### config/
 - `settings/base.py`: shared settings; secrets only from env vars (D-004).
-  `local.py` DEBUG, console email, filesystem broker with a local worker. `test.py`: fast hashing.
+  `local.py` DEBUG, console email, Celery runs inline. `test.py`: fast hashing.
   `prod.py`: RDS, SQS broker, SES, CSP/HSTS, rotating file logs (§4.15).
 - `urls.py`: mounts each app under its own prefix (D-009). `celery.py`: Celery app.
 - `wsgi.py`: Gunicorn entry. `deploy/Caddyfile`, `start.sh`: Caddy serves static and
@@ -178,7 +178,7 @@ Say these first, before he finds them. Verify each against DECISIONS.md tonight.
    The EVENT trail records who/when, not which fields (D-039).
 3. **Host**: Build/Buy says the developers' laptop; there is also a Railway container
    deploy (D-YOSEF-railway).
-4. **Celery** runs on a local worker over the filesystem broker in dev; SQS plus a worker in prod (never eager).
+4. **Celery** runs eagerly (inline) locally; SQS plus a worker only in prod.
 5. **Open questions** in §9 (currency, chatbot scope, owner identity checks) are
    still open.
 6. **Unverified**: the Firefox signup double-submit fix (issue #51) and the help form

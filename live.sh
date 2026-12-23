@@ -75,7 +75,6 @@ manage() { uv run python manage.py "$@"; }
 
 # --- stop RDS on the way out -------------------------------------------------
 stop_rds() {
-  [ -n "${WORKER_PID:-}" ] && kill "$WORKER_PID" 2>/dev/null || true
   [ "$KEEP_DB" = 1 ] && { warn "leaving RDS running (--keep-db)"; return; }
   trap '' INT   # a second Ctrl-C must not cut the stop short
   say "stopping the RDS instance (Ctrl-C is ignored until it is done)"
@@ -150,17 +149,10 @@ else
   port_free "$PORT" || die "port $PORT is already in use (try --port with another)"
 fi
 
-# The worker runs queued tasks (chatbot answers, emails) off the request (D-120).
-CELERY_LOG=/tmp/maasermart-celery.log
-uv run celery -A config worker --loglevel=info --concurrency=1 >"$CELERY_LOG" 2>&1 &
-WORKER_PID=$!
-
 printf '\n%s  MaaserMart is running on live AWS%s\n' "$BOLD" "$OFF"
 printf '  %sopen:%s      http://127.0.0.1:%s/charity/\n' "$DIM" "$OFF" "$PORT"
 printf '  %sdatabase:%s  RDS %s\n' "$DIM" "$OFF" "$(env_val RDS_INSTANCE_ID)"
 printf '  %semail:%s     SES, real messages go out\n' "$DIM" "$OFF"
-printf '  %sworker:%s    Celery (log: %s)\n' "$DIM" "$OFF" "$CELERY_LOG"
 printf '  %sstop:%s      Ctrl-C (also stops RDS unless --keep-db)\n\n' "$DIM" "$OFF"
 
 manage runserver "127.0.0.1:$PORT" || true
-kill "$WORKER_PID" 2>/dev/null || true
