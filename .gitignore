@@ -31,9 +31,6 @@ docs/design/
 # Local Postgres data directory (a live cluster, never committed)
 .pgdata/
 
-# Local Celery filesystem broker
-.celery/
-
 # Generated local secret for dev.sh; never committed
 .env.local-key
 .tmp-shots/
