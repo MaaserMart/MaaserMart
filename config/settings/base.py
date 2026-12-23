@@ -190,9 +190,9 @@ CHARITY_IMAGE_HOSTS = env.list("CHARITY_IMAGE_HOSTS", default=[])
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Celery (broker is SQS in production; see prod.py).
+# Celery (broker is SQS in production; see prod.py; local uses the filesystem
+# transport with its own worker, tests inline the task in conftest).
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="memory://")
-CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@maasermart.com")
 
@@ -216,6 +216,13 @@ OPENROUTER_API_KEY = env("OPENROUTER_API_KEY", default="")
 # question may wait before the panel says "couldn't get an answer" (D-076).
 CHATBOT_DAILY_LIMIT = env.int("CHATBOT_DAILY_LIMIT", default=30)
 CHATBOT_ANSWER_SECONDS = env.int("CHATBOT_ANSWER_SECONDS", default=120)
+# Following one of a charity's own links (about, donate, contact): bounded so a
+# slow or huge third-party site cannot hold up an answer, and cached so the same
+# page is not fetched again for every question (D-119).
+CHARITY_LINK_TIMEOUT_SECONDS = env.int("CHARITY_LINK_TIMEOUT_SECONDS", default=5)
+CHARITY_LINK_MAX_BYTES = env.int("CHARITY_LINK_MAX_BYTES", default=200_000)
+CHARITY_LINK_TEXT_CHARS = env.int("CHARITY_LINK_TEXT_CHARS", default=2500)
+CHARITY_LINK_CACHE_SECONDS = env.int("CHARITY_LINK_CACHE_SECONDS", default=86400)
 
 # Recommendation thresholds are provisional (§6.2.11 leaves tuning open).
 # They are fractions of all qualifying history, including entries a member hid.

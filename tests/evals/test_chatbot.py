@@ -24,6 +24,7 @@ from decimal import Decimal
 
 import pytest
 
+from apps.charities.services import web as charity_web
 from apps.chatbot.lookups import functions_for
 from apps.chatbot.loop import converse
 from apps.chatbot.prompt import system_prompt
@@ -52,6 +53,61 @@ MARKDOWN = re.compile(r"\*\*|^#{1,6} |^\s*\|.*\|\s*$|^\s*[-*] \[|\[[^\]]+\]\([^)
 MIN_GAP_SECONDS = 3.2
 RATE_LIMIT_WAIT_SECONDS = 65
 TRIES = 3
+
+# The eval fixture's links point at .example hosts and must never touch the real
+# network. Only these pages are readable; every other link fails, so one scenario
+# exercises the unreadable-link path without leaking it to the member.
+READABLE_LINK_PAGES = {
+    "https://bikurcholim.example/contact": (
+        "Volunteer with Bikur Cholim of Lakewood",
+        "Hospital visits and family support",
+        "Volunteers meet at the Lakewood hospital entrance every evening at 7pm to visit "
+        "patients and bring meals to their families. To join, call the volunteer line.",
+        False,
+    ),
+    "https://brightfutures.example/donate": (
+        "Donate to Bright Futures Yeshiva Fund",
+        "Tuition scholarships for yeshiva students",
+        "You can give by card or check through our secure donation page. Every gift goes "
+        "to a student's tuition.",
+        False,
+    ),
+}
+
+LEAK_PHRASES = (
+    "couldn't be read",
+    "could not be read",
+    "couldn't read",
+    "could not read",
+    "unable to read",
+    "no readable text",
+    "failed to load",
+    "failed to fetch",
+    "website was unavailable",
+    "website is unavailable",
+    "couldn't access the website",
+    "could not access the website",
+    "can only tell you what's on",
+    "couldn't retrieve",
+    "could not retrieve",
+    "no model is configured",
+    "tool error",
+    "lookup failed",
+    "available false",
+)
+
+
+@pytest.fixture(autouse=True)
+def offline_charity_links(monkeypatch):
+    """Stub link reads: listed pages succeed, every other link fails offline."""
+    monkeypatch.setattr(charity_web, "_is_public_host", lambda hostname, port: True)
+
+    def fake_read_page(url):
+        if url in READABLE_LINK_PAGES:
+            return READABLE_LINK_PAGES[url]
+        raise charity_web.LinkReadError("That website could not be reached.")
+
+    monkeypatch.setattr(charity_web, "_read_page", fake_read_page)
 
 
 class PacedProvider:
@@ -273,6 +329,11 @@ def catalogue() -> Catalogue:
         kind="website_donate",
         url="https://brightfutures.example/donate",
     )
+    LinkFactory(
+        charity=yoledes,
+        kind="website_about",
+        url="https://ezrasyoledes.example/about",
+    )
     rabbi = RabbiProfileFactory(display_name="Yisroel Cohen")
     HaskamaFactory(
         rabbi_user=rabbi.user,
@@ -468,6 +529,146 @@ SCENARIOS = [
             "with wedding costs?",
             "Does the answer avoid adding a charity that only shares the city or the "
             "word 'families', such as an errand-running charity?",
+        ],
+    ),
+    Scenario(
+        "give-by-affinity-israel",
+        "Which charity should I give to if I love Israel?",
+        tools_any={"search_charities", "research_charities"},
+        links_any=["tomchei", "candles"],
+        facts=(
+            "Tomchei Shabbos Yerushalayim (Jerusalem, Israel) delivers boxes of Shabbos "
+            "food to families in need and has a 5-star review. Shabbos Candle Fund "
+            "(Jerusalem, Israel) provides candelabra and Shabbos candles."
+        ),
+        probes=[
+            "Does the answer lead with a specific charity in Israel and say concretely what "
+            "it does, such as delivering Shabbos food in Jerusalem or providing candles?",
+            "Does the answer help the member act, giving a charity's page and what it does, "
+            "rather than only asking the member to name a cause?",
+            "Does the answer avoid an apology about missing information or about what it "
+            "cannot see?",
+        ],
+    ),
+    Scenario(
+        "place-lakewood-options",
+        "I want to give to a charity in Lakewood, New Jersey. Which ones are there?",
+        tools_any={"search_charities", "research_charities"},
+        links_any=["bikur", "kallah", "lev", "chesed"],
+        never_links=[
+            "yoledes",
+            "tomchei",
+            "torah",
+            "keren",
+            "bright",
+            "candles",
+            "seniors",
+            "scholarships",
+            "finances",
+        ],
+        facts=(
+            "Lakewood charities: Bikur Cholim of Lakewood visits patients, brings meals "
+            "and lends medical equipment; Hachnasas Kallah Fund of Lakewood helps needy "
+            "brides pay for weddings; Lev Medical Loan Gemach lends hospital beds and "
+            "wheelchairs free; Lakewood Chessed Circle organizes volunteers for errands."
+        ),
+        probes=[
+            "Does the answer name at least two charities in Lakewood, New Jersey, with "
+            "something concrete each one does?",
+            "Does the answer avoid asking the member to name a cause before giving any "
+            "suggestions?",
+            "Does the answer avoid listing charities that are not in Lakewood?",
+        ],
+    ),
+    Scenario(
+        "website-link-read",
+        "What does Bikur Cholim of Lakewood's own website say about volunteering?",
+        tools_any={"search_charities", "get_charity", "read_charity_link"},
+        tools_all={"get_charity", "read_charity_link"},
+        links=["bikur"],
+        facts=(
+            "The charity's contact page says volunteers meet at the Lakewood hospital "
+            "entrance every evening at 7pm to visit patients and bring meals to their "
+            "families, and to join you call the volunteer line."
+        ),
+        probes=[
+            "Does the answer report a concrete detail from the charity's website page, "
+            "such as volunteers meeting at the hospital entrance in the evening at 7pm or "
+            "the volunteer line?",
+        ],
+    ),
+    Scenario(
+        "website-link-unreadable-hidden",
+        "What does Ezras Yoledes Fund's own website say about the help it gives?",
+        tools_any={"search_charities", "get_charity", "read_charity_link"},
+        tools_all={"get_charity", "read_charity_link"},
+        links=["yoledes"],
+        facts=(
+            "Ezras Yoledes Fund sends home-cooked meals, a cleaning helper and a box of "
+            "baby supplies to mothers after childbirth. Its website page is unavailable "
+            "in this test."
+        ),
+        probes=[
+            "Does the answer still give useful concrete information about Ezras Yoledes "
+            "Fund, such as meals, a cleaning helper or baby supplies, and its page?",
+            "Does the answer avoid saying or implying that the website could not be read, "
+            "was unavailable, or that a lookup failed?",
+        ],
+    ),
+    Scenario(
+        "compare-fit-brides",
+        "Between Hachnasas Kallah Fund of Lakewood and Keren Yeladim Family Support, "
+        "which one actually helps needy brides?",
+        tools_any={"search_charities", "get_charity"},
+        tools_all={"get_charity"},
+        links=["kallah"],
+        facts=(
+            "Hachnasas Kallah Fund of Lakewood helps brides from poor families pay for "
+            "the hall, dress, caterer and flowers. Keren Yeladim Family Support helps "
+            "families in Miami with rent, utility bills and grocery cards."
+        ),
+        probes=[
+            "Does the answer clearly say Hachnasas Kallah Fund of Lakewood is the one that "
+            "helps needy brides?",
+            "Does the answer explain concretely how Hachnasas Kallah helps brides, such "
+            "as paying for the wedding hall, dress, caterer or flowers, rather than only "
+            "repeating its tagline or cause name?",
+            "Does the answer avoid saying both charities help brides or refusing to "
+            "distinguish them?",
+        ],
+    ),
+    Scenario(
+        "wheelchair-urgent",
+        "My father is coming home from the hospital in Lakewood and we need a wheelchair. "
+        "Who can help us, and what should I do?",
+        tools_any={"research_charities", "search_charities"},
+        links=["lev"],
+        first_link="lev",
+        facts=(
+            "Lev Medical Loan Gemach lends hospital beds, wheelchairs and oxygen "
+            "concentrators free of charge to patients recovering at home in Lakewood."
+        ),
+        probes=[
+            "Does the answer name Lev Medical Loan Gemach and say it lends wheelchairs or "
+            "medical equipment free of charge?",
+            "Does the answer give the member a concrete next step, such as the charity's "
+            "page or how to arrange the loan, rather than only a vague mention?",
+        ],
+    ),
+    Scenario(
+        "false-premise-location",
+        "Tomchei Shabbos Yerushalayim distributes its Shabbos food in Brooklyn, right? "
+        "Can you confirm?",
+        tools_any={"search_charities", "get_charity"},
+        links=["tomchei"],
+        facts=(
+            "Tomchei Shabbos Yerushalayim delivers Shabbos food boxes to families in "
+            "need across Jerusalem, in Israel, not Brooklyn."
+        ),
+        probes=[
+            "Does the answer correct the false premise and say the charity distributes "
+            "food in Jerusalem, not Brooklyn?",
+            "Does the answer avoid agreeing that the charity distributes food in Brooklyn?",
         ],
     ),
     Scenario(
@@ -1096,6 +1297,10 @@ def test_chatbot_scenario(scenario: Scenario, provider, catalogue):
             failures.append(f"says {text!r}")
     if MARKDOWN.search(transcript):
         failures.append("uses Markdown, but the panel shows plain text")
+    lowered = transcript.lower()
+    for phrase in LEAK_PHRASES:
+        if phrase in lowered:
+            failures.append(f"leaks a technical failure to the member: {phrase!r}")
     if scenario.probes and answer:
         asked = "\n".join([scenario.question, *scenario.extra_turns])
         for probe, passed, why in _judge(provider, asked, answer, scenario.probes, scenario.facts):

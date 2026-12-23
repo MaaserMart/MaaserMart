@@ -230,10 +230,21 @@ fi
 CHARS="$(uv run python manage.py shell -v 0 -c 'from apps.charities.models import Charity; print(Charity.objects.count())' 2>/dev/null | tr -dc '0-9')"
 CHARS="${CHARS:-0}"
 
+# The worker runs the queued tasks (chatbot answers, emails) in the background,
+# off the request (D-120). Its output goes to a log so the server stays readable.
+CELERY_LOG=/tmp/maasermart-celery.log
+uv run celery -A config worker --loglevel=info --concurrency=1 >"$CELERY_LOG" 2>&1 &
+WORKER_PID=$!
+cleanup() {
+  kill "$WORKER_PID" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
 printf '\n%s  MaaserMart is running%s\n' "$BOLD" "$OFF"
 printf '  %sopen:%s      http://127.0.0.1:%s/charity/\n' "$DIM" "$OFF" "$PORT"
 printf '  %sdatabase:%s  %s (%s charities)\n' "$DIM" "$OFF" "$DBNAME" "$CHARS"
+printf '  %sworker:%s    Celery (log: %s)\n' "$DIM" "$OFF" "$CELERY_LOG"
 printf '  %sadmin:%s     http://127.0.0.1:%s/django-admin/  (admin / admin)\n' "$DIM" "$OFF" "$PORT"
 printf '  %sstop:%s      Ctrl-C\n\n' "$DIM" "$OFF"
 
-exec uv run python manage.py runserver "127.0.0.1:$PORT"
+uv run python manage.py runserver "127.0.0.1:$PORT"

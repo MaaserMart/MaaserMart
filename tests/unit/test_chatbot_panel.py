@@ -22,6 +22,7 @@ from tests.factories.charities import (
     CharityLocationFactory,
     DomainFactory,
     HaskamaFactory,
+    LinkFactory,
     LocationFactory,
     ReviewFactory,
 )
@@ -340,6 +341,34 @@ class TestLookups:
             lookups.get_charity(999999)
         assert charity_services.get_charity("abc") is None
 
+    def test_read_charity_link_returns_the_page(self):
+        charity = CharityFactory(name="Food Fund")
+        LinkFactory(charity=charity, kind="website_about", url="https://example.org/about")
+        with mock.patch(
+            "apps.charities.services.web._read_page",
+            return_value=("About", "Desc", "We feed people.", False),
+        ):
+            found = lookups.read_charity_link(charity.id)
+        assert found["id"] == charity.id
+        assert found["url"] == "https://example.org/about"
+        assert found["label"] == "About page"
+        assert found["text"] == "We feed people."
+        assert found["truncated"] is False
+        assert found["available"] is True
+
+    def test_an_unreadable_link_is_unavailable_not_a_tool_error(self):
+        charity = CharityFactory()
+        found = lookups.read_charity_link(charity.id)
+        assert found["available"] is False
+        assert "id" in found
+        assert "do not mention" in found["note"]
+        with pytest.raises(ToolError, match="whole number"):
+            lookups.read_charity_link("abc")
+
+    def test_read_charity_link_is_offered(self):
+        names = [f.tool.name for f in lookups.functions_for(UserFactory().id)]
+        assert "read_charity_link" in names
+
     def test_list_domains(self):
         DomainFactory(name="Torah")
         assert "Torah" in lookups.list_domains()
@@ -515,6 +544,31 @@ class TestViews:
         client.get(status_url(task_id))  # a repeated poll does not duplicate
         assert len(client.session[views.HISTORY_KEY]) == 1
         assert "Which charity?" in client.get(PANEL).content.decode()
+
+    def test_ask_queues_and_returns_before_the_model_runs(
+        self, client, member, scripted, monkeypatch
+    ):
+        """Press Send: the question shows at once; the worker answers later."""
+        scripted(Reply(text="The answer is 42."))
+        queued = []
+        monkeypatch.setattr(
+            tasks.answer_question,
+            "delay",
+            lambda *args, **kwargs: queued.append(args),
+        )
+
+        response = client.post(ASK, {"question": "Life, the universe?"})
+
+        body = response.content.decode()
+        assert "Life, the universe?" in body and "Thinking" in body
+        assert "The answer is 42." not in body
+        assert len(queued) == 1
+        task_id = body.split("/chatbot/status/")[1].split("/")[0]
+        job_id, user_id, turns = queued[0]
+        assert job_id == task_id
+
+        tasks.answer_question.apply(args=[job_id, user_id, turns])
+        assert "The answer is 42." in client.get(status_url(task_id)).content.decode()
 
     def test_pending_keeps_polling(self, client, member):
         job_id = jobs.create(member.pk, "Q")
