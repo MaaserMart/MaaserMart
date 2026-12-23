@@ -1,4 +1,4 @@
-"""Read a charity's own linked web page (D-118).
+"""Read a charity's own linked web page (D-119).
 
 The chatbot can follow one of a charity's stored links (about, donate, contact)
 to learn more than the site's short description holds. Only a stored link of a

@@ -680,7 +680,7 @@ then the areas in the order the rest of this map reads them.
 │   │   └── PR-32-chatbot-panel.md  (1503 lines)
 │   ├── AUDIT-2026-11-17.md  (712 lines)
 │   ├── AUDIT-2026-12-06.md  (509 lines)
-│   ├── CODEBASE-MAP.md  (2988 lines)
+│   ├── CODEBASE-MAP.md  (2990 lines)
 │   ├── DECISIONS.md  (1809 lines)
 │   ├── DEMO-SCRIPT.md  (197 lines)
 │   ├── design.docx  (binary)
@@ -744,6 +744,7 @@ then the areas in the order the rest of this map reads them.
 │   │   ├── test_charity_addition.py  (544 lines)
 │   │   ├── test_charity_admin.py  (112 lines)
 │   │   ├── test_charity_edit.py  (360 lines)
+│   │   ├── test_chatbot_eager.py  (48 lines)
 │   │   ├── test_dashboard_router.py  (158 lines)
 │   │   ├── test_login_pages.py  (178 lines)
 │   │   ├── test_member_dashboard.py  (132 lines)
@@ -1262,7 +1263,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `apps/charities/services/page.py` | python | 46 | The charity page and its reviews (§6.2.7). |
 | `apps/charities/services/sidebar.py` | python | 43 | The filter sidebar: the groups and their option lists (D-045). |
 | `apps/charities/services/stats.py` | python | 62 | A charity's engagement and feedback for its owner's dashboard (§6.2.12, FR 10). |
-| `apps/charities/services/web.py` | python | 314 | Read a charity's own linked web page (D-118). |
+| `apps/charities/services/web.py` | python | 314 | Read a charity's own linked web page (D-119). |
 | `apps/charities/services/writes.py` | python | 131 | Charity writes: creating a value shape and recording every save (D-039, D-052). |
 | `apps/charities/sorting.py` | python | 188 | The listing's sort orders, as §6.2.5 defines them (D-048). |
 | `apps/charities/state.py` | python | 159 | The listing's whole URL state, in one value (audit S1, S7; D-068). |
@@ -2779,6 +2780,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/integration/test_charity_addition.py` | python | 544 | Adding a charity: anyone asks, an admin approves (§6.2.14, D-YOSEF-charity-addition). |
 | `tests/integration/test_charity_admin.py` | python | 112 | Django admin changes charity visibility only through the services (D-038, D-039). |
 | `tests/integration/test_charity_edit.py` | python | 360 | Editing a charity: an owner asks, an admin approves each change (D-YOSEF-charity-edit). |
+| `tests/integration/test_chatbot_eager.py` | python | 48 | The eager-mode background thread, end to end (D-118). |
 | `tests/integration/test_dashboard_router.py` | python | 158 | The nav's Dashboard link and the charity owner dashboard (D-YOSEF-dashboard-router). |
 | `tests/integration/test_login_pages.py` | python | 178 | Login, logout and chooser pages (§6.2.1, D-YOSEF-accounts-login). |
 | `tests/integration/test_member_dashboard.py` | python | 132 | Member dashboard: private activity, recommendation actions, and navigation. |
@@ -2800,7 +2802,7 @@ objects, functions and tables each module defines, with the kind of each name.
 | `tests/unit/test_audit_log.py` | python | 68 | Every change the docs ask to be audited is in django-auditlog (§4.15, SRS 3.4.2). |
 | `tests/unit/test_auth_backend.py` | python | 83 | Case-insensitive login through CaseInsensitiveModelBackend (D-032, D-YOSEF-accounts-login). |
 | `tests/unit/test_cache.py` | python | 55 | The rate-limit cache is shared through PostgreSQL (D-YOSEF-shared-cache). |
-| `tests/unit/test_charity_link_reads.py` | python | 208 | Reading a charity's own linked web page (§6.2.7, D-118). |
+| `tests/unit/test_charity_link_reads.py` | python | 208 | Reading a charity's own linked web page (§6.2.7, D-119). |
 | `tests/unit/test_charity_page.py` | python | 200 | The charity page (§6.2.7, D-057) and the events it writes (audit M4). |
 | `tests/unit/test_charity_services.py` | python | 225 | Charity visibility through the charities services (D-038, D-039). |
 | `tests/unit/test_chatbot_panel.py` | python | 642 | The chatbot panel: job store, services, task, lookups and views (§6.3.2, §7, D-076). |
