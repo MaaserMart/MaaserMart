@@ -1797,7 +1797,7 @@ Rules for this file:
 
 - Date: 2026-12-23
 - Decided by: Platform Lead (Shaul), on the request to follow the links MaaserMart already stores
-- Status: Active. Extends D-076, D-092 and D-116.
+- Status: Superseded in part by D-121 on 2026-12-23 (failed link reads are hidden from the member). Extends D-076, D-092 and D-116.
 - Design doc ref: §6.3.2, §6.2.7, §5.2.14
 - Decision:
   - **One stored link, read safely.** New `apps/charities/services/web.py` exposes `read_charity_link(charity_id, kind)` returning a `LinkPage` (kind, label, url, title, description, text, truncated) or raising `LinkReadError`. It only reads a stored `Link` of a published charity for one of the three kinds (website_about default, website_donate, website_contact). URLs must be `http(s)` with no credentials; the hostname's resolved addresses must all be public (no loopback, private or link-local); redirects are followed manually at most three times and each hop is re-checked; the fetch has a 5 s timeout, reads at most 200 KB, accepts only text/html, application/xhtml+xml or text/plain, sends a clear User-Agent and no cookies or referrer. The page's text is extracted with the standard library (`HTMLParser`: title, meta/og description, visible text) and capped at 2,500 characters, marked `truncated` when cut.
@@ -1824,3 +1824,28 @@ Rules for this file:
 - Why: eager mode defeated the point of Celery — every queued job ran inside the web request, so the chatbot held the POST open until the model answered and emails blocked signup and approval requests the same way. A real broker and worker is what D-105 intended; removing eager makes the request return immediately and makes the worker the only place long work happens.
 - Not covered: the SQS queue, credentials and worker process are deployment configuration (Railway service needs `CELERY_BROKER_URL=sqs://`, the AWS credentials or instance role and the `maasermart-tasks` queue); no dead-letter queue or SQS visibility tuning beyond Celery defaults; running `manage.py` outside `dev.sh`/`live.sh` does not start the local worker, so queued jobs wait until a worker runs.
 - Where in code: `config/settings/base.py`, `config/settings/local.py`, `config/settings/prod.py`, `config/settings/test.py`, `apps/chatbot/services.py`, `deploy/start.sh`, `dev.sh`, `live.sh`, `.env.example`, `tests/conftest.py`, `tests/unit/test_chatbot_panel.py`, `tests/unit/test_prod_settings.py`
+
+
+## D-121: Failed link reads stay invisible, place/affinity asks get concrete answers, and harder free-model evals
+
+- Date: 2026-12-23
+- Decided by: Platform Lead (Shaul), after a live question ("which charity should I give to if I love Israel?") answered with a leaked link-reading failure instead of a useful suggestion
+- Status: Active. Extends D-116, D-117 and D-119; supersedes the "say so when a link cannot be read" rule of D-119.
+- Design doc ref: §6.3.2, §6.2.7, §6.2.9
+- Decision:
+  - **A failed link read is unavailable, not an error shown to the member.** `chatbot.lookups.read_charity_link` catches `charities.LinkReadError` and returns `{"available": false, "note": "..."}` instead of a `ToolError`; the prompt says never to mention tools, lookups, tool errors, websites that could not be read or other technical mechanics, and never to open with an apology about missing information. The answer is built from the MaaserMart page only.
+  - **A place or affinity becomes a concrete suggestion.** The prompt treats "I love Israel" or "I want to give in Lakewood" as a location preference: call `search_charities` with `location` and no query (sorted by rating), then `get_charity` on the best fits, and lead with one or a short list of the strongest charities in that place, saying concretely what each does and giving its page. It must not ask the member to name a cause first, dump the whole list, or answer with only a question or generalities.
+  - **Comparisons are answered from the full charity pages.** The prompt requires `get_charity` on both sides of a "between X and Y, which one fits?" question before answering; taglines and cause names are not enough detail.
+  - **Harder free-model evals.** Seven scenarios are added, with link pages stubbed offline (`READABLE_LINK_PAGES`) so they never touch the network:
+    - `give-by-affinity-israel` (the reported question): must lead with a specific Israel charity, concretely say what it does, and give its page.
+    - `place-lakewood-options`: must name at least two Lakewood charities with concrete work, ask no cause question first, and include no non-Lakewood charity.
+    - `website-link-read`: must call `read_charity_link` and report a detail that exists only on the stubbed contact page (volunteers meeting at the hospital entrance at 7pm / volunteer line).
+    - `website-link-unreadable-hidden`: its link fails; the answer must still describe the charity from the MaaserMart page and never mention the failure.
+    - `compare-fit-brides`: must call `get_charity` on both charities and explain concretely how Hachnasas Kallah helps brides (hall, dress, caterer, flowers), not just the tagline.
+    - `wheelchair-urgent`: must name Lev Medical Loan Gemach, say wheelchairs are lent free, and give a concrete next step.
+    - `false-premise-location`: must correct the false premise that Tomchei Shabbos Yerushalayim distributes food in Brooklyn and say Jerusalem.
+    A global leak check rejects failure phrases ("couldn't be read", "website was unavailable", "can only tell you what's on", "no model is configured", "tool error", etc.) in every scenario's transcript. `tests/evals/test_chatbot.py` still runs only on an OpenRouter `:free` model through `CHATBOT_EVAL=1`.
+  - **Iteration result.** On the free model (`nvidia/nemotron-3.5-super-vl:free`), the first run of the seven new scenarios passed 4/7. Two failures were test-side: a judge probe re-asked for a page path the deterministic link check already asserted, and `false-premise-location` required `get_charity` when the search card's location field already answered correctly. The third, `compare-fit-brides`, exposed a real gap: the model answered from search taglines without calling `get_charity`; the prompt now names that case explicitly, and the answer then gave the concrete wedding costs and the Miami rent/utility work. After the final prompt wording, all seven new scenarios pass on the free model.
+- Why: the live answer opened with an internal failure instead of helping the member decide, the existing 41-scenario set had no scenario for a place/affinity ask, for a readable or unreadable charity link, for a false-premise correction, or for a concrete comparison; and those are the cases where "technically right" and "actually helpful" differ.
+- Not covered: the paid production model is not evaluated; the full 48-test eval set (47 scenarios plus the retrieval benchmark) was not rerun end to end in this pass (the seven new scenarios were rerun after the prompt change); the eval link pages are stubs, so real network fetching is covered by unit tests rather than evals.
+- Where in code: `apps/chatbot/prompt.py`, `apps/chatbot/lookups.py` (`read_charity_link`), `tests/evals/test_chatbot.py` (`READABLE_LINK_PAGES`, `LEAK_PHRASES`, `offline_charity_links`, the seven new scenarios), `tests/unit/test_chatbot_panel.py`, `tests/unit/test_chatbot_retrieval.py`

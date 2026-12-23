@@ -20,11 +20,13 @@ else:
 # A filesystem broker and a worker started by ./dev.sh and ./live.sh, so tasks
 # such as the chatbot answer and signup email really run in the background (D-120).
 _CELERY_QUEUE = BASE_DIR / ".celery"
-(_CELERY_QUEUE / "processed").mkdir(parents=True, exist_ok=True)
+for _folder in ("processed", "control"):
+    (_CELERY_QUEUE / _folder).mkdir(parents=True, exist_ok=True)
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="filesystem://")
 CELERY_BROKER_TRANSPORT_OPTIONS = {
     "data_folder_in": str(_CELERY_QUEUE),
     "data_folder_out": str(_CELERY_QUEUE),
     "processed_folder": str(_CELERY_QUEUE / "processed"),
+    "control_folder": str(_CELERY_QUEUE / "control"),
     "store_processed": True,
 }

@@ -354,11 +354,14 @@ class TestLookups:
         assert found["label"] == "About page"
         assert found["text"] == "We feed people."
         assert found["truncated"] is False
+        assert found["available"] is True
 
-    def test_read_charity_link_failures_become_tool_errors(self):
+    def test_an_unreadable_link_is_unavailable_not_a_tool_error(self):
         charity = CharityFactory()
-        with pytest.raises(ToolError, match="no about page link"):
-            lookups.read_charity_link(charity.id)
+        found = lookups.read_charity_link(charity.id)
+        assert found["available"] is False
+        assert "id" in found
+        assert "do not mention" in found["note"]
         with pytest.raises(ToolError, match="whole number"):
             lookups.read_charity_link("abc")
 

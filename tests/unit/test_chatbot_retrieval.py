@@ -193,3 +193,12 @@ def test_the_prompt_points_at_the_charitys_own_links():
     assert "read_charity_link" in prompt
     assert "own website page" in prompt
     assert "fetched charity web page" in prompt
+    assert "never mention the failed lookup" in prompt
+
+
+def test_the_prompt_turns_a_place_or_affinity_into_a_concrete_suggestion():
+    prompt = system_prompt()
+    assert "Giving by place or affinity" in prompt
+    assert "I love Israel" in prompt
+    assert "Never mention tools, lookups" in prompt
+    assert "Never open with an apology" in prompt
