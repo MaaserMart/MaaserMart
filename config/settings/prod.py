@@ -68,9 +68,8 @@ CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="sqs://")
 CELERY_BROKER_TRANSPORT_OPTIONS = {"region": env("AWS_REGION", default="us-east-2")}
 # D-081 names the SQS queue, and the web process and any worker must agree on it.
 CELERY_TASK_DEFAULT_QUEUE = env("CELERY_TASK_DEFAULT_QUEUE", default="maasermart-tasks")
-# A host with no worker sets this true, so tasks such as the signup email run
-# inside the request (D-YOSEF-railway). The default is a real broker and worker.
-CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
+# Every task runs on the worker in deploy/start.sh (D-120); nothing runs eagerly
+# inside a request.
 
 # A real model in production; without its key the chatbot answers "couldn't get
 # an answer" rather than echoing like the fake (D-075, D-105).
