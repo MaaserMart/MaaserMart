@@ -27,6 +27,22 @@ def _db_refused(request) -> bool:
 
 
 @pytest.fixture(autouse=True)
+def _inline_tasks(monkeypatch):
+    """Run queued Celery tasks inline so a test can assert what they did.
+
+    Nothing in the app is eager: production and local dev use a real worker.
+    The test harness has no worker, so for each test `Task.delay` is pointed at
+    `Task.apply`, which runs the task in this process (D-120).
+    """
+    from celery import Task
+
+    def delay(task, *args, **kwargs):
+        return task.apply(args=args, kwargs=kwargs)
+
+    monkeypatch.setattr(Task, "delay", delay)
+
+
+@pytest.fixture(autouse=True)
 def _empty_cache(request):
     """Every test starts cold: no cached option lists, no cached RDS answer.
 

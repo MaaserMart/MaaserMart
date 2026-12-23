@@ -12,6 +12,7 @@ split along the section comments it already had:
 - `haskama`  — a rabbi's endorsement
 - `addition` — adding a charity, and spotting one that is already there
 - `edits`    — editing a charity, one approved field at a time
+- `web`      — fetching a charity's own linked page for the chatbot
 
 The re-exports below are what `from apps.charities import services` has always
 given, so no caller changed when the split landed.
@@ -54,6 +55,7 @@ from .lookups import (
 from .page import get_charity_page, get_link_url, get_user_review, save_review
 from .sidebar import filter_form, list_domains, list_locations, list_rabbis
 from .stats import get_charity_stats
+from .web import LinkPage, LinkReadError, read_charity_link
 from .writes import (
     EDITABLE_FIELDS,
     IMAGE_SCHEMES,
@@ -81,6 +83,8 @@ __all__ = [
     "CharityExcerpt",
     "HaskamaOutcome",
     "HistoryLink",
+    "LinkPage",
+    "LinkReadError",
     "Page",
     "RecommendationCharity",
     "apply_charity_edit",
@@ -111,6 +115,7 @@ __all__ = [
     "list_own_haskamas",
     "list_rabbis",
     "publish_charity",
+    "read_charity_link",
     "recommendation_charities",
     "save_haskama",
     "save_review",
