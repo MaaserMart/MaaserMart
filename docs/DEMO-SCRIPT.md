@@ -5,18 +5,19 @@ asks for about 30 minutes; this plan runs longer on purpose so every speaker has
 15 minutes of material, and the editor can cut the blocks marked **[CUT FOR 30]**
 to land near 30 minutes without losing a speaker or a code tour.
 
-Ownership below comes from git history:
+Ownership below comes from git history and the team's own account of the work:
 
-- **Shaul Khayyat (Platform Lead):** listing, filters, sort, search, app boundaries
-  and repositories, support, maaser tools, chatbot, production settings and the
-  worker queue.
+- **Shaul Khayyat (Platform Lead):** the UI prototype and its port, the charity
+  listing and charity pages, filters, sort, search, the recommendations
+  algorithm, app boundaries and repositories, support, maaser tools, chatbot,
+  production settings and the worker queue.
 - **Yosef Wolf (CEO):** accounts, login and signup, roles, approvals, charity
   addition and edits, dashboards, the nav, and the Railway deployment.
-- **Benjamin Yazdi (AWS environment owner):** member dashboard, activity history,
-  reviews, recommendations, and the AWS environment record in `us-east-2`.
+- **Benjamin Yazdi (AWS environment owner):** reviews on charity pages, the
+  event log and activity history, the member dashboard, and the AWS environment
+  record in `us-east-2`.
 
-If one of you remembers owning a piece differently, change that sentence, not the
-demo. The important thing is that each speaker shows real code they wrote.
+The important thing is that each speaker shows real code they wrote.
 
 ---
 
@@ -56,7 +57,7 @@ demo. The important thing is that each speaker shows real code they wrote.
 
 ---
 
-# Part 1 — Shaul: platform, listing, boundaries, queue and chatbot (15:00)
+# Part 1 — Shaul: UI prototype, listing and charity pages, recommendations, boundaries and chatbot (15:00)
 
 ## 0:00–2:30 — What MaaserMart is, and the design highlight
 
@@ -74,8 +75,10 @@ demo. The important thing is that each speaker shows real code they wrote.
 > budget and the AWS constraint, which is why the deployed shape is one Railway
 > container talking to AWS RDS, SQS and SES.
 >
-> My part is the platform: how the listing works, how the app boundaries are
-> enforced, and how the asynchronous work and the chatbot are wired.
+> My part is the platform and the public UI: I built the UI prototype, wrote the
+> charity listing and the charity pages, and wrote the recommendations algorithm,
+> plus the app boundaries, the production checks, and the worker and chatbot
+> plumbing.
 
 **SHOW:** `docs/CODEBASE-MAP.md`, the section "The nine apps, one card each".
 
@@ -127,7 +130,16 @@ same result set.**
 
 ---
 
-## 5:30–10:30 — Code: how the listing is built
+## 5:30–9:30 — Code: the prototype, the listing and the charity page
+
+**SHOW:** `docs/DECISIONS.md`, D-111, and the top comment of
+`static/css/site.css`.
+
+> The UI started as a static prototype on the `prototypes` branch. That branch
+> stays out of `main`, because it is a reference, not product code. D-111 records
+> the port: the Django templates and `site.css` follow the chosen site 3 design,
+> while the views, URLs and forms stay as they were. The comment at the top of
+> `site.css` says which prototype behaviours the listing and charity page keep.
 
 **SHOW:** `apps/charities/state.py`.
 
@@ -199,9 +211,60 @@ lookup property.
 > carries the rest of the page state in hidden fields. `site.js` and `sort.js`
 > improve the controls, but the page works as ordinary HTML forms too.
 
+**SHOW:** `apps/charities/views.py`, `detail`, `_charity_page`, `link_redirect`,
+and `apps/charities/services/page.py`, `get_charity_page`.
+
+> The charity page uses the same read-model rule as the listing.
+> `get_charity_page` returns one `CharityPage`, and the template never sees a
+> model. `detail` records a view through `events.record_event`, and
+> `link_redirect` records a link click only for a link that belongs to this
+> charity before redirecting to the stored safe URL. Both go through
+> `_count_visit`, which logs a warning and serves the page if the bookkeeping
+> write fails: counting a visit is not worth a 500. `_charity_page` is shared by
+> reading and reviewing, so an unapproved charity is a 404 in both places.
+
+**SHOW:** `apps/charities/templates/charities/detail.html` briefly.
+
+> The detail template follows the prototype's layout: a sticky aside on wide
+> screens and the review form behind one button. The page still works as
+> ordinary HTML if the scripts do not run.
+
 ---
 
-## 10:30–12:30 — Code: the boundary rule is tested
+## 9:30–11:00 — Code: the recommendations algorithm
+
+**SHOW:** `apps/recommendations/services.py`, `thresholds`, `has_enough_history`,
+`recommend_for`.
+
+> Recommendations are a pure ranking over the member's events and published
+> charities. `thresholds()` reads the minimum history count and the three
+> proportions from settings, so there is one source of truth for the numbers.
+> The loop counts domains, locations, and domain-location pairs from the
+> member's activity.
+>
+> A charity the member already browsed above the first threshold is tier 0.
+> Otherwise a matching domain-and-location pair above the pair threshold is tier
+> 1. Otherwise a matching domain or location above the single threshold is tier
+> 2. The comparisons are strict, matching the design. Rejected charities are
+> skipped, and the remaining ones are sorted by tier, then name, then id. Hidden
+> events stay in the denominator but do not count toward a charity's score.
+>
+> The audit line logs only the user id, the total, domain and location shares,
+> and tier membership. It never logs event ids, review text or names. In
+> production that logger writes to a separate file with tighter permissions,
+> because browsing signals are personal.
+
+**SHOW:** `tests/unit/test_recommendations.py`,
+`tests/unit/test_recommendation_thresholds.py`,
+`tests/unit/test_recommendation_audit_logging.py`.
+
+> The tests pin the tier boundaries, the strict greater-than comparisons,
+> rejections staying excluded, the "not enough history" path, and the audit log
+> not containing personal content.
+
+---
+
+## 11:00–12:30 — Code: the boundary rule is tested
 
 **SHOW:** `tests/unit/test_app_boundaries.py`.
 
@@ -288,8 +351,9 @@ ask `Find a food charity in Lakewood` or `What do I still owe in maaser?`.
 
 **SAY:**
 
-> That's my part: the listing from URL state down to one query, the boundary
-> test, the production checks and the worker queue. Yosef will take accounts,
+> That's my part: the prototype and its port, the listing and charity pages from
+> URL state down to one query, the recommendations algorithm, the boundary
+> rule, the production checks and the worker queue. Yosef will take accounts,
 > roles, approvals and the Railway side.
 
 ---
@@ -523,24 +587,23 @@ and the updated timestamp.**
 
 ---
 
-# Part 3 — Benjamin: member experience, recommendations and AWS (15:00)
+# Part 3 — Benjamin: reviews, member history and AWS (15:00)
 
 ## 0:00–2:00 — Scope and design highlights
 
 **SAY:**
 
 > I'm Benjamin. My part is the member experience and the AWS environment
-> record: reviews on a charity page, private activity history, recommendations
-> from that history, the member dashboard, and the decisions that fixed our AWS
-> setup in `us-east-2`.
+> record: reviews on a charity page, private activity history, the member
+> dashboard, and the decisions that fixed our AWS setup in `us-east-2`.
 >
 > The design document has three highlights that my code is meant to realize.
-> First, the charity page writes events for views and link clicks, and those
-> events drive history and the listing's popular and trending orders. Second,
-> activity history is private: it belongs to the member, can be hidden or
-> cleared, and no charity can see who visited. Third, recommendations are
-> computed from the member's own recent activity using the thresholds from the
-> settings, not from a black box.
+> First, the charity page records views and link clicks through the events
+> service, and those events drive both history and the listing's popular and
+> trending orders. Second, activity history is private: it belongs to the member,
+> can be hidden or cleared, and no charity can see who visited. Third, the member
+> dashboard presents history and shows recommendations from Shaul's ranking
+> algorithm, with the reasons and tiers that explain each one.
 >
 > The SRS privacy section also says owners see counts, never identities. That
 > constraint shows up in both the events service and the owner dashboard.
@@ -569,8 +632,8 @@ and `docs/DECISIONS.md` entries D-077, D-087 and D-044 if time permits.
    real.
 4. Open `/dashboard/`. As `member1`, show the member dashboard: history entries
    with views and link clicks, the link that was clicked named on its history
-   row, the maaser summary, and the recommendations with their reasons and
-   tiers.
+   row, the maaser summary, and the recommendations that use Shaul's ranking
+   algorithm, with their reasons and tiers.
 5. Hide one history item; show it disappears from the history list. (Do not
    clear all history yet unless you can restore seed data; hiding one is enough.)
 6. If recommendations are present, reject one. It disappears and stays excluded
@@ -587,39 +650,21 @@ records a view, so guest activity counts toward the owner's numbers.**
 
 ---
 
-## 6:30–12:00 — Code: reviews, events, history and recommendations
+## 6:30–12:00 — Code: the event log, reviews and the member dashboard
 
-**SHOW:** `apps/charities/views.py`, `detail`, `_count_visit`, `link_redirect`,
-and `review`.
+**SHOW:** `apps/charities/forms.py`, the review form and star choices, then
+`apps/charities/services/page.py`, `get_user_review`, `save_review`.
 
-> The charity page calls `_count_visit` before rendering. That helper catches a
-> `ValueError` or a database error from `events.record_event` and logs a warning
-> instead of failing the page. Bookkeeping must not take down a charity page if
-> the activity table is unavailable or a visitor's account was deleted
-> mid-session.
->
-> `link_redirect` asks the repository for a safe target, records a link-click
-> event with the link id, and only then redirects. It never redirects to an
-> arbitrary posted URL.
->
-> `review` allows only a user holding the member role. It reads the existing
-> review, saves the new one through the service, and redirects back to the
-> reviews section with a message that says whether it was added or updated.
-
-**SHOW:** `apps/charities/services/page.py`, `get_charity_page`,
-`get_user_review`, `save_review`.
-
+> The review form uses radio inputs with labels for the stars, so the rating
+> works with a keyboard and a screen reader. It preloads the member's existing
+> review, so a second submission edits instead of creating a second row.
 > `save_review` does the permission and rating checks again in the service, not
 > only in the form, because other callers might not go through the web form.
 > The database uniqueness constraint on author and charity is the final guard
 > against duplicate reviews.
 
-**SHOW:** `apps/charities/forms.py`, the review form and star choices.
-
-> The form uses radio inputs with labels for the stars, so the rating works with
-> a keyboard and a screen reader. The view passes the member's existing review
-> back as initial data, so the second submission edits instead of creating a
-> second row.
+> The charity page that hosts these reviews is Shaul's; my part is the review
+> rule and the event data behind the page.
 
 **SHOW:** `apps/events/services.py`.
 
@@ -641,25 +686,8 @@ count queries.
 > activity, but they do not contribute to the charity scores; rejections stay
 > effective regardless of history.
 
-**SHOW:** `apps/recommendations/services.py`.
-
-> Recommendations are a pure function of events and published charities. The
-> thresholds come from settings through `thresholds()`: a minimum history count
-> and proportion thresholds `x`, `y`, `z`. The loop computes domain counts,
-> location counts, and domain-location pair counts.
->
-> A charity already browsed above the threshold is tier 0, "You browsed this
-> charity." Otherwise a matching domain-and-location pair above `x + z` is tier
-> 1. Otherwise a matching domain or location above `x + y` is tier 2. The
-> comparison is strict, matching the design. Charities are sorted by tier and
-> then name, with ties broken by id. Every rejected charity is skipped.
->
-> The function logs only user id, total, shares, and tier membership to the
-> dedicated audit logger. It never logs event ids, question text, or names. That
-> log is a separate file in production with tighter permissions, because browsing
-> signals are personal.
-
-**SHOW:** `apps/dashboards/views/member.py`.
+**SHOW:** `apps/dashboards/views/member.py`, `dashboard`, `hide`,
+`clear_history`, `reject`, and `apps/dashboards/templates/dashboards/dashboard.html`.
 
 > Every member dashboard view uses `member_required`: login first, then 404 for
 > anyone without the member role, checked on every request. `hide`, `clear` and
@@ -667,16 +695,18 @@ count queries.
 > offered to this member; otherwise it is a 404, so a member cannot reject an
 > arbitrary charity id. `never_cache` stops the browser from showing a stale
 > history or recommendation list after an action.
+>
+> The dashboard calls Shaul's `recommend_for` and passes the result to the
+> template, and `has_enough_history` chooses the "not enough history yet"
+> message. The template reads only fields on the read models and makes each
+> action a POST form.
 
 **SHOW:** tests: `tests/unit/test_reviews.py`,
-`tests/unit/test_member_history.py`, `tests/unit/test_recommendations.py`,
-`tests/unit/test_recommendation_thresholds.py`,
-`tests/unit/test_recommendation_audit_logging.py`,
+`tests/unit/test_member_history.py`,
 `tests/integration/test_member_dashboard.py`.
 
 > The tests cover the permission checks, duplicate review prevention, history
-> hiding and clearing, rejection permanence, the tier boundaries, the strict
-> greater-than comparisons, and the audit log not containing personal content.
+> hiding and clearing, and the reject action's membership check and permanence.
 
 ---
 
@@ -719,8 +749,8 @@ sections. Then `apps/support/rds.py` briefly if time allows.
 
 **SAY:**
 
-> That's my part: the member features that grow out of the event log, the
-> recommendation rules, and the AWS environment they run on.
+> That's my part: the review rule, the event log and private member history, the
+> dashboard that presents them, and the AWS environment they run on.
 
 ---
 
