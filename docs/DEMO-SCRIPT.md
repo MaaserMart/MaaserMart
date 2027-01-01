@@ -1,812 +1,512 @@
 # MaaserMart final video script
 
-Three speakers, about **45 minutes total** (roughly 15 minutes each). The assignment
-asks for about 30 minutes; this plan runs longer on purpose so every speaker has
-15 minutes of material, and the editor can cut the blocks marked **[CUT FOR 30]**
-to land near 30 minutes without losing a speaker or a code tour.
+Three people, about 15 minutes each. **SAY** is spoken (use your own words if they
+come out easier). **SHOW** is what to put on screen. **DO** is what to click or type.
 
-Ownership below comes from git history and the team's own account of the work:
+**[CUT FOR 30]** marks what to drop if the video has to be 30 minutes.
 
-- **Shaul Khayyat (Platform Lead):** the UI prototype and its port, the charity
-  listing and charity pages, filters, sort, search, the recommendations
-  algorithm, app boundaries and repositories, support, maaser tools, chatbot,
-  production settings and the worker queue.
-- **Yosef Wolf (CEO):** accounts, login and signup, roles, approvals, charity
-  addition and edits, dashboards, the nav, and the Railway deployment.
-- **Benjamin Yazdi (AWS environment owner):** reviews on charity pages, the
-  event log and activity history, the member dashboard, and the AWS environment
-  record in `us-east-2`.
-
-The important thing is that each speaker shows real code they wrote.
-
----
+| Who | Tells the story of |
+|---|---|
+| **Shaul Khayyat** | Finding a charity: the list, search, filters, sort, the charity page, recommendation rules, support, maaser tools, the chatbot, production |
+| **Yosef Wolf** | Who you are: signup, login, roles, approvals, adding and editing charities, dashboards, navigation, Railway |
+| **Benjamin Yazdi** | What you did: reviews, history, the member dashboard, and the AWS setup |
 
 ## Before you record
 
-1. **Pull `main` after the merge.** Run `uv sync` once if dependencies changed.
-2. **Start from a clean seeded local database:**
+We demo on the live site: **https://maasermart-production.up.railway.app**
 
-   ```bash
-   ADMIN_SEED_PASSWORD=demo-admin ./dev.sh --fresh
-   ```
-
-   This creates the local Postgres database, migrates, seeds, clears the rate-limit
-   caches, starts the server **and** starts a Celery worker. Keep the terminal
-   output visible for the admin password and for local emails. Open the URL it
-   prints (usually `http://127.0.0.1:8000/charity/`).
-
-3. **Accounts to have ready:**
-   - `admin` / `demo-admin` (admin and superuser)
-   - `member1` / `password` (member)
-   - `owner1` / `password` (charity owner)
-   - `rabbi1` / `password` (rabbi)
-   - The seed also has 100 members, 30 owners, 10 rabbis, 3 pending charity
-     requests, and 18 published charities.
-4. **Have these windows ready:** browser (normal size or 110%), editor with the
-   repository open, and a terminal at the project root. Close personal tabs.
-5. **Font size:** editor and terminal large enough to read at 1080p. Use the file
-   names in the script as your cue; you do not have to read every code comment.
-6. **Do not run `./live.sh` unless you need the live RDS/SES demo.** It wakes RDS
-   and stops it on Ctrl-C. If you show the live Railway site, wake the database
-   first with `uv run python manage.py wake_db --wait`, and stop RDS when done.
-7. **Speak at a normal pace and pause after clicks.** Do not narrate every
-   keystroke. Say the point of the screen, then let the viewer see it.
-
-> The script is written as spoken lines, with `SHOW` / `CLICK` / `CODE` directions.
-> Headings and stage directions are not read aloud.
+- **Open it 5 minutes early.** It sleeps when nobody uses it and takes a few
+  minutes to wake. Keep a tab open.
+- **Accounts:** have a member, an owner, a rabbi and the admin ready, and check
+  that you can log in to each one.
+- **Email is real.** Signup codes arrive in your inbox. Each live signup needs an
+  address that has no account yet. The limits are 3 emails an hour per inbox
+  (`+` aliases count as the same inbox) and 5 signups an hour per network.
+- **The chatbot is real.** Each question costs a little money, and there's a
+  limit of 30 a day. Try one before recording.
+- **Everything you change is public.** Reviews, haskamos, new charities, edits
+  and tickets stay on the site. Use sensible text, and remove test data at
+  `/django-admin/` afterwards if you want it gone.
+- Use a normal window and a private window, so two people can be logged in.
+- Code is shown from your editor. Big font. Don't show `.env`.
 
 ---
 
-# Part 1 — Shaul: UI prototype, listing and charity pages, recommendations, boundaries and chatbot (15:00)
+# Part 1: Shaul. "I have money to give. Now what?"
 
-## 0:00–2:30 — What MaaserMart is, and the design highlight
+## Cold open (1 min)
 
-**SAY:**
+**SHAUL, SAY:**
+Quick question. You want to give maaser, a tenth of what you earn, to charity.
+Where do you find a good one? A flyer? A guy at shul? Your cousin's WhatsApp
+status?
 
-> I'm Shaul, the Platform Lead. This is MaaserMart, a Django app for finding
-> Jewish charities and keeping track of maaser. We are three students and this
-> was about four months of work.
->
-> The design document made a few big choices early. It chose a modular monolith:
-> one Django project, with nine apps, instead of microservices, because three
-> people have to operate it. It chose Django templates with HTMX and a little
-> plain JavaScript, not a separate front end. It chose PostgreSQL on RDS, Caddy
-> and Gunicorn, and Celery over SQS for background work. The SRS also sets the
-> budget and the AWS constraint, which is why the deployed shape is one Railway
-> container talking to AWS RDS, SQS and SES.
->
-> My part is the platform and the public UI: I built the UI prototype, wrote the
-> charity listing and the charity pages, and wrote the recommendations algorithm,
-> plus the app boundaries, the production checks, and the worker and chatbot
-> plumbing.
+We built MaaserMart. It's a shop window for charities, except nothing is for
+sale. You browse, filter by what you care about, see which rabbis endorse a
+place, read reviews, and it even tracks how much maaser you still owe.
 
-**SHOW:** `docs/CODEBASE-MAP.md`, the section "The nine apps, one card each".
+I'm Shaul. With me are Yosef and Benjamin.
 
-> The codebase map is generated from `git ls-files` and a test fails if a tracked
-> file is missing from it. Each app owns its routes under its own prefix:
-> `charities`, `accounts`, `dashboards`, `tools`, `support`, `approvals`,
-> `chatbot`. The design document is the customer's document, so when we had to
-> fill a gap or record a deviation we wrote a numbered decision in
-> `docs/DECISIONS.md` and pointed it at the code.
+## The rules of the game (2 min)
 
-**SHOW:** `docs/DECISIONS.md`, the top rules and one D-entry with a `Where in
-code` line. Do not scroll through all 141 entries.
+**SHOW:** `docs/design.docx`, Goals and Constraints.
 
----
+**SHAUL, SAY:**
+Before any code, here's what our design document told us we were playing with.
+Three college students. Four months. Around two hundred dollars a year. It must
+use AWS: the database, plus at least one more service.
 
-## 2:30–5:30 — Live demo: the charity listing
+And the goals: build fast, keep it cheap, keep it private, keep an audit trail,
+make it easy to use.
 
-**CLICK:** `/charity/`.
+So the big choice was a **modular monolith**. One program, so there's one thing
+to run and pay for. But inside it, nine separate apps, like nine rooms with
+doors. We considered microservices and said no: three students don't need a
+distributed system to debug at 2 a.m.
 
-**SAY:**
+**SHOW:** the `apps/` folder.
 
-> The listing is the front page. The design says the listing is described
-> entirely by its address: the search term, the filters, the sort order, and the
-> page. We kept that rule, so copying the URL copies the exact view.
+**SAY:** Accounts, charities, events, approvals, support, tools,
+recommendations, chatbot, dashboards. Django builds the pages on the server,
+with HTMX and a bit of plain JavaScript instead of React, and PostgreSQL
+underneath.
 
-**DEMO:**
+When reality disagreed with the design, we wrote it down. `docs/DECISIONS.md`
+has 141 entries. It's our diary, but with fewer feelings.
 
-1. Type `Tomchei` in the search box and submit.
-2. Open the advanced search options; tick **Search the tagline too**, then
-   untick it. Point out the URL changed and the result count changed.
-3. Tick a domain and a location in the sidebar. Point at the active filter
-   summary. Clear filters.
-4. Change the sort dropdown to **Highest rated**, then click the direction button.
-5. Change to **Trending** or **Most popular**. Point at the URL: `sort=` and
-   `direction=` are in the address.
-6. Change the page size or go to page 2; point out that the filters and sort
-   stayed in the URL.
+## Show me the shop (3 min)
 
-**SAY:**
+**DO:** open `/charity/` logged out.
 
-> Two rules from the design are visible here. One, only published charities
-> appear. We flipped `is_visible` on when the approval queue started publishing
-> charities, so a request is not public before an admin approves it.
-> Two, a filter, a search and a sort narrow the same result set; they do not
-> replace each other. Every link on the page carries the whole state.
+**SAY:** No account needed to browse. These are real organizations.
 
-**[CUT FOR 30] Optional: copy the listing URL into a second tab and show the
-same result set.**
+**DO:** search `tomchei`.
 
----
+**SAY:** Tomchei Shabbos in three places, and Tomchei Yosef Tzvi.
 
-## 5:30–9:30 — Code: the prototype, the listing and the charity page
+**DO:** search `tomch`. Then open Advanced search, turn on **Full words only**,
+and search again.
 
-**SHOW:** `docs/DECISIONS.md`, D-111, and the top comment of
-`static/css/site.css`.
+**SAY:** Half a word works by default. Turn on full words and "tomch" finds
+nothing, because it isn't a word. The other switch searches the tagline too.
 
-> The UI started as a static prototype on the `prototypes` branch. That branch
-> stays out of `main`, because it is a reference, not product code. D-111 records
-> the port: the Django templates and `site.css` follow the chosen site 3 design,
-> while the views, URLs and forms stay as they were. The comment at the top of
-> `site.css` says which prototype behaviours the listing and charity page keep.
+**DO:** clear the search. Pick a location filter, then add a cause filter.
 
-**SHOW:** `apps/charities/state.py`.
+**SAY:** Two places means "either one". A place and a cause means "both". So:
+Lakewood or Toronto, **and** food.
 
-> This is `PageState`. It is one frozen dataclass holding search, filters, sort,
-> page and page size. `PARTS` lists the three result-set slices in the one order
-> a URL spells them. Each slice still owns its own rules in its own module; this
-> file owns the plumbing that joins them, so two links that describe the same
-> listing produce the same query string.
+**DO:** change the sort. Then add `?page_size=5` to the address and go to page 2.
 
-**SHOW:** `PageState.from_query`, `replaced`, `with_page`, `query_string`,
-`clamp_page_size`.
+**SAY:** Now look at the address bar. The search, filters, sort and page are all
+in there. Send me the link and I see exactly what you see. Remember that,
+because it's the secret of the whole page.
 
-> Junk is ignored, not a 500: a bad page number becomes page 1, and a page size
-> is clamped between 1 and 100. Because the object is frozen, building a page
-> link can't change the state it was built from.
+## Under the hood, from the inside out (4 min)
 
-**SHOW:** `apps/charities/filters.py`.
+**SHOW:** `apps/charities/models.py`, `Charity`.
 
-> `GROUPS` is the single table of the design's seven filter groups: domain,
-> location, a rabbi's haskama, minimum rating, minimum reviews, minimum approving
-> haskamas and maximum disapproving haskamas. Each entry names the URL parameter,
-> the field on `CharityFilters`, and whether it repeats. A group's vocabulary is
-> defined once. The value carries ids and numbers, never names.
+**SHAUL, SAY:**
+Let's start in the very middle: one charity. Name, tagline, description, image,
+causes, locations. And one quiet field, `is_visible`. A new charity is born
+hidden. Nobody sees it until an admin says yes. Yosef will introduce you to the
+bouncer.
 
-**SHOW:** `apps/charities/sorting.py`, `MECHANISMS`.
+Notice what's **not** here. No average rating, no view count. The design said:
+don't store what you can calculate, because stored copies go stale. So we
+calculate them.
 
-> The sort table has seven mechanisms: name, trending, most popular, highest
-> rated, most haskamas, most recently added, most recently updated. Direction is
-> part of the value object, not a free string. That matters because "high to low"
-> means something different for a date or a name, so each mechanism supplies its
-> own two direction labels.
+**SHOW:** `filters.py`, `sorting.py`, `search.py`.
 
-**SHOW:** `apps/charities/search.py`, `OPTIONS`, `MAX_TERM_LENGTH`, and the
-lookup property.
+**SAY:** One step out. Three small files, one for each question: what to hide,
+what order, what words. Each one knows how to read itself from the address bar.
+Nonsense in the address gets ignored, not an error page.
 
-> Search has its own value object for the same reason: the term and the two
-> advanced options have to be carried by every other control. The term is capped
-> at 100 characters so an over-long URL cannot turn into a huge pattern.
+**SHOW:** `state.py`, `PageState`.
 
-**SHOW:** `apps/charities/views.py`, `listing`.
+**SAY:** `PageState` packs all three plus the page number into one object that
+can't be changed. "Next page" means a copy with one number different. And if you
+ask for a million per page, it hears "one hundred".
 
-> The view does very little HTTP work. It reads `PageState.from_query`, loads
-> the sidebar options, drops filter ids that no longer name a row, calls
-> `list_charities`, and redirects to the canonical address if the requested page
-> number was wrong. That redirect matters for the design's "same view means the
-> same address" rule.
+**SHOW:** `repositories.py`, `page_and_count`.
 
-**SHOW:** `apps/charities/services/listing.py`.
+**SAY:** Next ring: the repository. It's the part that talks to the database,
+like the one person allowed in the stockroom. It gets the rows and the total
+together, so the count on top matches the list underneath.
 
-> `list_charities` is the rule layer. It calls `repository.page_and_count` once,
-> so the page and its total come from one snapshot; a row inserted between two
-> separate queries can't make a charity repeat or disappear across a page
-> boundary. The `Page` value object builds the previous, next, first and last
-> links from the same state.
+**SHOW:** `services/listing.py`, `list_charities`.
 
-**SHOW:** `apps/charities/repositories.py`, `DjangoCharityRepository`.
+**SAY:** Next: the service. "Here's the state, give me the page." Ask for page
+99 of 4 and you get page 4.
 
-> This is the only place that builds a charity queryset. `_narrowed` applies the
-> filters, `_annotated` adds the review and haskama counts, and `ORDER_KEYS`
-> maps each sort mechanism to an `ORDER BY`. `published_only` is on by default,
-> so a public caller has to say explicitly if it wants hidden rows.
+**SHOW:** `views.py`, `listing`, then the template.
 
-**SHOW:** `apps/charities/contracts.py`, then
-`apps/charities/templates/charities/listing.html` and `sort.html`.
+**SAY:** And the outer skin: the view reads the address, calls the service, and
+hands the result to a template. Data, rules, repository, service, view, screen.
+Like an onion, but it only makes you cry when a test fails.
 
-> Services return typed read models like `CharityCard` and `CharityPage`, not
-> model instances, so templates never touch the ORM. The template gets a form
-> for the search, a form for the filters, and a form for the sort; each one
-> carries the rest of the page state in hidden fields. `site.js` and `sort.js`
-> improve the controls, but the page works as ordinary HTML forms too.
+**DO:** click a charity.
 
-**SHOW:** `apps/charities/views.py`, `detail`, `_charity_page`, `link_redirect`,
-and `apps/charities/services/page.py`, `get_charity_page`.
+**SAY:** The charity page: outside links, which we count when clicked, causes,
+locations, how many times people have interacted with it, rabbi endorsements,
+reviews, and a Report button. The Edit button shows only for the owner or an
+admin.
 
-> The charity page uses the same read-model rule as the listing.
-> `get_charity_page` returns one `CharityPage`, and the template never sees a
-> model. `detail` records a view through `events.record_event`, and
-> `link_redirect` records a link click only for a link that belongs to this
-> charity before redirecting to the stored safe URL. Both go through
-> `_count_visit`, which logs a warning and serves the page if the bookkeeping
-> write fails: counting a visit is not worth a 500. `_charity_page` is shared by
-> reading and reviewing, so an unapproved charity is a 404 in both places.
+## Guess the recommendation (2 min)
 
-**SHOW:** `apps/charities/templates/charities/detail.html` briefly.
+**SHOW:** `apps/recommendations/services.py`, `recommend_for`.
 
-> The detail template follows the prototype's layout: a sticky aside on wide
-> screens and the review form behind one button. The page still works as
-> ordinary HTML if the scripts do not run.
+**SHAUL, SAY:**
+Game time. You've looked at charities ten times. Two of those were Charity A.
+Is A recommended because you keep looking at it?
 
----
+**YOSEF:** Yes!
 
-## 9:30–11:00 — Code: the recommendations algorithm
+**SHAUL:** No! The rule is **more than** 20 percent, and two out of ten is
+exactly 20. Three gets you in.
 
-**SHOW:** `apps/recommendations/services.py`, `thresholds`, `has_enough_history`,
-`recommend_for`.
+There are three tiers, strongest first. One: a charity you keep coming back to,
+over 20 percent. Two: the same cause **and** the same place together, over 30.
+Three: the same cause **or** the same place, over 40. With fewer than three
+visits we stay quiet instead of guessing.
 
-> Recommendations are a pure ranking over the member's events and published
-> charities. `thresholds()` reads the minimum history count and the three
-> proportions from settings, so there is one source of truth for the numbers.
-> The loop counts domains, locations, and domain-location pairs from the
-> member's activity.
->
-> A charity the member already browsed above the first threshold is tier 0.
-> Otherwise a matching domain-and-location pair above the pair threshold is tier
-> 1. Otherwise a matching domain or location above the single threshold is tier
-> 2. The comparisons are strict, matching the design. Rejected charities are
-> skipped, and the remaining ones are sorted by tier, then name, then id. Hidden
-> events stay in the denominator but do not count toward a charity's score.
->
-> The audit line logs only the user id, the total, domain and location shares,
-> and tier membership. It never logs event ids, review text or names. In
-> production that logger writes to a separate file with tighter permissions,
-> because browsing signals are personal.
+No black box, no AI. You can work it out with a pencil. Anything you rejected
+never comes back, and every run is written to its own audit log.
 
-**SHOW:** `tests/unit/test_recommendations.py`,
-`tests/unit/test_recommendation_thresholds.py`,
-`tests/unit/test_recommendation_audit_logging.py`.
+**[CUT FOR 30]**
+**SHOW:** `tests/unit/test_recommendations.py` and
+`test_recommendation_thresholds.py`.
 
-> The tests pin the tier boundaries, the strict greater-than comparisons,
-> rejections staying excluded, the "not enough history" path, and the audit log
-> not containing personal content.
+**SAY:** That "exactly 20 percent" trap is the kind of thing tests are for.
 
----
-
-## 11:00–12:30 — Code: the boundary rule is tested
+## Doors between rooms (1 min)
 
 **SHOW:** `tests/unit/test_app_boundaries.py`.
 
-> The design's boundary rule (D-006) is: apps may call each other only through
-> `from apps.<other> import services as <alias>`. Never import another app's
-> models, never import another app's service module directly. This test parses
-> every Python file under `apps/` and fails on any other cross-app import. The
-> only exception is the dev seed command, which D-022 allows to create rows in
-> any app.
+**SHAUL, SAY:**
+I promised nine rooms with doors. The door is `services.py`. One app may knock
+on another app's services. It may not climb in the window and grab its database
+tables.
 
-**RUN IN TERMINAL:**
+Promises are nice. This test reads every app file and fails the build if anyone
+climbs in the window.
 
-```bash
-uv run pytest tests/unit/test_app_boundaries.py -q
-```
+## Help, maaser, and the assistant (2 min)
 
-> That's one pass. We found old imports that bypassed the rule because nothing
-> checked it; now the build checks it instead of review. The same idea backs the
-> codebase map: `tests/unit/test_codebase_map.py` fails when a tracked file is
-> not in the map.
+**DO:** as your member, open `/tools/`. Add income of 1000, add a donation of 40,
+open the maaser page.
 
-**SHOW:** `apps/charities/repositories.py` protocol at the top, then
-`apps/charities/services/` folder.
+**SAY:** A thousand in, so maaser is a hundred. Forty given, sixty to go. Give
+extra and it shows zero, never a negative number. (If your account already has
+entries, the numbers will differ. Read what's on screen.)
 
-> Inside an app we use a repository protocol and one Django implementation. The
-> service receives the repository as an argument in many places, so unit tests
-> have an in-memory fake and don't need Postgres to test a rule. For example
-> `tests/unit/test_services.py`, `test_repositories.py`, `test_page_state.py`.
+**DO:** open `/support/help/` and send a ticket. Log in as admin in the private
+window and open `/admin/tickets/`.
 
----
+**SAY:** The user chooses whether a technical supporter may see it. The admin
+can reply or close it.
 
-## 12:30–15:00 — Deployment, security checks and the chatbot
+**DO:** open **Ask the assistant** and ask "Where can I give food in Lakewood?"
 
-**SHOW:** `config/settings/prod.py`, the top checks and the middleware section.
+**SAY:** This is a real model. It can search our charities and look up your own
+maaser. The question goes into a queue and a background worker answers it, so a
+slow answer never freezes the site. There's a daily limit of 30, because real
+questions cost real money.
 
-> Production settings refuse to boot with the development secret, with no
-> allowed hosts, or with a `DATABASE_URL` that doesn't ask for TLS. RDS refuses
-> plain connections, so a missing `sslmode` should fail at startup, not at the
-> first query. In production only, we add the CSP middleware, HSTS for a year, a
-> secure session and CSRF cookie, and the rotated audit log for recommendation
-> inputs. Secrets come from environment variables, never the repository.
+## Going live (1 min) **[CUT FOR 30]**
 
-**SHOW:** `deploy/start.sh`, `deploy/predeploy.sh`, `deploy/Caddyfile`,
-`railway.json`, `Dockerfile`.
+**SHOW:** `config/settings/prod.py`, then `start.sh`.
 
-> Railway builds one container from the Dockerfile. Caddy listens on Railway's
-> `$PORT`, serves versioned static files from `collectstatic`, and proxies
-> everything else to Gunicorn on `127.0.0.1:8000`. `start.sh` also runs the
-> Celery worker and exits if any of the three processes exits, so Railway
-> restarts the container. `predeploy.sh` runs before traffic: it wakes RDS,
-> checks the database collation, runs migrations, creates the cache table, and
-> writes the listing-order audit line. Production queues work goes over SQS;
-> nothing runs eagerly inside a web request.
+**SHAUL, SAY:**
+Production is paranoid on purpose. With a weak secret key, no allowed hosts, or
+a database connection without encryption, it refuses to start. Better a loud
+crash than a quiet hole.
 
-**[CUT FOR 30] Optional: show the Railway dashboard and the deployed URL, with
-the disclaimer that a deploy only runs migrations from `main`.**
+One container runs three things: Caddy at the front door, Gunicorn running
+Django, and the worker doing the slow jobs. If any one dies, the whole container
+restarts.
 
-**SHOW:** `apps/chatbot/services.py` (`enqueue_question`, `poll_status`) and
-`apps/chatbot/tasks.py`.
-
-> The chatbot is the queued feature. The web request only validates the question,
-> checks the daily cap, creates a job record in the database cache, and puts a
-> Celery task on the queue. The panel polls for the job status. The worker asks
-> the model through the provider interface; local runs and tests use a fake
-> provider, production uses OpenRouter.
-
-**SHOW:** `apps/chatbot/loop.py` and `apps/chatbot/lookups.py` (`functions_for`).
-
-> The model does not get SQL. It gets read-only tools that are thin wrappers over
-> other apps' services: search charities, get a charity page, search full text,
-> read a charity's own linked website page with size and timeout limits, list
-> domains, read the signed-in member's maaser totals, and read that member's own
-> recommendations. The two member tools are bound to the signed-in user id, so
-> one member cannot ask about another member's data. A tool failure is returned
-> as a JSON error, not an exception that kills the answer. The loop caps the
-> number of rounds and cuts oversized tool results.
-
-**CLICK:** open the chatbot corner panel as `member1` (log in first if needed),
-ask `Find a food charity in Lakewood` or `What do I still owe in maaser?`.
-
-> While that runs, note that the question appears immediately and the answer
-> arrives from the worker. The audit log records who asked, the provider, tool
-> names and token counts, never the question or answer text.
-
-**SAY:**
-
-> That's my part: the prototype and its port, the listing and charity pages from
-> URL state down to one query, the recommendations algorithm, the boundary
-> rule, the production checks and the worker queue. Yosef will take accounts,
-> roles, approvals and the Railway side.
+**HANDOFF, SAY:** So you found a charity. But who are **you**? Yosef.
 
 ---
 
-# Part 2 — Yosef: accounts, roles, approvals and Railway (15:00)
+# Part 2: Yosef. "Who are you, and who says so?"
 
-## 0:00–2:00 — Product decisions and where they live
+## The puzzle (1 min)
 
-**SAY:**
+**YOSEF, SAY:**
+On MaaserMart a rabbi can endorse a charity. An owner can change its page. So
+what happens if I sign up and announce, "I'm a rabbi, and I own that charity"?
 
-> I'm Yosef, the CEO. My part is the account and admin side: who can sign up,
-> how roles stack, how applications reach an admin, how charities are added or
-> edited, the role dashboards, and the Railway deployment shape.
->
-> The design document has the requirements, but it cannot answer every question
-> that comes up during implementation. We kept those answers in
-> `docs/DECISIONS.md`. It has 141 entries now, and each one says what was
-> decided, why, and where in the code it lives. We also updated the design
-> document and SRS to match what we actually built, including AWS SQS and SES,
-> Railway for hosting, and the fact that roles do not grant each other.
+Nothing. That's my whole part: you can claim anything, but a human has to say
+yes.
 
-**SHOW:** `docs/DECISIONS.md`, the D-entries for stacked roles, dashboards,
-charity addition and Railway. If short on time, show the headings only.
+**SHOW:** design.docx, Login and Signup.
 
-> The role rule from the design is simple and important: one account can hold
-> several roles, but holding one role never grants another by itself. A member
-> can add rabbi or charity owner by applying; an admin approves it. For example,
-> a rabbi cannot open the member dashboard unless they also add the member role.
+**SAY:** The design asked for one login system with different dashboards, and a
+signup that proves your email with a six-digit code.
 
----
+## Sign up, live (4 min)
 
-## 2:00–6:30 — Live demo: signup, roles, approval queue and dashboards
+**DO:** open `/accounts/signup/`.
 
-**CLICK:** `/accounts/signup/`.
+**SAY:** Three doors. "I want to give tzedaka." "I run a charity." "I am a
+rabbi."
 
-**SAY:**
+**DO:** pick **I am a rabbi**. Fill it in. Also tick "a member". Submit, take
+the code from your email, and enter it.
 
-> The signup chooser offers member, rabbi and charity owner; there is also an
-> owner flow to claim an existing charity. I'll show a multi-role signup because
-> it exercises the newest part.
+**SAY:** No account exists until that code is right. It lasts 15 minutes and you
+get five tries. Because I ticked "a member", I'm a member right away. "Rabbi" is
+only an application.
 
-**DEMO:**
+**DO:** fill in the rabbi application. In the private window log in as admin,
+open `/admin/approvals/`, and approve it. Refresh the rabbi's window.
 
-1. Click **Charity owner signup** (or member signup) and fill in a fresh
-   username, email and password. Tick **also a rabbi** and/or the other role box
-   that the page offers. Agree to the terms and submit.
-2. Switch to the terminal. Because this is local offline mode, the email is
-   printed there: look for the 6-digit code. Back in the browser, enter the code
-   in the six boxes and verify.
-3. Show the **application** page: the account exists, is signed in, but has no
-   approved role yet. If there are two applications, there is one page per role
-   and a shared batch id.
-4. In a second browser window or private window, log in as `admin` /
-   `demo-admin`. Open `/dashboard/` or `/admin/approvals/`.
-5. Show the approval queue grouped by submission batch: the new charity, owner
-   claim, edit, or rabbi application sits together with earlier pending requests.
-   Open the application. Approve one. Point at the success message and the
-   decision email printed in the terminal.
-6. Show the nav as the approved user: the dashboard link routes to the right
-   role page, and a second role gets its own nav tab. If they hold both member
-   and rabbi, every dashboard is reachable; typing someone else's dashboard as
-   the wrong role gets a 404.
-7. Log in as `owner1` / `password` and open `/dashboard/`. Show the charity
-   owner dashboard: views, per-link clicks, reviews, approving and disapproving
-   haskamas. With more than one charity, it shows an overview and a link to each
-   charity's own stats page. No individual visitors are shown, only counts.
-8. Log in as `rabbi1` / `password` and open `/dashboard/`. Show the rabbi's own
-   haskamas and the search box for writing a new one.
-9. Back as admin, show `/admin/tickets/` for the support ticket queue (if there
-   is a ticket) and the admin dashboard links to approvals, tickets and Django
-   admin.
+**SAY:** Now there's a Rabbi dashboard. Approving gave exactly that one role.
+Roles never bring other roles along.
 
-**[CUT FOR 30] Optional: show the owner edit flow. As `owner1`, open a charity
-page, click Edit, change the tagline, submit; it goes to the approval queue
-because owner edits need an admin. As admin, approve it and show the new value
-and the updated timestamp.**
+**SHOW:** `/accounts/apply/` ("Add a role").
 
----
+**SAY:** Already have an account? Add a role here.
 
-## 6:30–11:30 — Code: signup, login, roles and approvals
+**DO:** as the new rabbi, open a charity and add a haskama.
 
-**SHOW:** `apps/accounts/signup.py`.
+**SAY:** And there's our endorsement. One per rabbi per charity.
 
-> Signup is two steps. `start_signup` checks the cheapest things first: form
-> validity and password rules, then the per-network signup limit, then whether
-> the username and email are taken, and only then spends one of the inbox's
-> email sends. That order means fixing a typo doesn't burn a signup allowance,
-> and an attacker can't use the endpoint to cheaply enumerate usernames.
->
-> When every check passes, it hashes the password and stores the pending signup
-> in the session. The session already lives in the database; the 6-digit code is
-> never stored in it. Only a keyed digest of the code is stored, so a leaked
-> session row doesn't reveal the code. The code email is queued to Celery.
->
-> The `also` field on the form is how one signup asks for several roles at once.
-> One code covers all of them, and each role that needs approval gets its own
-> application linked by one batch id.
+## Adding and editing a charity (3 min)
 
-**SHOW:** `apps/accounts/services/signup.py` or the relevant part of
-`signup.py` for `verify_signup`, and `apps/accounts/services/__init__.py`.
+**DO:** open `/charity/add/` and request a new charity with a name close to an
+existing one.
 
-> Verify checks the code, the 15-minute lifetime and the try limit. The right
-> code creates the user, logs them in, and grants only the member role if they
-> asked for member; rabbi and charity owner stay pending until an admin decides.
-> This is the D-YOSEF-roles-separate rule.
+**SAY:** It warns me that something similar is already there, so we don't get
+five copies. I can still insist.
 
-**SHOW:** `apps/accounts/login.py`.
+**DO:** search the public list: not there. Approve it as admin. Search again:
+there.
 
-> Login has a per-IP token bucket for bursts and a per-account failure count.
-> Five failures lock the account for an hour. Failures are counted before the
-> password hash runs, so a burst of parallel guesses can't all read the same old
-> count and each get a password check. A PostgreSQL advisory lock makes the
-> parallel tries take turns. Usernames that don't exist are counted by their
-> lowercase text too, so the response doesn't reveal whether a username exists.
-> `backends.py` matches usernames case-insensitively, so `Yosef`, `YOSEF` and
-> `yosef` are one account.
+**SAY:** Born hidden, published by approval. Even a visitor with no account can
+suggest one.
 
-**SHOW:** `apps/accounts/services/roles.py` (`find_role`, `role_tabs`,
-`CHATBOT_ROLES`, `grant_role`, `add_charity_owner`) and
-`apps/accounts/routing.py`.
+**DO:** as your owner, edit a charity's tagline. Show it hasn't changed yet. Then
+approve it as admin.
 
-> `find_role` returns only granted roles; a pending application is not a role
-> yet. `role_tabs` builds the extra nav tabs only when a member also holds
-> another role. `routing.py` is a tiny module with the table of where each role
-> lands after login; it deliberately imports neither login nor services, which
-> broke an import cycle. A user with several roles goes to the chooser.
+**SAY:** Owners propose, admins decide. Each changed field is its own request,
+so one bad change doesn't sink the good ones. Send a newer change to the same
+field and it replaces the waiting one.
 
-**SHOW:** `apps/approvals/services.py`, `get_batches` and `decide_request`.
+## Inside an approval (3 min)
 
-> The approval queue groups requests by `batch_id`, oldest batch first. A batch
-> is shown as a unit but decided request by request, because an edit can be
-> legitimately half accepted.
->
-> `decide_request` runs in one transaction and locks the row first, so two admins
-> clicking at once don't both approve. Each kind of request calls the owning
-> app's service on approval: a new charity is published through
-> `charities.publish_charity`, a rabbi gets the role through
-> `accounts.grant_role`, an owner claim calls `accounts.add_charity_owner`, and
-> an edit calls `charities.apply_charity_edit`. Emails are sent on
-> `transaction.on_commit`, so a rolled-back decision never sends mail. If the
-> email fails, the decision still stands and the admin sees a warning.
+**SHOW:** `apps/approvals/models.py`, `ApprovalRequest`.
 
-**SHOW:** `apps/approvals/views.py` and `common/permissions.py`.
+**YOSEF, SAY:**
+Start at the center: one row. Who asked, what kind, pending or approved or
+rejected, who decided, and when. Four kinds: rabbi, owner claim, new charity,
+edit. We keep rejected ones, so there's a trail. And "pending" lives here only,
+not copied onto the charity. One fact, one home.
 
-> The queue view uses one admin guard. A non-admin gets a 404, not a 403, so the
-> route doesn't reveal that it exists. The same guard is used across the admin
-> endpoints.
+**SHOW:** `apps/approvals/services.py`, `decide_request`.
 
-**SHOW:** `apps/charities/services/addition.py` and `edits.py`.
+**SAY:** One ring out: deciding. Two admins click at the same instant. What
+happens? The row is locked. The second one waits, then is told it's already
+decided. The decision and its effect, publish the charity or grant the role, are
+saved together or not at all. The email goes out only **after** the save, so we
+never email good news that didn't happen.
 
-> A new charity is saved hidden with its link rows; the approval request holds
-> the rest. An admin's own request is approved and published immediately. A
-> visitor's request carries an email address for the decision. A signed-in user
-> can tick that they run the charity, which files an ownership claim in the same
-> batch.
->
-> For edits, each changed field is its own request. If an owner edits a field
-> that already has a waiting edit, the newer edit replaces it and the older
-> sender is told by email. An admin's edit applies at once and closes a waiting
-> owner edit to the same field. The charity page shows the last-changed date,
-> not the admin's clock.
+You also can't become the owner of a charity that isn't published yet. Approve
+the charity first.
 
-**SHOW:** `apps/dashboards/views/owner.py` and `apps/dashboards/views/supporter.py`.
+**SHOW:** `views.py` and the queue page.
 
-> The owner dashboard checks ownership on every request and returns 404 to
-> anyone else. It calls `charities.get_charity_stats` and turns the result into
-> totals for an overview. The stats are counts only: views, per-link clicks,
-> reviews, haskamas and the last change date; no user ids leave the events app.
->
-> The technical supporter dashboard is the one place where consent matters. A
-> help ticket carries the submitter's answer to "may a technical supporter read
-> this ticket's logs?" Without approval, the page lists the ticket without its
-> text and offers no reply; the direct logs URL is a 404. Reports stay with
-> admins always.
+**SAY:** And outside, the queue: oldest first, grouped by signup. Not an admin?
+You get "page not found". We don't even admit the page is there.
+
+## Logging in (2 min)
+
+**SHOW:** `apps/accounts/login.py`, `attempt_login`.
+
+**YOSEF, SAY:**
+Try guessing my password. Five wrong tries and the account locks for an hour.
+Each try is counted **before** the password is checked, so firing many at once
+doesn't sneak past. There's also a speed limit per network address, and a
+password reset for the rest of us who forget.
+
+**SHOW:** `routing.py`.
+
+**SAY:** After login, one role goes straight to its dashboard. Several roles get
+to choose.
+
+## Dashboards and navigation (1 min) **[CUT FOR 30]**
+
+**DO:** show the owner dashboard as your owner, and the admin dashboard.
+
+**SAY:** Owners see how their charity is doing. Admins see what's waiting,
+including a badge for unanswered tickets. The nav bar is built for whoever is
+looking, so you aren't shown doors you can't open.
+
+## Railway (1 min)
+
+**SHOW:** `Dockerfile`, `predeploy.sh`, `.env.example`.
+
+**YOSEF, SAY:**
+We host on Railway. Before a new version takes traffic, it wakes the database if
+it's asleep and applies database changes. Secrets live in environment variables,
+never in the code. `.env.example` lists the names, not the secrets.
+
+**HANDOFF, SAY:** Now you're signed in and clicking around. Benjamin remembers
+everything you did. Politely.
 
 ---
 
-## 11:30–15:00 — Railway, the nav, and the browser-side details
+# Part 3: Benjamin. "What did I just do?"
 
-**SHOW:** `railway.json`, `Dockerfile`, `deploy/predeploy.sh`,
-`deploy/start.sh`, `deploy/Caddyfile`.
+## The idea (1 min)
 
-> The design's deployment shape is Caddy, Gunicorn, a Celery worker, and AWS.
-> Railway hosts one container. The Dockerfile builds with `uv`, installs Caddy,
-> collects static files with a throwaway secret, and runs as a non-root user.
->
-> `predeploy.sh` is the important safety gate. It wakes RDS if configured, runs
-> `check_db_locale` so a byte-sorted database fails the deploy instead of
-> shipping wrong alphabetical order, runs migrations, creates the cache table,
-> and writes the listing-order audit line. Migrations only run from `main`,
-> because this hits the shared RDS database.
->
-> `start.sh` starts Gunicorn, the Celery worker and Caddy. `wait -n` means if any
-> one of them dies, the script exits and Railway restarts the container. The
-> worker is not optional: emails and chatbot answers are only processed there.
->
-> The Caddyfile trusts forwarded headers only from Railway's edge and sends an
-> explicit `X-Forwarded-Proto: https` to Django, so Django knows the request is
-> HTTPS behind the proxy and the login rate limit sees the real visitor IP, not
-> the proxy's.
+**BENJAMIN, SAY:**
+My part is what happens after you look: your opinion, your history, and what we
+suggest next.
 
-**SHOW:** `.env.example`.
+**SHOW:** design.docx, Member History and Recommendations.
 
-> These are the deployment's inputs: `DATABASE_URL` with `sslmode=require`,
-> `RDS_INSTANCE_ID`, `AWS_REGION`, the SQS queue name, the SES SMTP settings,
-> the OpenRouter key and model, and Django's secret and allowed hosts. Secrets
-> exist only in the environment and Railway's variables, never in the repo.
+**SAY:** The design drew a dashboard with history on one side and
+recommendations on the other, and an X on everything. You're in charge of what
+you see.
 
-**SHOW:** `templates/base.html`.
+## A brand new member (5 min)
 
-> The nav is in one base template that every page extends. It builds links from
-> URL names, so a route that doesn't exist can't be advertised. It hides the
-> member-only links from signed-in non-members, shows the extra role tabs only
-> when they apply, hides "Add a role" when there is nothing to add, and shows
-> the admin's unanswered-ticket badge only to admins. A visitor sees the maaser
-> tools link, but it leads to login. Request a charity and Report this charity
-> are buttons on the pages, not nav links.
+**DO:** sign up as a new member (the code comes by email). Open
+`/dashboard/member/`.
 
-**SHOW:** `static/js/auth.js`, `static/js/site.js`, `static/js/chat.js`.
+**SAY:** Empty. We know nothing about you, and we don't pretend to.
 
-> We removed Alpine because nothing used it. These small plain JavaScript files
-> handle the password show/hide eye, the six code boxes, the sort dropdown, the
-> phone nav fold, the listing controls, and the retry/waking display. The
-> chatbot script listens to HTMX events to empty the box and show a send is
-> under way. There is no inline script, so the production CSP can stay strict,
-> and HTMX is served from `static/vendor/`, never a CDN.
+**DO:** open Tomchei Shabbos of Lakewood three times. Return to the dashboard.
 
-**SAY:**
+**SAY:** Three visits. Now there's history, and suggestions: that charity, and
+others sharing its cause or location. That's Shaul's rules at work.
 
-> That's my part. Benjamin will take the member side and the AWS environment.
+**DO:** click X on one recommendation.
 
----
+**SAY:** Gone for good.
 
-# Part 3 — Benjamin: reviews, member history and AWS (15:00)
+**DO:** click X on one history row, then **Clear all**.
 
-## 0:00–2:00 — Scope and design highlights
+**SAY:** Gone from your view.
 
-**SAY:**
+**DO:** go back to the charity and write a review. Then edit it. Show the
+average on the list.
 
-> I'm Benjamin. My part is the member experience and the AWS environment
-> record: reviews on a charity page, private activity history, the member
-> dashboard, and the decisions that fixed our AWS setup in `us-east-2`.
->
-> The design document has three highlights that my code is meant to realize.
-> First, the charity page records views and link clicks through the events
-> service, and those events drive both history and the listing's popular and
-> trending orders. Second, activity history is private: it belongs to the member,
-> can be hidden or cleared, and no charity can see who visited. Third, the member
-> dashboard presents history and shows recommendations from Shaul's ranking
-> algorithm, with the reasons and tiers that explain each one.
->
-> The SRS privacy section also says owners see counts, never identities. That
-> constraint shows up in both the events service and the owner dashboard.
+**SAY:** One review per person per charity. Writing again edits it; you can't
+vote twice. Only members can review.
 
-**SHOW:** `docs/design.docx` or the relevant section headings in the design doc,
-and `docs/DECISIONS.md` entries D-077, D-087 and D-044 if time permits.
+**DO:** show the maaser line on the dashboard.
 
----
+**SAY:** And a gentle reminder of what you still owe.
 
-## 2:00–6:30 — Live demo: review, history, recommendations and privacy
+## Reviews, inside out (3 min)
 
-**CLICK:** `/charity/`, open a published charity page. Log in as `member1` /
-`password` if prompted.
+**SHOW:** `apps/charities/models.py`, `Review`.
 
-**DEMO:**
+**BENJAMIN, SAY:**
+The middle: charity, author, rating, text. Two rules sit in the database itself.
+The rating is one to five. And one review per author per charity. Even a bug in
+our own code couldn't break those.
 
-1. On the charity page, point out the sections: description, links, haskamas,
-   reviews, last updated date. Point out the **view** count is not shown to
-   visitors as a personal attribution, but the event is recorded.
-2. Write a review: pick a star rating (point out the accessible star choices),
-   type a short review, submit. Show the review appears and the "added" message.
-   Submit again with an edited review and show it updates instead of duplicating.
-3. Click an outbound link on the charity page. It counts the click and redirects
-   to the charity's URL (in local data this may open an external site; go back).
-   Point out that the link-click event is what makes the "most popular" sort
-   real.
-4. Open `/dashboard/`. As `member1`, show the member dashboard: history entries
-   with views and link clicks, the link that was clicked named on its history
-   row, the maaser summary, and the recommendations that use Shaul's ranking
-   algorithm, with their reasons and tiers.
-5. Hide one history item; show it disappears from the history list. (Do not
-   clear all history yet unless you can restore seed data; hiding one is enough.)
-6. If recommendations are present, reject one. It disappears and stays excluded
-   even if the member browses it again.
-7. If a member has fewer than the minimum number of events, show the dashboard's
-   "not enough history yet" state instead of an empty recommendation list. You
-   can use a fresh member account for this, or mention it from the code.
-8. Log in as `owner1` / `password` and open `/dashboard/`. Point at the views
-   and per-link click counts. There are no names or user ids anywhere: the
-   owner only sees the aggregate.
+**SHOW:** `forms.py`, then `services/page.py`, `save_review`.
 
-**[CUT FOR 30] Optional: look at a charity page as a guest and show it still
-records a view, so guest activity counts toward the owner's numbers.**
+**SAY:** Around that, the form checks what you typed, and the service either
+creates your review or updates the one you have.
 
----
+## History: hide, don't delete (3 min)
 
-## 6:30–12:00 — Code: the event log, reviews and the member dashboard
+**SHOW:** `apps/events/models.py`, `Event`.
 
-**SHOW:** `apps/charities/forms.py`, the review form and star choices, then
-`apps/charities/services/page.py`, `get_user_review`, `save_review`.
+**BENJAMIN, SAY:**
+Every view and link click is one small event: who, which charity, what, when.
+Guests count too, just with no name. And one flag: `hidden_by_user`.
 
-> The review form uses radio inputs with labels for the stars, so the rating
-> works with a keyboard and a screen reader. It preloads the member's existing
-> review, so a second submission edits instead of creating a second row.
-> `save_review` does the permission and rating checks again in the service, not
-> only in the form, because other callers might not go through the web form.
-> The database uniqueness constraint on author and charity is the final guard
-> against duplicate reviews.
+"Clear all" doesn't delete anything. It raises that flag. Your list is empty,
+but the charity's totals stay true.
 
-> The charity page that hosts these reviews is Shaul's; my part is the review
-> rule and the event data behind the page.
+**SHOW:** `apps/events/repositories.py`, then `services.py`.
 
-**SHOW:** `apps/events/services.py`.
+**SAY:** Same rings as before: the repository asks the database, and the service
+is the door. The dashboard knocks on that door.
 
-> The events app owns one `EVENT` table for views, link clicks, rejections and
-> charity changes. `record_event` validates the action and the reference; a bad
-> charity or link id becomes a `ValueError` with the id in it, not a raw
-> `IntegrityError`. `get_history` returns only the member's own visible events,
-> most recent first. `hide_history` and `hide_all_history` flip the member's
-> events hidden; they do not delete the audit trail. `activity_counts` returns
-> counts per charity and per link, with no user ids and no event rows, which is
-> exactly what the owner dashboard and the SRS privacy rule allow.
+Here's the clever bit. In recommendations, a hidden visit still counts in your
+total, but not toward that charity. Otherwise hiding one thing would make
+everything else look more popular with you.
 
-**SHOW:** `apps/events/repositories.py`, `history`, `hide`, `signals`, and the
-count queries.
+**SHOW:** `apps/dashboards/views/member.py`.
 
-> The SQL lives here, not in the service. `signals` returns the total visible
-> activity count, the per-charity counts, and the rejected charity ids. Hidden
-> browsing events still count toward whether the member has enough total
-> activity, but they do not contribute to the charity scores; rejections stay
-> effective regardless of history.
+**SAY:** On the outside: you must be a logged-in member, and you can only touch
+your own history and your own suggestions.
 
-**SHOW:** `apps/dashboards/views/member.py`, `dashboard`, `hide`,
-`clear_history`, `reject`, and `apps/dashboards/templates/dashboards/dashboard.html`.
+## AWS (2 min)
 
-> Every member dashboard view uses `member_required`: login first, then 404 for
-> anyone without the member role, checked on every request. `hide`, `clear` and
-> `reject` are POST actions. `reject` first checks that the charity is currently
-> offered to this member; otherwise it is a 404, so a member cannot reject an
-> arbitrary charity id. `never_cache` stops the browser from showing a stale
-> history or recommendation list after an action.
->
-> The dashboard calls Shaul's `recommend_for` and passes the result to the
-> template, and `has_enough_history` chooses the "not enough history yet"
-> message. The template reads only fields on the read models and makes each
-> action a POST form.
+**SHOW:** D-081 in `docs/DECISIONS.md`. Do not open the AWS console on camera
+unless account details are hidden.
 
-**SHOW:** tests: `tests/unit/test_reviews.py`,
-`tests/unit/test_member_history.py`,
+**BENJAMIN, SAY:**
+The course said: use AWS. We use three services, in Ohio.
+
+**RDS** is our PostgreSQL database: small, encrypted, backed up, and reachable
+only from approved addresses. **SQS** is the queue, a to-do list for the worker.
+A job that keeps failing is set aside after five tries, not lost. **SES** sends
+our email from maasermart.com.
+
+And the money trick: the database is **stopped when nobody's using the site**.
+The first visitor waits while it wakes up. A student budget has opinions.
+
+## Proof it works (1 min) **[CUT FOR 30]**
+
+**SHOW:** `tests/unit/test_reviews.py`, `test_member_history.py` and
 `tests/integration/test_member_dashboard.py`.
 
-> The tests cover the permission checks, duplicate review prevention, history
-> hiding and clearing, and the reject action's membership check and permanence.
+**BENJAMIN, SAY:** We don't just click around and hope. These tests cover
+reviews, history and the member dashboard, and they run on every pull request.
 
 ---
 
-## 12:00–15:00 — AWS environment and the production path of these features
+# Closing (1 min)
 
-**SHOW:** `docs/DECISIONS.md`, D-044. Then `.env.example`.
+**SHAUL, SAY:** So: you find a charity,
 
-> I set up and recorded the AWS environment in `us-east-2`, because that is the
-> region AWS assigned the account and it is not changeable. The record documents
-> RDS PostgreSQL 16 with encryption, backups, deletion protection and a security
-> group restricted to the team's IPs. RDS requires SSL, so `DATABASE_URL` must
-> include `sslmode=require`; the production settings check that at boot.
->
-> SQS is a standard queue with a dead-letter queue after five receives, kept for
-> 14 days. SES has our domain `maasermart.com` verified with DKIM and DMARC, and
-> production access is granted. Secrets live only in `.env` and Railway's
-> environment variables, never in git.
+**YOSEF:** you prove who you are before you get to speak for one,
 
-**SHOW:** `config/settings/prod.py`, the email, Celery/SQS and audit log
-sections. Then `apps/support/rds.py` briefly if time allows.
+**BENJAMIN:** and what you do shapes what you see next.
 
-> In production, email goes through SES SMTP, not the console backend. Celery
-> uses SQS and the `maasermart-tasks` queue, with the region from AWS settings.
-> Django sends log output to files; the recommendation audit log gets its own
-> file and permissions. The worker is the only process that sends email or
-> answers chat questions, so a request never blocks on an external service.
->
-> Local development uses the offline path: `./dev.sh` starts local Postgres, a
-> local filesystem broker and a worker, and prints emails to the terminal. That
-> lets us demo the same task and email code without waking RDS. `./live.sh` is
-> the opt-in version that wakes RDS, sends real SES email, and stops RDS again
-> when you press Ctrl-C.
+**SHAUL:** One program, nine rooms, three students. Now go give your maaser.
 
-**SHOW:** `tests/unit/test_prod_settings.py`, `test_database_wake.py`,
-`test_test_settings.py` if useful.
-
-> The production settings have tests because a boot check that silently stops
-> working is worse than no check. The RDS wake path also has tests for the
-> cached state check and for not retrying an already-up database.
-
-**SAY:**
-
-> That's my part: the review rule, the event log and private member history, the
-> dashboard that presents them, and the AWS environment they run on.
+**BENJAMIN:** (looking at the maaser page) You still owe sixty dollars.
 
 ---
 
-# Closing (inside Part 3's last minute, all three on camera if possible)
+# Backup material
 
-**SAY (any speaker):**
+**If the video runs short:** show `docs/CODEBASE-MAP.md`, run `uv run pytest`,
+or try more filters and sort orders.
 
-> To wrap up: MaaserMart is a Django modular monolith with nine apps, one rule
-> for talking between them, and tests that enforce the rule and keep the map
-> honest. The design document and SRS match the code, including the Railway
-> deployment and the AWS services. Everything we showed is running from the
-> repository on screen: listing, signup and roles, approvals, dashboards,
-> reviews, history, recommendations, maaser tools, support and the chatbot.
+**If something fails live:**
 
----
+- Waiting page: the site was asleep. Leave it; it reloads by itself.
+- No signup code: check spam. **Resend** is on the code page.
+- No recommendations: use a brand new member, not an old account.
+- Chatbot doesn't answer: skip it and say what it does.
+- A page is in a strange state: retake from the last heading.
 
-# If the video runs short
+## Likely questions
 
-- Show `docs/CODEBASE-MAP.md` as a walk through the nine apps, one card each.
-- Show `scripts/walkthrough.py` and explain the HTTP walk-through against a
-  running server.
-- Run `uv run pytest -q` and show the pass count (do not record the whole run if
-  it is slow; a cut to the summary line is enough).
-- Show the `docs/DECISIONS.md` entry for a bug you fixed and point at the test
-  that now covers it.
+**Why a monolith?** Three people and one small budget. One thing to run, and the
+`services.py` doors keep it from turning into spaghetti.
 
-# If something fails live
+**Why a repository layer on top of Django's ORM?** So database queries live in
+one place and the services don't care how they're written.
 
-- **Admin password:** `seed` prints it. If you missed it, rerun
-  `ADMIN_SEED_PASSWORD=demo-admin ./dev.sh --fresh`, or use `member1` /
-  `owner1` / `rabbi1` with `password`.
-- **Signup code email:** in offline mode it prints in the terminal running
-  `./dev.sh`; if it scrolled past, use the Resend button on the verify page.
-- **Chatbot or emails don't arrive:** check the worker is running. `./dev.sh`
-  starts one and logs it to `/tmp/maasermart-celery.log`. In production the
-  worker runs in the same container, started by `deploy/start.sh`.
-- **RDS is asleep or the live site is slow:** `./live.sh` or
-  `uv run python manage.py wake_db --wait` wakes it; a stopped instance can take
-  a few minutes. Record the local seeded demo instead if you don't want to wait.
-- **A page shows an empty listing:** the seed has 18 published and 3 pending
-  charities. Run `./dev.sh --fresh` to restore the seeded state.
+**Why not use Django's admin for approvals?** Approving does several things at
+once and emails someone. That needs our own rules. Django's admin is still there
+at `/django-admin/`.
 
-# Likely questions
+**What about privacy?** You can hide your history, and the chatbot's log records
+counts, never what you typed.
 
-- **Why a modular monolith?** Three people, four months, low budget; one
-  deployable unit but clear app boundaries, checked by
-  `tests/unit/test_app_boundaries.py`.
-- **Why a repository layer?** It keeps SQL out of services and templates, lets
-  unit tests use in-memory fakes, and leaves room for another front end.
-- **Why not Django admin for the queues?** Django admin is still there at
-  `/django-admin/` for raw data fixes, but approvals and tickets need the
-  workflow rules and the site's own layout; those live in our views and services.
-- **How is privacy enforced?** The owner stats service returns counts only, no
-  user ids and no event rows; member history is filtered by the signed-in user;
-  the technical supporter sees a ticket's text only after explicit consent.
-- **Why is RDS stopped sometimes?** Cost. The app wakes it through the AWS API
-  when a request arrives, and deploy runs `wake_db --wait` first.
-- **What is left out?** Payment processing, a public API, and the remaining SRS
-  stretch items; the design doc's open questions list the known limits.
+**What happens when the database is asleep?** The app starts it, and the visitor
+sees a waiting page that retries by itself.
