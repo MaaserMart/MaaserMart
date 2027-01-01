@@ -13,20 +13,22 @@ come out easier). **SHOW** is what to put on screen. **DO** is what to click or 
 
 ## Before you record
 
-- Run `./dev.sh --fresh`. It rebuilds the local database, seeds it, and starts the
-  site and the background worker. Open the address it prints.
-- Open a second terminal with `tail -f /tmp/maasermart-celery.log`. **Emails show
-  up there, not in the server window.** That includes signup codes.
-- Logins: `member1`, `owner1`, `rabbi1`, password `password`. The `admin`
-  password is `ADMIN_SEED_PASSWORD` from `.env`. If that isn't set, the seed
-  prints a random one.
-- The seed has 21 real organizations: 18 published and 3 waiting. It has no
-  reviews, no haskamos and no support tickets. We make those on camera.
-- Locally the chatbot is a **fake** that just repeats your question. For real
-  answers, set `CHATBOT_PROVIDER=openrouter` and `OPENROUTER_API_KEY` in `.env`
-  (that costs money per question).
+We demo on the live site: **https://maasermart-production.up.railway.app**
+
+- **Open it 5 minutes early.** It sleeps when nobody uses it and takes a few
+  minutes to wake. Keep a tab open.
+- **Accounts:** have a member, an owner, a rabbi and the admin ready, and check
+  that you can log in to each one.
+- **Email is real.** Signup codes arrive in your inbox. Each live signup needs an
+  address that has no account yet. The limits are 3 emails an hour per inbox
+  (`+` aliases count as the same inbox) and 5 signups an hour per network.
+- **The chatbot is real.** Each question costs a little money, and there's a
+  limit of 30 a day. Try one before recording.
+- **Everything you change is public.** Reviews, haskamos, new charities, edits
+  and tickets stay on the site. Use sensible text, and remove test data at
+  `/django-admin/` afterwards if you want it gone.
 - Use a normal window and a private window, so two people can be logged in.
-- Big editor font. Don't show `.env`.
+- Code is shown from your editor. Big font. Don't show `.env`.
 
 ---
 
@@ -188,13 +190,13 @@ tables.
 Promises are nice. This test reads every app file and fails the build if anyone
 climbs in the window.
 
-## Help, maaser, and the parrot (2 min)
+## Help, maaser, and the assistant (2 min)
 
-**DO:** as `member1`, open `/tools/`. Add income of 1000, add a donation of 40,
+**DO:** as your member, open `/tools/`. Add income of 1000, add a donation of 40,
 open the maaser page.
 
 **SAY:** A thousand in, so maaser is a hundred. Forty given, sixty to go. Give
-extra and it shows zero, never a negative number. (If `member1` already has
+extra and it shows zero, never a negative number. (If your account already has
 entries, the numbers will differ. Read what's on screen.)
 
 **DO:** open `/support/help/` and send a ticket. Log in as admin in the private
@@ -205,11 +207,10 @@ can reply or close it.
 
 **DO:** open **Ask the assistant** and ask "Where can I give food in Lakewood?"
 
-**SAY:** On my laptop this is a fake assistant. It's a parrot: it repeats the
-question, so we can test for free. In production it uses a real model, which can
-search our charities and look up your own maaser. The question goes into a queue
-and a background worker answers it, so a slow answer never freezes the site.
-There's a daily limit of 30, because real questions cost real money.
+**SAY:** This is a real model. It can search our charities and look up your own
+maaser. The question goes into a queue and a background worker answers it, so a
+slow answer never freezes the site. There's a daily limit of 30, because real
+questions cost real money.
 
 ## Going live (1 min) **[CUT FOR 30]**
 
@@ -251,8 +252,8 @@ signup that proves your email with a six-digit code.
 **SAY:** Three doors. "I want to give tzedaka." "I run a charity." "I am a
 rabbi."
 
-**DO:** pick **I am a rabbi**. Fill it in. Also tick "a member". Submit, copy
-the code from the Celery log, and enter it.
+**DO:** pick **I am a rabbi**. Fill it in. Also tick "a member". Submit, take
+the code from your email, and enter it.
 
 **SAY:** No account exists until that code is right. It lasts 15 minutes and you
 get five tries. Because I ticked "a member", I'm a member right away. "Rabbi" is
@@ -286,7 +287,7 @@ there.
 **SAY:** Born hidden, published by approval. Even a visitor with no account can
 suggest one.
 
-**DO:** as `owner1`, edit a charity's tagline. Show it hasn't changed yet. Then
+**DO:** as your owner, edit a charity's tagline. Show it hasn't changed yet. Then
 approve it as admin.
 
 **SAY:** Owners propose, admins decide. Each changed field is its own request,
@@ -336,7 +337,7 @@ to choose.
 
 ## Dashboards and navigation (1 min) **[CUT FOR 30]**
 
-**DO:** show the owner dashboard as `owner1`, and the admin dashboard.
+**DO:** show the owner dashboard as your owner, and the admin dashboard.
 
 **SAY:** Owners see how their charity is doing. Admins see what's waiting,
 including a badge for unanswered tickets. The nav bar is built for whoever is
@@ -372,7 +373,7 @@ you see.
 
 ## A brand new member (5 min)
 
-**DO:** sign up as a new member (the code is in the Celery log). Open
+**DO:** sign up as a new member (the code comes by email). Open
 `/dashboard/member/`.
 
 **SAY:** Empty. We know nothing about you, and we don't pretend to.
@@ -486,11 +487,11 @@ or try more filters and sort orders.
 
 **If something fails live:**
 
-- No signup code: look in `/tmp/maasermart-celery.log`, and check the worker is
-  running.
-- No recommendations: use a brand new member, not `member1`, whose seeded
-  history is spread too thin.
-- Weird data: stop, run `./dev.sh --fresh`, and retake from the last heading.
+- Waiting page: the site was asleep. Leave it; it reloads by itself.
+- No signup code: check spam. **Resend** is on the code page.
+- No recommendations: use a brand new member, not an old account.
+- Chatbot doesn't answer: skip it and say what it does.
+- A page is in a strange state: retake from the last heading.
 
 ## Likely questions
 
