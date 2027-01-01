@@ -9,6 +9,7 @@ from apps.accounts.models import RabbiProfile
 from apps.charities.filters import CharityFilters
 from apps.charities.models import Charity, Domain, Haskama, Link, Location, Review
 from apps.charities.repositories import DjangoCharityRepository, DjangoFilterOptionsRepository
+from apps.events import services as events
 from apps.events.models import Event
 from tests.factories import CharityFactory, UserFactory
 from tests.factories.accounts import DEFAULT_PASSWORD
@@ -19,6 +20,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def populated_charity():
     charity = Charity.objects.create(
+        is_visible=True,
         name="Keren L'Dugma",
         tagline="Interest-free loans.",
         description="A gemach lending at no interest, Lakewood NJ.",
@@ -136,7 +138,7 @@ def test_a_refused_visit_write_still_shows_the_charity(
     def refuse(*args, **kwargs):
         raise error("Event write failed")
 
-    monkeypatch.setattr("apps.charities.views.record_event", refuse)
+    monkeypatch.setattr(events, "record_event", refuse)
 
     response = client.get(reverse("charities:detail", args=[populated_charity.id]))
 
@@ -153,7 +155,7 @@ def test_a_refused_click_write_still_sends_the_visitor_on(
     def refuse(*args, **kwargs):
         raise error("Event write failed")
 
-    monkeypatch.setattr("apps.charities.views.record_event", refuse)
+    monkeypatch.setattr(events, "record_event", refuse)
     link = populated_charity.links.get(kind=Link.Kind.WEBSITE_DONATE)
 
     response = client.get(reverse("charities:link", args=[populated_charity.id, link.id]))

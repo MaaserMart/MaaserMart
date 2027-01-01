@@ -20,6 +20,7 @@ from django.db.models import (
     F,
     IntegerField,
     OuterRef,
+    Prefetch,
     Q,
     QuerySet,
     Subquery,
@@ -52,6 +53,7 @@ from apps.charities.models import (
     Haskama,
     Link,
     Location,
+    Review,
 )
 from apps.charities.search import Search
 from apps.charities.sorting import (
@@ -113,8 +115,13 @@ def _search_condition(search: Search | None) -> Q | None:
     return condition
 
 
-class CharityRepository(Protocol):
-    """Read access to charities, in the terms the listing needs."""
+class CharityLister(Protocol):
+    """The listing's read access: a window of the filtered set, and how big it is.
+
+    Split from `CharityReader` so a test double for the listing implements three
+    methods rather than five it never calls (issue #82). `CharityRepository` is the
+    union, and is what a caller that needs both should name.
+    """
 
     def page(
         self,
@@ -142,6 +149,10 @@ class CharityRepository(Protocol):
         """Return a page and the total it came from, read as one snapshot."""
         ...
 
+
+class CharityReader(Protocol):
+    """One charity's page and one link's target, for the charity page and its links."""
+
     def detail(self, charity_id: int) -> CharityPage | None:
         """Return everything the charity page shows for one charity, or None."""
         ...
@@ -150,16 +161,25 @@ class CharityRepository(Protocol):
         """Return the outbound URL of one of a charity's links, or None."""
         ...
 
+    def details(self, charity_ids) -> dict[int, CharityPage]:
+        """Return the pages of several charities, keyed by id, read together."""
+        ...
+
+
+class CharityRepository(CharityLister, CharityReader, Protocol):
+    """Both halves of the read surface: what the listing needs and what a page needs."""
+
 
 class DjangoCharityRepository:
     """Reads charities from the project database.
 
-    D-038 makes `is_visible` the public visibility switch: the listing reads it
-    and never touches the approvals tables. Nothing publishes a charity yet
-    (the admin approval queue is still to come), so every row is hidden and a
-    filtered listing would render empty. `published_only` is therefore off by
-    default and the caller flips it when the queue starts publishing. See
-    D-042.
+    D-038 makes `is_visible` the public visibility switch: this class reads it
+    and never touches the approvals tables. Since the approval queue publishes
+    charities (D-042 is spent), `published_only` is on by default and every
+    public call site relies on that default rather than repeating the argument
+    (issue #78). A caller that genuinely needs hidden rows — an admin screen, a
+    test — passes `published_only=False` and says why, so the surprising case is
+    the one that is written down.
 
     Filtering and ordering both happen here and only here: the repository turns
     the doc's groups (§6.2.4) and orders (§6.2.5) into one query, so the values
@@ -180,7 +200,7 @@ class DjangoCharityRepository:
         UPDATED: OrderKey("last_changed"),
     }
 
-    def __init__(self, *, published_only: bool = False) -> None:
+    def __init__(self, *, published_only: bool = True) -> None:
         self.published_only = published_only
 
     def _rows(self) -> QuerySet[Charity]:
@@ -259,12 +279,13 @@ class DjangoCharityRepository:
 
         A link row written outside the form path could hold any scheme, so the
         redirect view asks for a safe target rather than trusting `URLField`.
+        A link on a hidden charity is not public either: hiding a charity must
+        stop its outbound links from being followed (C3).
         """
-        url = (
-            Link.objects.filter(charity_id=charity_id, pk=link_id)
-            .values_list("url", flat=True)
-            .first()
-        )
+        links = Link.objects.filter(charity_id=charity_id, pk=link_id)
+        if self.published_only:
+            links = links.filter(charity__is_visible=True)
+        url = links.values_list("url", flat=True).first()
         if url is None or urlsplit(url).scheme.lower() not in ("http", "https"):
             return None
         return url
@@ -276,19 +297,49 @@ class DjangoCharityRepository:
         listing uses, so the page and the card cannot disagree. Author and
         rabbi names come from accounts' services, never from its tables (D-006).
         """
+        return self.details([charity_id]).get(charity_id)
+
+    def details(self, charity_ids) -> dict[int, CharityPage]:
+        """Every page asked for, read in one pass, keyed by charity id.
+
+        Used where several charities are shown together (an owner's dashboard),
+        so the page, its links, reviews and haskamas are read in a fixed number
+        of queries rather than one detail read per charity (P1). Missing ids are
+        simply absent from the result.
+        """
+        ids = [int(charity_id) for charity_id in dict.fromkeys(charity_ids)]
+        if not ids:
+            return {}
         rows = self._annotated(reviews=True, approving=True, disapproving=True)
         if self.published_only:
             rows = rows.filter(is_visible=True)
-        row = self._with_activity_values(rows, DEFAULT_SORT).filter(pk=charity_id).first()
-        if row is None:
-            return None
-        reviews = tuple(row.reviews.order_by("-created", "-id"))
-        haskamas = tuple(row.haskamas.order_by("-updated", "-id"))
-        members = accounts.usernames(
-            [review.author_id for review in reviews]
-            + [haskama.rabbi_user_id for haskama in haskamas]
+        return self._pages(rows.filter(pk__in=ids))
+
+    def _pages(self, rows: QuerySet[Charity]) -> dict[int, CharityPage]:
+        """Build the page value for every row, reading the names in two queries."""
+        rows = list(
+            self._with_activity_values(rows, DEFAULT_SORT).prefetch_related(
+                "domains",
+                "locations",
+                Prefetch("links", queryset=Link.objects.order_by("kind")),
+                Prefetch("reviews", queryset=Review.objects.order_by("-created", "-id")),
+                Prefetch("haskamas", queryset=Haskama.objects.order_by("-updated", "-id")),
+            )
         )
-        rabbis = accounts.rabbi_identities(haskama.rabbi_user_id for haskama in haskamas)
+        members = accounts.usernames(
+            [review.author_id for row in rows for review in row.reviews.all()]
+            + [haskama.rabbi_user_id for row in rows for haskama in row.haskamas.all()]
+        )
+        rabbis = accounts.rabbi_identities(
+            haskama.rabbi_user_id for row in rows for haskama in row.haskamas.all()
+        )
+        return {row.id: self._page(row, members, rabbis) for row in rows}
+
+    @staticmethod
+    def _page(row: Charity, members: dict[int, str], rabbis) -> CharityPage:
+        """One row, already annotated and prefetched, as the page value object."""
+        reviews = tuple(row.reviews.all())
+        haskamas = tuple(row.haskamas.all())
         return CharityPage(
             id=row.id,
             name=row.name,
@@ -307,7 +358,7 @@ class DjangoCharityRepository:
                     label=LINK_LABELS.get(link.kind, link.get_kind_display()),
                     url=link.url,
                 )
-                for link in row.links.order_by("kind")
+                for link in row.links.all()
             ),
             reviews=tuple(
                 ReviewEntry(
@@ -326,6 +377,7 @@ class DjangoCharityRepository:
                     approving=haskama.verdict == Haskama.Verdict.APPROVE,
                     importance=haskama.importance,
                     body=haskama.body or "",
+                    created=haskama.created,
                     updated=haskama.updated,
                 )
                 for haskama in haskamas

@@ -1,0 +1,7 @@
+<div class="hero">
+  <div class="hero__row">
+    <p class="hero__stat"><span class="hero__label">Total income</span><span class="hero__value">{{ summary.income|floatformat:"2g" }}</span></p>
+    <p class="hero__stat"><span class="hero__label">Total given</span><span class="hero__value">{{ summary.donations|floatformat:"2g" }}</span></p>
+  </div>
+  <p class="hero__owed"><span class="hero__label">{{ owed_label }}</span><span class="hero__big">{{ summary.owed|floatformat:"2g" }}</span></p>
+</div>

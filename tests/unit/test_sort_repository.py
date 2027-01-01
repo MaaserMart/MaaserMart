@@ -37,7 +37,7 @@ def make_charity(name: str, *, created=None) -> Charity:
     `auto_now_add` stamps the insert; the queryset update is the only way to
     give a test row a date in the past without sleeping.
     """
-    charity = Charity.objects.create(name=name)
+    charity = Charity.objects.create(is_visible=True, name=name)
     if created is not None:
         Charity.objects.filter(pk=charity.pk).update(created=created)
         charity.refresh_from_db()

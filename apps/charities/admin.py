@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+from apps.events import services as events
+
 from .models import Charity, CharityDomain, CharityLocation, Domain, Haskama, Link, Location, Review
 from .services import EDITABLE_FIELDS, hide_charity, publish_charity, update_charity
 
@@ -64,4 +66,27 @@ class CharityAdmin(admin.ModelAdmin):
             hide_charity(charity_id, by_user_id=request.user.id)
 
 
-admin.site.register([Location, Domain, CharityDomain, CharityLocation, Link, Review, Haskama])
+@admin.register(Link)
+class LinkAdmin(admin.ModelAdmin):
+    """Record a change to a link on the charity's event trail (C4).
+
+    The listing's "last changed" is the latest `charity_updated` EVENT, and the
+    services record one for every edit made through the app. A link added or
+    edited in Django admin skipped that, so the charity looked unchanged even
+    though its page had changed.
+    """
+
+    def _record(self, request, charity_id):
+        events.record_event(charity_id, "charity_updated", user_id=request.user.id)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        self._record(request, obj.charity_id)
+
+    def delete_model(self, request, obj):
+        charity_id = obj.charity_id
+        super().delete_model(request, obj)
+        self._record(request, charity_id)
+
+
+admin.site.register([Location, Domain, CharityDomain, CharityLocation, Review, Haskama])

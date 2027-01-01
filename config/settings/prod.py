@@ -1,6 +1,7 @@
 """Production: behind Caddy + Gunicorn, Postgres on RDS, SQS for Celery, SES for email."""
 
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from .base import *  # noqa: F403
 from .base import BASE_DIR, env
@@ -14,6 +15,18 @@ if SECRET_KEY == _INSECURE_KEY or len(SECRET_KEY) < 32:  # noqa: F405
     raise RuntimeError("DJANGO_SECRET_KEY must be a real secret (32+ chars) in production.")
 if not ALLOWED_HOSTS:  # noqa: F405
     raise RuntimeError("DJANGO_ALLOWED_HOSTS must be set in production.")
+
+# RDS refuses an unencrypted connection, but psycopg does not ask for TLS by
+# itself: without `sslmode` in the URL it connects in clear text and only fails
+# when the server rejects it, or worse, succeeds against a database that does
+# not require TLS (S1). Check the URL production is actually about to use.
+_DB_SSL_MODES = {"require", "verify-ca", "verify-full"}
+_db_url = env("DATABASE_URL", default="")
+_db_ssl_modes = {value.lower() for value in parse_qs(urlsplit(_db_url).query).get("sslmode", [])}
+if not _db_ssl_modes & _DB_SSL_MODES:
+    raise RuntimeError(
+        "DATABASE_URL must set sslmode=require (or verify-ca/verify-full) in production."
+    )
 
 # The CSP is served by an explicit middleware only in production (SEC1).
 MIDDLEWARE.append("apps.support.middleware.ContentSecurityPolicyMiddleware")  # noqa: F405
@@ -53,11 +66,14 @@ EMAIL_USE_TLS = True
 # Celery over SQS; credentials come from the instance role or AWS_* env vars.
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="sqs://")
 CELERY_BROKER_TRANSPORT_OPTIONS = {"region": env("AWS_REGION", default="us-east-2")}
-CELERY_TASK_ALWAYS_EAGER = False
+# D-081 names the SQS queue, and the web process and any worker must agree on it.
+CELERY_TASK_DEFAULT_QUEUE = env("CELERY_TASK_DEFAULT_QUEUE", default="maasermart-tasks")
+# Every task runs on the worker in deploy/start.sh (D-120); nothing runs eagerly
+# inside a request.
 
 # A real model in production; without its key the chatbot answers "couldn't get
-# an answer" rather than echoing like the fake (D-075).
-CHATBOT_PROVIDER = env("CHATBOT_PROVIDER", default="openai")
+# an answer" rather than echoing like the fake (D-075, D-105).
+CHATBOT_PROVIDER = env("CHATBOT_PROVIDER", default="openrouter")
 
 LOG_DIR = Path(env("DJANGO_LOG_DIR", default=str(BASE_DIR / "logs")))
 LOG_DIR.mkdir(parents=True, exist_ok=True)

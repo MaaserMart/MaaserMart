@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Sign up · MaaserMart{% endblock %}
+{% block content %}
+<div class="page page--center">
+  <h1 class="title">Sign up</h1>
+  <nav class="choices" aria-label="Sign up as">
+    <a href="{% url 'accounts:member_signup' %}"><span><b>I want to give tzedaka</b><span>Browse, review, track maaser and get recommendations.</span></span></a>
+    <a href="{% url 'accounts:owner_signup' %}"><span><b>I run a charity</b><span>Claim a listed charity or ask for a new one. An admin approves it.</span></span></a>
+    <a href="{% url 'accounts:rabbi_signup' %}"><span><b>I am a rabbi</b><span>Give haskamos. An admin approves the account.</span></span></a>
+  </nav>
+  <p class="note">
+    Pick what you are here for. One account may hold several roles: sign up
+    for one now, and add another later from any page with "Add a role". Each
+    role opens only its own pages.
+  </p>
+  <p class="foot">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+</div>
+{% endblock %}

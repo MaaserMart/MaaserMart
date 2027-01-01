@@ -10,7 +10,14 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.support.models import Ticket
-from apps.support.services import CLOSE, RESPOND, TicketError, get_tickets, resolve_ticket
+from apps.support.repositories import STATUS_RANK
+from apps.support.services import (
+    CLOSE,
+    RESPOND,
+    TicketError,
+    get_tickets,
+    resolve_ticket,
+)
 from tests.factories import CharityFactory, UserFactory
 from tests.factories.accounts import DEFAULT_PASSWORD
 
@@ -28,7 +35,9 @@ def _ticket(**fields):
 
 @pytest.fixture
 def admin_user():
-    return UserFactory(is_staff=True)
+    # An admin is a superuser since D-YOSEF-admin-superuser; is_staff alone opens
+    # /django-admin/ but does not make someone a MaaserMart admin.
+    return UserFactory(is_staff=True, is_superuser=True)
 
 
 @pytest.fixture
@@ -60,6 +69,11 @@ class TestGetTickets:
         user = UserFactory()
         _ticket(submitted_by=user)
         assert get_tickets()[0].from_member is True
+
+    def test_every_open_status_has_a_rank(self):
+        """A new status must be ranked by hand, not reorder the queue by accident."""
+        open_statuses = set(Ticket.Status.values) - {Ticket.Status.CLOSED}
+        assert set(STATUS_RANK) == open_statuses
 
 
 class TestResolveTicket:
@@ -135,18 +149,17 @@ class TestResolveTicket:
 
 
 class TestQueuePage:
-    def test_visitor_is_sent_to_log_in(self, client):
-        response = client.get(QUEUE)
-        assert response.status_code == 302
-        assert "next=/admin/tickets/" in response["Location"]
+    def test_visitor_gets_the_same_404_as_a_non_admin(self, client):
+        """AQ3: one admin guard, and it does not confirm the page exists."""
+        assert client.get(QUEUE).status_code == 404
 
     def test_non_admin_is_refused(self, client):
         user = UserFactory()
         client.login(username=user.username, password=DEFAULT_PASSWORD)
-        assert client.get(QUEUE).status_code == 403
+        assert client.get(QUEUE).status_code == 404
         ticket = _ticket()
         url = reverse("support_admin:resolve", args=[ticket.id])
-        assert client.post(url, {"action": "close"}).status_code == 403
+        assert client.post(url, {"action": "close"}).status_code == 404
 
     def test_admin_sees_open_tickets(self, admin_client):
         _ticket(body="Guest question")
@@ -194,3 +207,46 @@ class TestQueuePage:
         client.login(username=superuser.username, password=DEFAULT_PASSWORD)
         html = client.get(reverse("admin:index")).content.decode()
         assert f'href="{QUEUE}"' in html
+
+
+def _open_tickets(count=25):
+    for index in range(count):
+        _ticket(email=f"v{index}@example.com", body=f"q{index}")
+
+
+def test_the_first_page_shows_one_page_of_tickets(admin_client):
+    """The queue was one long page; it is now paged (issue #34)."""
+    from apps.support.services import QUEUE_PAGE_SIZE
+
+    _open_tickets()
+    response = admin_client.get(QUEUE)
+
+    assert len(response.context["tickets"]) == QUEUE_PAGE_SIZE
+    assert response.context["total"] == 25
+    assert response.context["page_count"] == 2
+
+
+def test_the_next_page_shows_the_remainder(admin_client):
+    from apps.support.services import QUEUE_PAGE_SIZE
+
+    _open_tickets()
+    response = admin_client.get(QUEUE, {"page": 2})
+
+    assert len(response.context["tickets"]) == 25 - QUEUE_PAGE_SIZE
+    assert response.context["page"] == 2
+
+
+def test_a_page_past_the_end_is_the_last_page(admin_client):
+    _open_tickets()
+    response = admin_client.get(QUEUE, {"page": 99})
+
+    assert response.status_code == 200
+    assert response.context["page"] == 2
+
+
+@pytest.mark.parametrize("junk", ["", "abc", "-3", "0"])
+def test_junk_page_numbers_are_the_first_page(admin_client, junk):
+    _open_tickets()
+    response = admin_client.get(QUEUE, {"page": junk})
+
+    assert response.context["page"] == 1

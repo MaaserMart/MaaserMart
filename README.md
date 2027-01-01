@@ -118,6 +118,27 @@ uv run pytest
 ```
 `uv run ruff format .` fixes formatting. `pytest` also measures coverage of `apps/` and `config/` and fails under 85% (see `[tool.coverage.report]` in `pyproject.toml`).
 
+The suite needs a **local** database. If `.env` points `DATABASE_URL` at RDS (the setup `./live.sh` wants), `pytest` stops at import and tells you so: the same tests took 9.9 s locally and 132 s against RDS, and a run there creates a `test_maasermart` database on the deployed instance. Run `./dev.sh` once to start the bundled cluster, then:
+```bash
+DATABASE_URL=postgres://maasermart@127.0.0.1:5433/maasermart_dev uv run pytest
+```
+Add `-n 0` to run in one process. The test database is **reused** between runs
+(`--reuse-db`): it is rebuilt automatically whenever a migration or a model file
+changes, and the two cache tables are emptied at the start of every run, because the
+rate limiter's counters outlive a test transaction (D-096, D-103). To force a rebuild,
+pass `--create-db`.
+
+`uv run python scripts/walkthrough.py --base http://127.0.0.1:8123 --admin-password "$ADMIN_PASSWORD" --log /tmp/maasermart-dev.log`
+walks the **running** app over HTTP with a real session: it signs in as the seeded
+accounts, signs one new account up for three roles, approves it from the queue, and
+fails if anything a visitor would notice is wrong. Run it against a dev server
+(`./dev.sh`) after `./dev.sh --fresh` seeded the database (D-102).
+
+`./dev.sh` starts each run with the login locks and rate-limit buckets emptied, so a
+dev server never greets you with "Too many tries from your connection" after a few
+test signups — those counters are rows in the database and outlive the process. Pass
+`--keep-limits` to keep them, for reproducing a lockout across a restart (D-104).
+
 ## Working on the code
 
 Read [CLAUDE.md](CLAUDE.md) for the project rules, and [docs/DECISIONS.md](docs/DECISIONS.md) for the decisions that override or fill gaps in the design doc.

@@ -18,7 +18,7 @@ def member():
 def test_login_page_and_successful_case_insensitive_login(client, member):
     assert client.get("/accounts/login/").status_code == 200
     response = client.post("/accounts/login/", {"username": "MEMBER", "password": "password"})
-    assert response.url == "/dashboard/"
+    assert response.url == "/dashboard/member/"
     assert int(client.session[SESSION_KEY]) == member.pk
 
 
@@ -31,7 +31,7 @@ def test_failed_login_does_not_authenticate_and_shows_error(client, member):
 
 @pytest.mark.parametrize(
     ("next_url", "expected"),
-    [("/tools/", "/tools/"), ("//evil.example/", "/dashboard/")],
+    [("/tools/", "/tools/"), ("//evil.example/", "/dashboard/member/")],
 )
 def test_login_follows_only_safe_next(client, member, next_url, expected):
     response = client.post(

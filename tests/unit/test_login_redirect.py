@@ -74,13 +74,13 @@ def test_a_full_address_on_this_site_is_followed():
     ],
 )
 def test_a_next_that_leaves_the_site_is_ignored(next_url):
-    assert go(user_with(Role.MEMBER), next_url) == reverse("dashboards:dashboard")
+    assert go(user_with(Role.MEMBER), next_url) == reverse("dashboards:member")
 
 
 def test_an_http_next_is_ignored_on_an_https_request():
     """Following it would drop the user from HTTPS to plain HTTP."""
     user = user_with(Role.MEMBER)
-    assert go(user, "http://testserver/charity/12/", secure=True) == reverse("dashboards:dashboard")
+    assert go(user, "http://testserver/charity/12/", secure=True) == reverse("dashboards:member")
 
 
 # --- by role, with the dashboards in place -----------------------------------
@@ -102,17 +102,24 @@ def test_one_role_goes_to_its_dashboard(role, path):
 
 @pytest.mark.urls(STUB)
 def test_admin_only_goes_to_the_admin_dashboard():
-    assert go(user_with(is_staff=True)) == "/dashboard/admin/"
+    assert go(user_with(is_superuser=True)) == "/dashboard/admin/"
 
 
 @pytest.mark.urls(STUB)
-def test_several_roles_go_to_the_real_chooser():
+def test_a_rabbi_who_is_also_a_member_goes_to_the_chooser():
+    """Two dashboards mean a chooser (§6.2.1.5, D-YOSEF-roles-separate)."""
     assert go(user_with(Role.MEMBER, Role.RABBI)) == "/accounts/choose-dashboard/"
 
 
 @pytest.mark.urls(STUB)
+def test_two_roles_beside_member_go_to_the_chooser():
+    user = user_with(Role.MEMBER, Role.RABBI, Role.CHARITY_OWNER)
+    assert go(user) == "/accounts/choose-dashboard/"
+
+
+@pytest.mark.urls(STUB)
 def test_a_member_who_is_also_admin_goes_to_the_chooser():
-    assert go(user_with(Role.MEMBER, is_staff=True)) == "/accounts/choose-dashboard/"
+    assert go(user_with(Role.MEMBER, is_superuser=True)) == "/accounts/choose-dashboard/"
 
 
 @pytest.mark.urls(STUB)
@@ -120,17 +127,37 @@ def test_one_role_never_goes_to_the_chooser():
     assert go(user_with(Role.RABBI)) != "/accounts/choose-dashboard/"
 
 
-@pytest.mark.urls(STUB)
-def test_a_user_with_no_roles_goes_home():
-    assert go(user_with()) == "/"
+def test_a_user_with_no_roles_lands_where_he_can_add_one():
+    """No role and no application: the page that adds a role (D-099)."""
+    assert go(user_with()) == reverse("accounts:apply")
 
 
-# --- the real URLconf -------------------------------------------------------
+def test_a_user_with_no_roles_and_an_application_lands_on_its_state():
+    """A rabbi or owner waiting for an admin lands on "your application is pending" (D-099)."""
+    from apps.approvals.services import submit_rabbi_request
+
+    user = user_with()
+    submit_rabbi_request(user, "Moshe Cohen", "Rav")
+    assert go(user) == reverse("accounts:pending")
 
 
-def test_member_goes_to_the_member_dashboard():
-    assert go(user_with(Role.MEMBER)) == reverse("dashboards:dashboard")
+def test_a_member_with_a_pending_application_goes_to_the_member_dashboard():
+    """Waiting for approval no longer locks the account (D-YOSEF-stacked-roles)."""
+    from apps.approvals.services import submit_rabbi_request
+
+    user = user_with(Role.MEMBER)
+    submit_rabbi_request(user, "Moshe Cohen", "Rav")
+    assert go(user) == reverse("dashboards:member")
 
 
-def test_several_roles_go_to_the_chooser():
-    assert go(user_with(Role.MEMBER, Role.RABBI)) == reverse("accounts:choose_dashboard")
+# --- against the real URLconf -------------------------------------------------
+
+
+def test_a_member_goes_to_the_member_dashboard():
+    """The member dashboard exists now, so a member lands on it rather than home."""
+    assert go(user_with(Role.MEMBER)) == reverse("dashboards:member")
+
+
+def test_two_roles_beside_member_go_to_the_real_chooser_page():
+    user = user_with(Role.MEMBER, Role.RABBI, Role.CHARITY_OWNER)
+    assert go(user) == "/accounts/choose-dashboard/"

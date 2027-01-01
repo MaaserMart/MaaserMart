@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Technical supporter · MaaserMart{% endblock %}
+{% block content %}
+<div class="page page--wide">
+  <h1 class="visually-hidden">Technical supporter</h1>
+  <div class="page--center">
+    <p class="say"><strong>{{ tickets|length }}</strong> help request{{ tickets|length|pluralize }} waiting</p>
+  </div>
+
+  {% if messages %}{% for message in messages %}<p class="note" role="status">{{ message }}</p>{% endfor %}{% endif %}
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+
+  <section class="section" aria-labelledby="req-heading">
+    <h2 class="label" id="req-heading">Help requests</h2>
+    {% if tickets %}
+      <ul>
+        {% for ticket in tickets %}
+          <li class="item">
+            <div class="item__head"><span>Ticket {{ ticket.id }} &middot; {{ ticket.kind_label }}</span><time class="soft small" datetime="{{ ticket.created|date:'c' }}">{{ ticket.created|date:"j M Y, H:i" }} UTC</time></div>
+            {% if ticket.logs_approved or admin_view %}
+              <p class="item__body">{{ ticket.body|linebreaksbr }}</p>
+              <p class="soft small">
+                {{ ticket.status_label }}{% if ticket.response %} &middot; replied {{ ticket.responded|date:"j M Y" }}{% endif %}
+                {% if ticket.logs_approved %}&middot; the submitter approved log access{% else %}&middot; an admin is reading this without approval{% endif %}
+              </p>
+              <div class="item__actions">
+                <a class="btn btn--soft btn--small" href="{% url 'dashboards:supporter_logs' ticket.id %}">Read the record</a>
+                <details class="reply"><summary>Reply</summary>
+                  <form method="post" action="{% url 'dashboards:technical_supporter' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+                    <input type="hidden" name="action" value="respond">
+                    <label class="visually-hidden" for="s-reply-{{ ticket.id }}">Reply</label>
+                    <textarea class="in" id="s-reply-{{ ticket.id }}" name="text" rows="3" maxlength="{{ max_body_length }}" required placeholder="Reply"></textarea>
+                    <button class="btn" type="submit">Send reply</button>
+                  </form>
+                </details>
+              </div>
+            {% else %}
+              <p class="item__body soft">
+                The submitter did not approve log access, so the request's text and
+                answer are not shown here.
+              </p>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="note">No help requests are waiting.</p>
+    {% endif %}
+  </section>
+  <p class="note section">
+    These are the help requests sent to MaaserMart. If the submitter approved log
+    access, you can read the request and answer it. If not, you only see that it
+    exists, and an admin handles it. Reports about charities always go to the
+    admins.
+  </p>
+</div>
+{% endblock %}

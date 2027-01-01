@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from apps.charities.models import Charity
 from apps.events.models import Event
 from tests.factories import CharityFactory
+from tests.factories.charities import LinkFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -52,8 +53,22 @@ def test_editing_without_a_change_records_no_event(client, admin_user):
     assert not Event.objects.filter(charity=charity, action=Event.Action.CHARITY_UPDATED).exists()
 
 
+def test_editing_a_link_records_an_event(client, admin_user):
+    """C4: a link edit changes the page, so it must move "last changed"."""
+    link = LinkFactory()
+
+    response = client.post(
+        f"/django-admin/charities/link/{link.id}/change/",
+        {"charity": link.charity_id, "kind": link.kind, "url": "https://example.org/give"},
+    )
+
+    assert response.status_code == 302
+    event = Event.objects.get(charity_id=link.charity_id, action=Event.Action.CHARITY_UPDATED)
+    assert event.user_id == admin_user.id
+
+
 def test_publish_and_hide_actions_go_through_the_services(client, admin_user):
-    charity = CharityFactory()
+    charity = CharityFactory(is_visible=False)
 
     client.post(CHANGELIST, {"action": "publish", "_selected_action": [charity.id]})
     assert Charity.objects.get(id=charity.id).is_visible is True

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{% if user.is_admin %}Add a charity{% else %}Request a charity{% endif %} · MaaserMart{% endblock %}
+{% block content %}
+<div class="page page--wide">
+  <h1 class="label">{% if user.is_admin %}Add a charity{% else %}Request a charity{% endif %}</h1>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+
+  {% if similar %}
+    {# §6.2.14.8: a warning, not a block; the person may still add it. #}
+    <div class="alert" role="alert">
+      <p>Did you mean one of these? They have the same name or the same website.</p>
+      <ul>
+        {% for charity in similar %}
+          <li><a href="{% url 'charities:detail' charity.id %}">{{ charity.name }}</a></li>
+        {% endfor %}
+      </ul>
+      <p>If yours is a different charity, check the details below and click "{% if user.is_admin %}Add it anyway{% else %}Request it anyway{% endif %}".</p>
+    </div>
+  {% endif %}
+
+  <form class="stack doc" method="post" action="{% url 'charities:add' %}" novalidate>
+    {% csrf_token %}
+    {% include "charities/_request_fields.html" %}
+    {% if offer_claim %}
+      <label class="check">
+        <input type="checkbox" name="claim"{% if form.claim.value %} checked{% endif %}>
+        <span>{{ form.claim.label }}</span>
+      </label>
+      {% for e in form.claim.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    {% endif %}
+    <div class="doc__send">
+      {% if similar %}
+        <button class="btn" type="submit" name="add_anyway" value="1">{% if user.is_admin %}Add it anyway{% else %}Request it anyway{% endif %}</button>
+      {% else %}
+        <button class="btn" type="submit">{% if user.is_admin %}Add charity{% else %}Send request{% endif %}</button>
+      {% endif %}
+      <p class="note">{% if user.is_admin %}You are an admin, so the charity appears in the listing as soon as you add it.{% else %}Tell us about a charity that isn't on MaaserMart yet. An admin checks every request before the charity appears in the listing.{% endif %}</p>
+    </div>
+  </form>
+</div>
+{% endblock %}

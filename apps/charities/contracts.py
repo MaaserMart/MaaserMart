@@ -133,12 +133,17 @@ class ReviewEntry:
 
 @dataclass(frozen=True)
 class HaskamaEntry:
-    """One rabbi's endorsement as the charity page shows it (§5.2.16)."""
+    """One rabbi's endorsement as the charity page shows it (§5.2.16).
+
+    §2.3.6 asks the haskama to say when it was given; `created` is that date and
+    `updated` is when the rabbi last changed it, shown only when they differ.
+    """
 
     rabbi: str
     approving: bool
     importance: int | None
     body: str
+    created: datetime
     updated: datetime
 
 
@@ -165,3 +170,58 @@ class CharityPage:
     disapproving_haskamas: int
     activity: ActivitySummary
     is_visible: bool
+
+
+@dataclass(frozen=True)
+class LinkStat:
+    """One of an owner's links and how many times it was clicked (§6.2.12)."""
+
+    id: int
+    label: str
+    url: str
+    clicks: int
+
+
+@dataclass(frozen=True)
+class CharityStats:
+    """One charity's engagement and feedback, as its owner's dashboard shows them.
+
+    `views` counts charity-page visits and `link_clicks` sums every link's clicks;
+    `links` breaks the sum down. Reviews and haskamas are the same values the
+    public page reads, so an owner cannot see a different number from a visitor.
+    Nothing here identifies a visitor (SRS 3.4.1).
+    """
+
+    id: int
+    name: str
+    is_visible: bool
+    views: int
+    link_clicks: int
+    links: tuple[LinkStat, ...]
+    review_summary: ReviewSummary
+    reviews: tuple[ReviewEntry, ...]
+    approving_haskamas: int
+    disapproving_haskamas: int
+    haskamas: tuple[HaskamaEntry, ...]
+    last_changed: datetime
+
+
+@dataclass(frozen=True)
+class OwnHaskama:
+    """One rabbi's own haskama, as his dashboard and edit box show it (§6.2.9).
+
+    `verdict` is the stored value ("approve" or "disapprove") so a form can be
+    filled from it; `approving` is the same fact for a template.
+    """
+
+    charity_id: int
+    charity_name: str
+    verdict: str
+    importance: int | None
+    body: str
+    created: datetime
+    updated: datetime
+
+    @property
+    def approving(self) -> bool:
+        return self.verdict == "approve"

@@ -3,14 +3,15 @@
 {% block title %}Sent &middot; MaaserMart{% endblock %}
 
 {% block content %}
-  <section class="ticket-page">
-    <h1>{% if kind == "report" %}Report sent{% else %}Message sent{% endif %}</h1>
-    {% if kind == "report" %}
-      <p>Thank you. An admin will look into {{ charity.name }} and email you.</p>
-      <p><a href="{% url 'charities:detail' charity.id %}">Back to {{ charity.name }}</a></p>
-    {% else %}
-      <p>Thank you. An admin will email you an answer.</p>
-      <p><a href="{% url 'charities:listing' %}">Back to the charities</a></p>
-    {% endif %}
-  </section>
+<div class="page page--narrow page--center">
+  <span class="done-mark" aria-hidden="true">✓</span>
+  <h1 class="title">{% if kind == "report" %}Report sent{% else %}Message sent{% endif %}</h1>
+  {% if kind == "report" %}
+    <p class="lede">Thank you. An admin will look into {{ charity.name }} and email you.</p>
+    <p class="foot"><a class="btn btn--soft btn--small" href="{% url 'charities:detail' charity.id %}">Back to {{ charity.name }}</a></p>
+  {% else %}
+    <p class="lede">Thank you. An admin will email you an answer.</p>
+    <p class="foot"><a class="btn btn--soft btn--small" href="{% url 'charities:listing' %}">Back to the charities</a></p>
+  {% endif %}
+</div>
 {% endblock %}

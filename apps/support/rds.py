@@ -28,7 +28,10 @@ from botocore.exceptions import BotoCoreError, ClientError
 from django.core.cache import caches
 from django.utils.connection import ConnectionProxy
 
-# Per-process, never the database cache: see CACHES["rds"] (D-070).
+# Per-process, never the database cache: see CACHES["rds"] (D-070). Two workers can
+# therefore answer differently for up to a minute (issue #70) — one still saying
+# "waking" while another serves the page. Accepted: the alternative is a cache that
+# lives in the database which may be stopped, which is the one moment it is needed.
 cache = ConnectionProxy(caches, "rds")
 
 logger = logging.getLogger(__name__)

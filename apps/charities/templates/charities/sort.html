@@ -11,33 +11,16 @@ sending no direction so the mechanism starts in its default one (D-053).
   <input type="hidden" name="page_size" value="{{ page.page_size }}">
   {% include "charities/state.html" with skip="sort" %}
 
-  <label class="sort__label" for="{{ sort_form.parameter }}">Sort</label>
+  <label for="{{ sort_form.parameter }}">Sort</label>
   {% comment %}Submitting here sends no direction, so the new mechanism starts in
   its default direction; that also refreshes the two buttons' labels, which
   describe the order they will apply.{% endcomment %}
-  <select
-    class="sort__select"
-    id="{{ sort_form.parameter }}"
-    name="{{ sort_form.parameter }}"
-  >
+  <select class="sort__select" id="{{ sort_form.parameter }}" name="{{ sort_form.parameter }}">
     {% for option in sort_form.options %}
       <option value="{{ option.value }}"{% if option.value == sort_form.selected %} selected{% endif %}>{{ option.label }}</option>
     {% endfor %}
   </select>
 
-  <button
-    class="sort__direction{% if not sort_form.descending %} sort__direction--current{% endif %}"
-    type="submit"
-    name="{{ sort_form.direction_parameter }}"
-    value="{{ sort_form.ascending_value }}"
-    {% if not sort_form.descending %}aria-current="true"{% endif %}
-  >{{ sort_form.low_label }}</button>
-  <button
-    class="sort__direction{% if sort_form.descending %} sort__direction--current{% endif %}"
-    type="submit"
-    name="{{ sort_form.direction_parameter }}"
-    value="{{ sort_form.descending_value }}"
-    {% if sort_form.descending %}aria-current="true"{% endif %}
-  >{{ sort_form.high_label }}</button>
+  <button class="dir" type="submit" name="{{ sort_form.direction_parameter }}" value="{{ sort_form.ascending_value }}"{% if not sort_form.descending %} aria-current="true"{% endif %}>{{ sort_form.low_label }}</button><span class="dir-sep" aria-hidden="true">/</span><button class="dir" type="submit" name="{{ sort_form.direction_parameter }}" value="{{ sort_form.descending_value }}"{% if sort_form.descending %} aria-current="true"{% endif %}>{{ sort_form.high_label }}</button>
 </form>
 <script src="{% static 'js/sort.js' %}" defer></script>

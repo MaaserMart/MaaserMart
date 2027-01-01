@@ -1,5 +1,6 @@
 """Help and report tickets (§6.3 Tickets, SRS FR 18 and FR 19, D-072)."""
 
+import copy
 import re
 from unittest import mock
 
@@ -10,10 +11,11 @@ from django.urls import reverse
 
 from apps.charities.services import find_charities_by_name, get_charity_choice
 from apps.support import verification
-from apps.support.models import Ticket
+from apps.support.models import LogConsent, Ticket
 from apps.support.services import (
     MAX_BODY_LENGTH,
     TicketError,
+    count_unanswered_tickets,
     submit_help,
     submit_report,
 )
@@ -31,6 +33,29 @@ def _fresh_cache():
     cache.clear()
     yield
     cache.clear()
+
+
+def test_a_ticket_can_be_filed_through_any_repository():
+    """The repository seam: a fake store needs no database."""
+
+    class FakeTickets:
+        def create_help(self, **values):
+            assert values == {
+                "body": "Need help",
+                "email": "asker@example.com",
+                "user_id": None,
+                "allow_logs": False,
+            }
+            return 42
+
+    assert submit_help("Need help", email="asker@example.com", repository=FakeTickets()) == 42
+
+
+def test_the_help_page_serves_only_get_and_post(client):
+    """C6: the form posts back to itself; no other method reaches the submit branch."""
+    assert client.get(HELP).status_code == 200
+    assert client.put(HELP).status_code == 405
+    assert client.delete(HELP).status_code == 405
 
 
 def _code_from_mail() -> str:
@@ -82,6 +107,34 @@ class TestSubmit:
     def test_report_needs_a_charity(self):
         with pytest.raises(TicketError):
             submit_report("Hi", None, email="a@b.co")
+
+
+class TestLogConsent:
+    """SRS 2.4's approval, stored beside the ticket rather than assumed (D-090)."""
+
+    def test_a_help_request_records_the_answer_it_was_given(self):
+        approved = Ticket.objects.get(pk=submit_help("Hi", email="a@b.co", allow_logs=True))
+        refused = Ticket.objects.get(pk=submit_help("Hi", email="a@b.co"))
+
+        assert LogConsent.objects.get(ticket=approved).approved is True
+        assert LogConsent.objects.get(ticket=refused).approved is False
+
+    def test_a_report_has_no_consent_row(self):
+        charity = CharityFactory()
+        ticket = Ticket.objects.get(pk=submit_report("Wrong phone", charity.id, email="a@b.co"))
+
+        assert not LogConsent.objects.filter(ticket=ticket).exists()
+
+    def test_the_help_page_asks_and_stores_the_answer(self, client):
+        user = UserFactory()
+        client.force_login(user)
+
+        page = client.get(HELP).content.decode()
+        assert 'name="allow_logs"' in page
+
+        client.post(HELP, {"body": "Please help", "allow_logs": "on"})
+        ticket = Ticket.objects.get(body="Please help")
+        assert LogConsent.objects.get(ticket=ticket).approved is True
 
 
 class TestCharityLookups:
@@ -147,6 +200,25 @@ class TestVerification:
         assert not verification.confirm(session, code).ok
         assert verification.pending_email(session) is None
 
+    def test_copies_of_one_session_share_the_five_tries(self):
+        """Parallel guesses each start from the same saved session (issue #45)."""
+        session = {}
+        verification.start(session, "a@b.co")
+        code = _code_from_mail()
+        wrong = "000000" if code != "000000" else "111111"
+        copies = [copy.deepcopy(session) for _ in range(6)]
+        for copy_of_session in copies[: verification.MAX_TRIES]:
+            assert not verification.confirm(copy_of_session, wrong).ok
+        assert not verification.confirm(copies[-1], code).ok
+
+    def test_a_used_code_cannot_be_used_from_a_copy(self):
+        session = {}
+        verification.start(session, "a@b.co")
+        code = _code_from_mail()
+        first, second = copy.deepcopy(session), copy.deepcopy(session)
+        assert verification.confirm(first, code).ok
+        assert not verification.confirm(second, code).ok
+
     def test_expired_code(self):
         session = {}
         verification.start(session, "a@b.co")
@@ -159,6 +231,37 @@ class TestVerification:
             assert verification.start({}, "a@b.co").ok
         assert not verification.start({}, "A@B.co").ok
         assert len(mail.outbox) == verification.MAX_SENDS_PER_EMAIL_PER_HOUR
+
+    def test_tries_per_network_are_capped(self):
+        """Codes are capped per network too, so one host cannot walk many codes."""
+        network = "203.0.113.9"
+        per_code = verification.MAX_TRIES
+        cap = verification.MAX_TRIES_PER_NETWORK_PER_HOUR
+        assert cap % per_code == 0, "this test walks exactly one hour of tries"
+        refused = "Too many code tries from this network. Try again in an hour."
+
+        spent = []
+        for i in range(cap // per_code):
+            session = {}
+            verification.start(session, f"guest{i}@example.com")
+            code = _code_from_mail()
+            spent.append((session, "000000" if code != "000000" else "111111"))
+        for session, wrong in spent:
+            for _ in range(per_code):
+                assert verification.confirm(session, wrong, network).message != refused
+
+        # The hour's tries are gone; the code waiting in this session is not.
+        pending = {}
+        verification.start(pending, "another@example.com")
+        code = _code_from_mail()
+        assert verification.confirm(pending, code, network).message == refused
+        assert verification.confirm(pending, code, "198.51.100.9").ok
+
+    def test_sends_per_network_are_capped(self):
+        for i in range(verification.MAX_SENDS_PER_IP_PER_HOUR):
+            assert verification.start({}, f"guest{i}@example.com", "203.0.113.1").ok
+        assert not verification.start({}, "other@example.com", "203.0.113.1").ok
+        assert verification.start({}, "other@example.com", "203.0.113.2").ok
 
     def test_a_new_code_unverifies(self):
         session = {}
@@ -193,6 +296,35 @@ class TestHelpPage:
         response = client.post(HELP, {"action": "send_code", "email": "nope"})
         assert "Enter a valid email address." in response.content.decode()
         assert not mail.outbox
+
+    def test_the_form_caps_codes_by_client_network(self, client):
+        for i in range(verification.MAX_SENDS_PER_IP_PER_HOUR):
+            response = client.post(
+                HELP,
+                {"action": "send_code", "email": f"guest{i}@example.com"},
+                REMOTE_ADDR="203.0.113.4",
+            )
+            assert "We sent a 6-digit code" in response.content.decode()
+        response = client.post(
+            HELP,
+            {"action": "send_code", "email": "last@example.com"},
+            REMOTE_ADDR="203.0.113.4",
+        )
+        assert "Too many codes were sent from this network" in response.content.decode()
+        assert len(mail.outbox) == verification.MAX_SENDS_PER_IP_PER_HOUR
+
+    def test_the_form_caps_tries_by_client_network(self, client):
+        network = "203.0.113.5"
+        client.post(
+            HELP, {"action": "send_code", "email": "guest@example.com"}, REMOTE_ADDR=network
+        )
+        cache.set(
+            verification._network_try_key(network), verification.MAX_TRIES_PER_NETWORK_PER_HOUR
+        )
+
+        response = client.post(HELP, {"action": "verify", "code": "000000"}, REMOTE_ADDR=network)
+
+        assert "Too many code tries from this network" in response.content.decode()
 
     def test_typed_message_survives_a_step(self, client):
         response = client.post(HELP, {"action": "send_code", "email": "a@b.co", "body": "Keep me"})
@@ -281,7 +413,46 @@ class TestReportPage:
         assert "Choose the charity you are reporting." in response.content.decode()
         assert not Ticket.objects.exists()
 
-    def test_nav_shows_help_and_report(self, client):
+    def test_nav_shows_help_but_not_report(self, client):
+        """Reporting is a button on each charity's page (D-YOSEF-charity-buttons)."""
         html = client.get(HELP).content.decode()
         assert f'href="{HELP}"' in html
-        assert f'href="{REPORT}"' in html
+        assert f'href="{REPORT}"' not in html
+
+
+class TestAdminBadge:
+    """An admin is told, on every page, that tickets await an answer (D-093, FR 18)."""
+
+    def _admin(self):
+        return UserFactory(is_superuser=True, is_staff=True)
+
+    def test_count_is_only_unanswered_tickets(self):
+        submit_help("First", email="a@b.co")
+        answered = Ticket.objects.get(pk=submit_help("Second", email="a@b.co"))
+        answered.status = Ticket.Status.RESPONDED
+        answered.save()
+        Ticket.objects.create(
+            kind=Ticket.Kind.HELP, body="Closed", email="a@b.co", status=Ticket.Status.CLOSED
+        )
+
+        assert count_unanswered_tickets() == 1
+
+    def test_the_nav_badges_unanswered_tickets_for_an_admin(self, client):
+        submit_help("Hello", email="a@b.co")
+        client.force_login(self._admin())
+        html = client.get(HELP).content.decode()
+        assert "Tickets (1)" in html
+        assert reverse("support_admin:tickets") in html
+
+    def test_a_member_sees_no_badge(self, client):
+        submit_help("Hello", email="a@b.co")
+        client.force_login(UserFactory())
+        html = client.get(HELP).content.decode()
+        assert "Tickets (1)" not in html
+        assert reverse("support_admin:tickets") not in html
+
+    def test_the_admin_dashboard_names_the_count(self, client):
+        submit_help("Hello", email="a@b.co")
+        client.force_login(self._admin())
+        html = client.get(reverse("dashboards:admin")).content.decode()
+        assert "<strong>1</strong> ticket awaiting an answer" in html

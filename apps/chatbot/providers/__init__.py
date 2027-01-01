@@ -1,6 +1,6 @@
 """Pick the chat model from settings (D-075).
 
-`CHATBOT_PROVIDER` names a built-in ("openai", "deepseek", "fake") or gives the
+`CHATBOT_PROVIDER` names a built-in ("openai", "deepseek", "openrouter", "fake") or gives the
 dotted path of any `ChatProvider` subclass, so a new vendor plugs in without
 touching this file. `CHATBOT_MODEL` overrides the provider's default model. Each
 provider's key comes from its own setting, `<NAME>_API_KEY`.
@@ -22,10 +22,15 @@ from .base import (
     Usage,
 )
 from .fake import FakeProvider
-from .openai_compat import DeepSeekProvider, OpenAICompatibleProvider, OpenAIProvider
+from .openai_compat import (
+    DeepSeekProvider,
+    OpenAICompatibleProvider,
+    OpenAIProvider,
+    OpenRouterProvider,
+)
 
 BUILT_IN: dict[str, type[ChatProvider]] = {
-    cls.name: cls for cls in (OpenAIProvider, DeepSeekProvider, FakeProvider)
+    cls.name: cls for cls in (OpenAIProvider, DeepSeekProvider, OpenRouterProvider, FakeProvider)
 }
 
 __all__ = [
@@ -36,6 +41,7 @@ __all__ = [
     "Message",
     "OpenAICompatibleProvider",
     "OpenAIProvider",
+    "OpenRouterProvider",
     "ProviderConfigError",
     "ProviderError",
     "Reply",
@@ -81,4 +87,7 @@ def get_provider() -> ChatProvider:
         model=settings.CHATBOT_MODEL,
         api_key=api_key,
         timeout=settings.CHATBOT_TIMEOUT_SECONDS,
+        temperature=settings.CHATBOT_TEMPERATURE,
+        max_tokens=settings.CHATBOT_MAX_TOKENS,
+        reasoning=settings.CHATBOT_REASONING,
     )

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Enter your code · MaaserMart{% endblock %}
+{% block content %}
+<div class="page page--narrow page--center">
+  <h1 class="title">Check your email</h1>
+  <p class="lede">We sent a {{ code_length }}-digit code to <strong>{{ email }}</strong>. It works for {{ code_lifetime_minutes }} minutes.</p>
+  {% if error %}<p class="alert" role="alert">{{ error }}{% if tries_left and tries_left < max_tries %} {{ tries_left }} tr{{ tries_left|pluralize:"y,ies" }} left.{% endif %}</p>{% endif %}
+  {% if notice %}<p class="note" role="status">{{ notice }}</p>{% endif %}
+  <form class="stack" method="post" action="{% url 'accounts:signup_verify' %}" data-code-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {# Without JavaScript this one box is the form. With it, the six boxes take over. #}
+    <label class="field" data-code-field>
+      <span class="visually-hidden">Code</span>
+      <input class="in in--code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" autofocus placeholder="Code">
+    </label>
+    <div class="code" hidden data-length="{{ code_length }}" role="group" aria-label="{{ code_length }}-digit code"></div>
+    <button class="btn btn--block" type="submit">Create account</button>
+  </form>
+  <form class="foot" method="post" action="{% url 'accounts:signup_verify' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="textbtn" type="submit" name="resend" value="1">Send a new code</button>
+  </form>
+</div>
+{% endblock %}

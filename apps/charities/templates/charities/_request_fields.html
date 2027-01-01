@@ -1,0 +1,13 @@
+{# The details fields of an add or edit request: the page's own text, then its links, then (visitors only) where to send the decision. #}
+{% for field in form %}
+  {% if field.name == "name" or field.name == "tagline" or field.name == "description" %}{% include "charities/_request_field.html" %}{% endif %}
+{% endfor %}
+<div class="doc__links">
+  <p class="label">Links <span class="soft">(optional)</span></p>
+  {% for field in form %}
+    {% if field.name|slice:":8" == "website_" %}{% include "charities/_request_field.html" %}{% endif %}
+  {% endfor %}
+</div>
+{% for field in form %}
+  {% if field.name == "contact_email" %}{% include "charities/_request_field.html" %}{% endif %}
+{% endfor %}

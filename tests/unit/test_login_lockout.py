@@ -11,7 +11,7 @@ from django.core.cache import caches
 from django.test import RequestFactory, override_settings
 from django.utils import timezone
 
-from apps.accounts.login import LoginResult, attempt_login, is_locked_out
+from apps.accounts.login import MAX_FAILURES, LoginResult, attempt_login, is_locked_out
 from apps.accounts.ratelimit import take_token
 from tests.factories import UserFactory
 from tests.factories.accounts import DEFAULT_PASSWORD
@@ -47,6 +47,29 @@ def minutes_from_now(minutes):
         mock.patch("time.time", return_value=later.timestamp()),
     ):
         yield
+
+
+@pytest.fixture
+def turkish_fold(db):
+    """Skip, with a reason, on a database whose collation does not fold `İ` (issue #40).
+
+    `lower('İ')` is `i` under a locale-aware collation (what RDS uses: en_US.UTF-8)
+    and stays `İ` under `C`/`POSIX`. The two tests below rely on the fold, because the
+    lockout is keyed on the account PostgreSQL found. On a C-collation database the
+    failure would read as "the lockout is broken" rather than "this database cannot
+    host these tests", so the check is explicit.
+    """
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT lower(%s)", ["\u0130"])
+        folds = cursor.fetchone()[0] == "i"
+    if not folds:
+        pytest.skip(
+            "this database's collation does not fold U+0130 to 'i' (C/POSIX); see #40 "
+            "and D-084 — the lockout shares one count per account only under a "
+            "locale-aware collation"
+        )
 
 
 @pytest.fixture
@@ -144,7 +167,7 @@ def test_changing_the_case_does_not_reset_the_count(yosef):
     assert try_login("yosef") is LOCKED
 
 
-def test_a_spelling_postgres_matches_to_the_same_account_shares_its_lock():
+def test_a_spelling_postgres_matches_to_the_same_account_shares_its_lock(turkish_fold):
     """Python lowercases "İ" to "i" plus a dot; PostgreSQL's LOWER() gives plain "i".
 
     Review of PR #12, B2: keyed on Python's lower(), "lİn" got 5 fresh tries
@@ -156,7 +179,7 @@ def test_a_spelling_postgres_matches_to_the_same_account_shares_its_lock():
     assert try_login("LİN") is LOCKED
 
 
-def test_failures_under_different_spellings_add_up_for_one_account():
+def test_failures_under_different_spellings_add_up_for_one_account(turkish_fold):
     UserFactory(username="lin")
     for typed in ["lin", "lİn", "LİN", "LIN"]:
         try_login(typed, "wrong")
@@ -174,12 +197,12 @@ def test_blank_input_is_refused_before_any_other_work(yosef, username, password)
     with (
         mock.patch("apps.accounts.login.is_locked_out") as locked,
         mock.patch("apps.accounts.login.authenticate") as authenticate,
-        mock.patch("apps.accounts.login._record_failure") as record,
+        mock.patch("apps.accounts.login._reserve_try") as reserve,
     ):
         assert try_login(username, password) is LoginResult.MISSING_CREDENTIALS
     locked.assert_not_called()
     authenticate.assert_not_called()
-    record.assert_not_called()
+    reserve.assert_not_called()
 
 
 def test_blank_passwords_do_not_count_toward_the_lock(yosef):
@@ -210,10 +233,17 @@ def tiny_caches():
     return override_settings(CACHES=shrunk)
 
 
+# The count is what forces the *cull*, not what makes the point: with the tables shrunk
+# to 10 entries, 40 distinct keys cull dozens of times, and a lock that shared the flood's
+# table would be deleted on the first one (the login keys sort before the rate-limit ones).
+# 400 was only ever more of the same, at 40 ms a row (comtai#46).
+FLOOD = 40
+
+
 def test_a_flood_of_rate_limit_buckets_does_not_lift_a_lock(yosef):
     with tiny_caches():
         fail("yosef", 5)
-        for n in range(400):
+        for n in range(FLOOD):
             take_token(f"login:2001:db8::{n:x}", 20, 3)
         assert try_login("yosef") is LOCKED
 
@@ -221,6 +251,45 @@ def test_a_flood_of_rate_limit_buckets_does_not_lift_a_lock(yosef):
 def test_a_flood_of_other_usernames_failing_does_not_lift_a_lock(yosef):
     with tiny_caches(), mock.patch("apps.accounts.login.take_token", return_value=True):
         fail("yosef", 5)
-        for n in range(100):
+        for n in range(FLOOD):
             try_login(f"stranger{n}", "wrong")
         assert try_login("yosef") is LOCKED
+
+
+def test_the_failure_is_counted_before_the_password_is_checked():
+    """The order that closes #67: reserve, then hash (D-080).
+
+    A threaded version of this test was written first and dropped: PostgreSQL's
+    advisory lock is held per *session*, and threads inside one test share a single
+    connection, so the exclusion it relies on cannot happen here. What can be pinned
+    is the order and the refusal, which is what the fix is.
+    """
+    seen_counts = []
+
+    def counting_authenticate(*args, **kwargs):
+        seen_counts.append(caches["login"].get(_failures_key("no-such-order")))
+        return None
+
+    with mock.patch("apps.accounts.login.authenticate", counting_authenticate):
+        try_login("no-such-order", "wrong")
+
+    assert seen_counts == [1], "the attempt must be counted before the password is hashed"
+
+
+def _failures_key(username):
+    from apps.accounts.login import _account, _key
+
+    return _key("failures", _account(username))
+
+
+def test_a_try_over_the_limit_is_refused_without_checking_the_password():
+    """The sixth request is turned away before `authenticate` runs (issue #67)."""
+    cache = caches["login"]
+    key = _failures_key("no-such-overflow")
+    cache.set(key, MAX_FAILURES, timeout=3600)
+
+    with mock.patch("apps.accounts.login.authenticate") as authenticate:
+        assert try_login("no-such-overflow", "wrong") is LOCKED
+
+    authenticate.assert_not_called()
+    assert is_locked_out("no-such-overflow")

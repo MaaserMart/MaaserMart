@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Choose a dashboard · MaaserMart{% endblock %}
+{% block content %}
+<div class="page page--center">
+  <h1 class="title">Choose a dashboard</h1>
+  <p class="lede">You have more than one role. Pick where to go.</p>
+  <nav class="choices" aria-label="Dashboards">
+    {% for label, url in choices %}
+      <a href="{{ url }}"><span><b>{{ label }}</b></span></a>
+    {% endfor %}
+  </nav>
+</div>
+{% endblock %}

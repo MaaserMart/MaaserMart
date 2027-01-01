@@ -38,6 +38,9 @@ class CharityFactory(DjangoModelFactory):
     tagline = factory.Faker("catch_phrase")
     description = factory.Faker("paragraph", nb_sentences=5)
     image = None
+    # Published, as most tests mean a charity anyone can see; a test about a
+    # hidden one says is_visible=False (D-YOSEF-charity-addition).
+    is_visible = True
 
 
 class CharityDomainFactory(DjangoModelFactory):

@@ -13,6 +13,7 @@
 #   ./dev.sh --seed           seed first (only works on an empty database)
 #   ./dev.sh --no-migrate     skip migrations (faster restart)
 #   ./dev.sh --fresh          drop and recreate the dev database, migrate, seed
+#   ./dev.sh --keep-limits    keep the login locks and rate-limit buckets of the last run
 #
 # Override anything by exporting it first; the script never overwrites an env var
 # you have already set: DATABASE_URL, DJANGO_SECRET_KEY, DJANGO_SETTINGS_MODULE, PORT.
@@ -35,6 +36,7 @@ die()  { printf '%serror:%s %s\n' "$RED" "$OFF" "$*" >&2; exit 1; }
 # --- args ------------------------------------------------------------------
 PORT="${PORT:-}"
 DO_SEED=0
+KEEP_LIMITS=0
 DO_MIGRATE=1
 FRESH=0
 while [ $# -gt 0 ]; do
@@ -42,6 +44,7 @@ while [ $# -gt 0 ]; do
     --port)      PORT="${2:?--port needs a number}"; shift 2 ;;
     --port=*)    PORT="${1#*=}"; shift ;;
     --seed)      DO_SEED=1; shift ;;
+    --keep-limits) KEEP_LIMITS=1; shift ;;
     --no-migrate) DO_MIGRATE=0; shift ;;
     --fresh)     FRESH=1; DO_SEED=1; shift ;;
     -h|--help)   sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -67,11 +70,15 @@ find_pg_bin() {
   do
     if [ -x "$candidate/pg_ctl" ] && [ -x "$candidate/psql" ]; then echo "$candidate"; return 0; fi
   done
-  # Fall back to the newest matching nix store path (this machine's setup).
-  if compgen -G '/nix/store/*postgresql-and-plugins-*/bin/pg_ctl' >/dev/null; then
-    candidate="$(ls -d /nix/store/*postgresql-and-plugins-*/bin 2>/dev/null | sort | tail -1)"
-    [ -x "$candidate/pg_ctl" ] && { echo "$candidate"; return 0; }
-  fi
+  # Fall back to a nix store path (this machine's setup). There are two layouts:
+  # a combined `*-postgresql-and-plugins-*/bin`, and the server package on its own,
+  # `*-postgresql-16.15/bin`, which is the one NixOS puts in the store here. A
+  # pattern that matched only the first left $PG_BIN empty and reported a running
+  # cluster as unreachable.
+  local store
+  while IFS= read -r store; do
+    if [ -x "$store/pg_ctl" ] && [ -x "$store/psql" ]; then echo "$store"; return 0; fi
+  done < <(ls -d /nix/store/*postgresql-and-plugins-*/bin /nix/store/*-postgresql-[0-9]*/bin 2>/dev/null | sort -Vr)
   return 1
 }
 
@@ -94,7 +101,10 @@ PGUSER_LOCAL="maasermart"   # replaced below once the cluster answers
 if [ ! -d "$PGDATA" ]; then
   [ -n "$PG_BIN" ] || die "no .pgdata/ directory and no Postgres tools found; install Postgres 16 first"
   warn "no .pgdata/ found; creating a local cluster in $PGDATA"
-  "$PG_BIN/initdb" -D "$PGDATA" -U "$PGUSER_LOCAL" --encoding=UTF8 --locale=C >/dev/null
+  # D-084: every MaaserMart database is locale-aware. A C collation sorts text by
+  # bytes, so local order would differ from production's.
+  "$PG_BIN/initdb" -D "$PGDATA" -U "$PGUSER_LOCAL" --encoding=UTF8 \
+    --locale=en_US.UTF-8 >/dev/null
   printf 'port = %s\nlisten_addresses = %s\nunix_socket_directories = %s\n' \
     "$PGPORT" "'127.0.0.1'" "'$PGDATA'" >> "$PGDATA/postgresql.conf"
 fi
@@ -119,6 +129,12 @@ fi
 export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings.local}"
 export DJANGO_DEBUG="${DJANGO_DEBUG:-true}"
 export DJANGO_ALLOWED_HOSTS="${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}"
+# Emails print to the terminal here, whatever `.env` says: this script is the offline
+# one, and a `.env` written for ./live.sh sets LOCAL_SEND_REAL_EMAIL=true. Inheriting
+# that sent signup codes through SES — and when SES refused the code was simply lost,
+# so the signup looked broken with nothing on screen. Ask for real email explicitly:
+#   LOCAL_SEND_REAL_EMAIL=true ./dev.sh
+export LOCAL_SEND_REAL_EMAIL="${LOCAL_SEND_REAL_EMAIL:-false}"
 
 if [ -z "${DJANGO_SECRET_KEY:-}" ]; then
   KEYFILE="$ROOT/.env.local-key"
@@ -178,6 +194,17 @@ if [ "$DO_MIGRATE" = 1 ]; then
   say "migrations applied"
 fi
 
+# The rate-limit buckets and the login locks are rows in the cache tables, not process
+# memory, so they outlive the server: the sixth signup from one machine answers 429 with
+# "try again later" and no hint that anything can be done about it (D-104). A dev start
+# begins clean, as a test session does (D-103). --keep-limits leaves them alone, for
+# reproducing a lockout across a restart.
+if [ "$KEEP_LIMITS" = 0 ]; then
+  uv run python manage.py reset_caches >/tmp/maasermart-caches.log 2>&1 \
+    && say "caches cleared (--keep-limits keeps them)" \
+    || warn "could not clear the caches: $(tail -1 /tmp/maasermart-caches.log)"
+fi
+
 if [ "$DO_SEED" = 1 ]; then
   if uv run python manage.py seed >/tmp/maasermart-seed.log 2>&1; then
     say "$(tail -1 /tmp/maasermart-seed.log)"
@@ -203,10 +230,21 @@ fi
 CHARS="$(uv run python manage.py shell -v 0 -c 'from apps.charities.models import Charity; print(Charity.objects.count())' 2>/dev/null | tr -dc '0-9')"
 CHARS="${CHARS:-0}"
 
+# The worker runs the queued tasks (chatbot answers, emails) in the background,
+# off the request (D-120). Its output goes to a log so the server stays readable.
+CELERY_LOG=/tmp/maasermart-celery.log
+uv run celery -A config worker --loglevel=info --concurrency=1 >"$CELERY_LOG" 2>&1 &
+WORKER_PID=$!
+cleanup() {
+  kill "$WORKER_PID" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
 printf '\n%s  MaaserMart is running%s\n' "$BOLD" "$OFF"
 printf '  %sopen:%s      http://127.0.0.1:%s/charity/\n' "$DIM" "$OFF" "$PORT"
 printf '  %sdatabase:%s  %s (%s charities)\n' "$DIM" "$OFF" "$DBNAME" "$CHARS"
+printf '  %sworker:%s    Celery (log: %s)\n' "$DIM" "$OFF" "$CELERY_LOG"
 printf '  %sadmin:%s     http://127.0.0.1:%s/django-admin/  (admin / admin)\n' "$DIM" "$OFF" "$PORT"
 printf '  %sstop:%s      Ctrl-C\n\n' "$DIM" "$OFF"
 
-exec uv run python manage.py runserver "127.0.0.1:$PORT"
+uv run python manage.py runserver "127.0.0.1:$PORT"

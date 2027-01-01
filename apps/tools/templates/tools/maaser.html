@@ -3,27 +3,65 @@
 {% block title %}Maaser calculator &middot; MaaserMart{% endblock %}
 
 {% block content %}
-  <section class="tools-page">
-    <h1>Maaser calculator</h1>
+  <div class="page page--wide">
+    <h1 class="visually-hidden">Maaser calculator</h1>
     {% include "tools/_nav.html" %}
+    <div class="page--center section-top">
+      {% include "tools/_hero.html" with owed_label="Still owed" %}
+      <p class="note">All amounts are taken to be in one currency.</p>
+    </div>
 
-    <table class="tools-sum">
-      <tbody>
-        <tr><th scope="row">Income</th><td>{{ summary.income|floatformat:"2g" }}</td></tr>
-        <tr><th scope="row">Maaser due (a tenth)</th><td>{{ summary.due|floatformat:"2g" }}</td></tr>
-        <tr><th scope="row">Donations</th><td>&minus; {{ summary.donations|floatformat:"2g" }}</td></tr>
-        <tr class="tools-sum__total"><th scope="row">Still owed</th><td>{{ summary.owed|floatformat:"2g" }}</td></tr>
-      </tbody>
-    </table>
+    <section class="section" aria-labelledby="sum-heading">
+      <h2 class="label" id="sum-heading">How it is worked out</h2>
+      <table class="ledger">
+        <tbody>
+          <tr><th scope="row">Income</th><td class="amt">{{ summary.income|floatformat:"2g" }}</td></tr>
+          <tr><th scope="row">Maaser due (a tenth)</th><td class="amt">{{ summary.due|floatformat:"2g" }}</td></tr>
+          <tr><th scope="row">Donations</th><td class="amt">&minus; {{ summary.donations|floatformat:"2g" }}</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">Still owed</th><td class="amt">{{ summary.owed|floatformat:"2g" }}</td></tr></tfoot>
+      </table>
+      {% if summary.given_beyond %}
+        <p class="note">
+          You have given {{ summary.given_beyond|floatformat:"2g" }} more than the maaser due.
+          Maaser cannot be given before the income it comes from, so this is not counted
+          against future income.
+        </p>
+      {% endif %}
+    </section>
 
-    {% if summary.given_beyond %}
-      <p class="tools-note">
-        You have given {{ summary.given_beyond|floatformat:"2g" }} more than the maaser due.
-        Maaser cannot be given before the income it comes from, so this is not counted
-        against future income.
-      </p>
-    {% endif %}
+    <section class="section" aria-labelledby="income-heading">
+      <div class="section__head"><h2 class="label" id="income-heading">Income</h2><a class="btn btn--soft btn--small" href="{% url 'tools:income' %}">Add or edit income</a></div>
+      {% if income_entries %}
+        <table class="ledger">
+          <thead><tr><th scope="col">Date</th><th scope="col">Note</th><th scope="col" class="amt">Amount</th></tr></thead>
+          <tbody>
+            {% for entry in income_entries %}
+              <tr><td class="when"><time datetime="{{ entry.date|date:'Y-m-d' }}">{{ entry.date|date:"j M Y" }}</time></td><td>{{ entry.note }}</td><td class="amt">{{ entry.amount|floatformat:"2g" }}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><th scope="row" colspan="2">Total income</th><td class="amt">{{ summary.income|floatformat:"2g" }}</td></tr></tfoot>
+        </table>
+      {% else %}
+        <p class="note">No income recorded yet.</p>
+      {% endif %}
+    </section>
 
-    <p class="tools-note">All amounts are taken to be in one currency.</p>
-  </section>
+    <section class="section" aria-labelledby="donations-heading">
+      <div class="section__head"><h2 class="label" id="donations-heading">Donations</h2><a class="btn btn--soft btn--small" href="{% url 'tools:donations' %}">Add or edit donations</a></div>
+      {% if donation_entries %}
+        <table class="ledger">
+          <thead><tr><th scope="col">Date</th><th scope="col">Charity</th><th scope="col">Note</th><th scope="col" class="amt">Amount</th></tr></thead>
+          <tbody>
+            {% for entry in donation_entries %}
+              <tr><td class="when"><time datetime="{{ entry.date|date:'Y-m-d' }}">{{ entry.date|date:"j M Y" }}</time></td><td>{{ entry.charity_name|default:"" }}</td><td>{{ entry.note }}</td><td class="amt">{{ entry.amount|floatformat:"2g" }}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><th scope="row" colspan="3">Total given</th><td class="amt">{{ summary.donations|floatformat:"2g" }}</td></tr></tfoot>
+        </table>
+      {% else %}
+        <p class="note">No donations recorded yet.</p>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}

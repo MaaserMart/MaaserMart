@@ -1,0 +1,16 @@
+{% if results %}
+  <ul class="rows">
+    {% for charity in results %}
+      <li>
+        <form class="row owner-claim" method="post" action="{% url 'accounts:owner_application' %}">
+          {% csrf_token %}
+          <input type="hidden" name="charity_id" value="{{ charity.id }}">
+          <span class="row__main">{{ charity.name }}</span>
+          <button class="btn btn--line btn--small" type="submit">This is my charity</button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+{% elif term %}
+  <p class="note">No charity matches "{{ term }}".</p>
+{% endif %}

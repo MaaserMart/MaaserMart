@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ log.ticket_id }} record · MaaserMart{% endblock %}
+{% block content %}
+<div class="page">
+  <p><a class="btn btn--soft btn--small" href="{% url 'dashboards:technical_supporter' %}">← Back to the help requests</a></p>
+  <h1 class="title">Ticket {{ log.ticket_id }}: the record MaaserMart holds</h1>
+
+  {# SRS 2.4, D-090: the submitter's approval is what makes this page readable. #}
+  <p class="lede">
+    {% if log.approved and log.decided %}
+      The submitter approved log access on {{ log.decided|date:"j M Y, H:i" }} UTC.
+    {% elif log.approved %}
+      The submitter approved log access.
+    {% else %}
+      The submitter did not approve log access. You are reading this as an admin.
+    {% endif %}
+  </p>
+
+  <dl class="facts">
+    <div><dt>Filed</dt><dd>{{ log.filed|date:"j M Y, H:i" }} UTC</dd></div>
+    <div><dt>Status</dt><dd>{{ log.status_label }}</dd></div>
+    {% if log.answered %}<div><dt>Answered</dt><dd>{{ log.answered|date:"j M Y, H:i" }} UTC</dd></div>{% endif %}
+    {% if log.closed %}<div><dt>Closed</dt><dd>{{ log.closed|date:"j M Y, H:i" }} UTC</dd></div>{% endif %}
+  </dl>
+
+  <section class="section"><h2 class="label">What the submitter wrote</h2>
+    <blockquote class="quote">{{ log.body|linebreaksbr }}</blockquote></section>
+  <section class="section"><h2 class="label">The answer</h2>
+    {% if log.response %}<blockquote class="quote">{{ log.response|linebreaksbr }}</blockquote>
+    {% else %}<p class="soft">Not answered yet.</p>{% endif %}</section>
+</div>
+{% endblock %}

@@ -3,9 +3,10 @@
 {% block title %}Not allowed &middot; MaaserMart{% endblock %}
 
 {% block content %}
-  <div class="error-page">
-    <h1>Not allowed</h1>
-    <p>You do not have permission to see that page.</p>
-    <p><a href="{% url 'charities:listing' %}">Back to the charity listing</a></p>
+  <div class="page page--narrow page--center">
+    <p class="err-code">403</p>
+    <h1 class="title">Not allowed</h1>
+    <div class="lede stack-p"><p>You do not have permission to see that page.</p></div>
+    <p class="foot"><a class="btn btn--soft btn--small" href="{% url 'charities:listing' %}">Back to the charity listing</a></p>
   </div>
 {% endblock %}
